@@ -735,3 +735,19 @@ table.luck td b { color: var(--tc); font-family: var(--display); font-weight: 40
 @keyframes slam { 0% { transform: translateY(-110vh) rotate(-10deg) scale(1.35); } 88% { transform: translateY(0) rotate(0) scale(1); } 94% { transform: scale(1.06, 0.92); } 100% { transform: none; } }
 .stage-pack.slam::after { content: ''; position: absolute; left: 50%; top: 55%; width: 40px; height: 40px; translate: -50% -50%; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 0 30px #ffe14d, inset 0 0 30px #ff2e88; animation: shock 0.8s 0.55s ease-out both; pointer-events: none; }
 @keyframes shock { from { opacity: 1; width: 40px; height: 40px; } to { opacity: 0; width: 160vmax; height: 160vmax; } }
+
+/* ---------- Full Art Signed ---------- */
+.card.fas .c-frame { box-shadow: inset 0 0 0 1.1cqw #000, inset 0 0 0 2.2cqw var(--fasc, #ffe39a), 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 30px var(--fasc, #ffe39a); animation: fasglow 4s linear infinite; }
+@keyframes fasglow { 0% { --fasc: #ffe39a; } 25% { --fasc: #ff8ac0; } 50% { --fasc: #8fe9ff; } 75% { --fasc: #c9a6ff; } 100% { --fasc: #ffe39a; } }
+@property --fasc { syntax: '<color>'; initial-value: #ffe39a; inherits: false; }
+.card.fas .c-foil { background: linear-gradient(115deg, transparent 20%, rgba(255, 46, 136, 0.28) 35%, rgba(255, 225, 77, 0.3) 45%, rgba(34, 228, 255, 0.3) 55%, rgba(182, 107, 255, 0.28) 65%, transparent 80%) var(--fx, 50%) var(--fy, 50%) / 250% 250%; mix-blend-mode: color-dodge; opacity: 0.55; }
+.card.fas .c-fin { background: linear-gradient(90deg, #ff2e88, #ffe14d, #3dff9a, #22e4ff, #b66bff) 0 0 / 200% 100%; color: #120d18; animation: slide 2.5s linear infinite; }
+.card.signed:not(.fullart) .c-sig { bottom: 34cqw; }
+.card.signed:not(.fullart) .c-seal { bottom: 50cqw; }
+.tag.fin-fas { background: linear-gradient(90deg, #ff2e88, #ffe14d, #3dff9a, #22e4ff, #b66bff); color: #120d18; box-shadow: 0 0 14px rgba(255, 225, 77, 0.6); }
+.count.fin-fas { border: 0; }
+.special.f-fas .sp-fx { background: repeating-conic-gradient(from 0deg, rgba(255, 240, 200, 0.25) 0 3deg, transparent 3deg 12deg); -webkit-mask: radial-gradient(circle, #000, transparent 65%); mask: radial-gradient(circle, #000, transparent 65%); animation: raysout 1.2s ease-out both, spin 30s linear infinite; }
+.special.f-fas .sp-fx::before { content: ''; position: absolute; left: -10%; right: -10%; top: 44%; height: 14vh; background: linear-gradient(90deg, transparent, rgba(10, 8, 12, 0.92) 8%, rgba(10, 8, 12, 0.92) 92%, transparent); transform: rotate(-8deg); animation: brush 0.6s cubic-bezier(.6, 0, .3, 1) both; }
+.special.f-fas .sp-fx::after { content: '印'; position: absolute; right: 18%; top: 18%; font: 400 clamp(60px, 12vw, 130px)/1 var(--display); color: #ffe14d; border: 6px solid #ffe14d; border-radius: 14px; padding: 6px 12px; opacity: 0.95; text-shadow: 0 0 20px #ff2e88; animation: stamp 0.45s 0.7s cubic-bezier(.3, 1.6, .5, 1) both; }
+.slot.pop-fas .flip { animation: popglow 1.2s ease-out, sigshake 0.4s 0.1s; }
+.fins .fin-fas { background: linear-gradient(90deg, #ff2e88, #ffe14d, #22e4ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 900; }

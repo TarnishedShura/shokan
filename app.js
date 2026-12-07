@@ -50,7 +50,7 @@ if (D.season?.ids?.length) {
     desc: `Characters from ${D.season.name}’s most popular anime, including ones just added.` });
 }
 const PACK = Object.fromEntries(PACKS.map((p, i) => [p.k, Object.assign(p, { i })]));
-const GOD_CHANCE = 1 / 250, PITY = 50;
+const GOD_CHANCE = 1, PITY = 50; // TEMP: 100% god packs for testing. Restore to 1 / 250 in Phase 10.
 for (const p of PACKS) {
   const mask = p.genres ? gbit(p.genres) : 0;
   p.pool = CHARS.filter((c) => (!p.ids || p.ids.has(c.id)) && (!p.minTier || c.t >= p.minTier) && (!mask || (c.s >= 0 && (SERIES[c.s].g & mask))));
@@ -62,7 +62,11 @@ for (const p of PACKS) {
   p.tierP = TIERS.map((_, t) => p.pool.reduce((a, c, i) => a + (c.t === t ? p.w[i] : 0), 0) / p.total);
   p.sub_ = {}; // pools restricted to a minimum tier, built when needed
 }
-for (const p of PACKS) p.covers = (p.k === 'feat' ? FEAT_S.members : p.pool).slice().sort((a, b) => b.fav - a.fav).slice(p.k === 'prem' ? 4 : 0, p.k === 'prem' ? 8 : 4).map((c) => c.img);
+{ const used = new Set();
+  for (const p of PACKS.slice().sort((a, b) => (a.k === 'feat' ? -1 : b.k === 'feat' ? 1 : a.pool.length - b.pool.length))) {
+    const src = (p.k === 'feat' ? FEAT_S.members : p.pool).slice().sort((a, b) => b.fav - a.fav).filter((c) => !used.has(c.id)).slice(0, 4);
+    src.forEach((c) => used.add(c.id)); p.covers = src.map((c) => c.img);
+  } }
 function poolFor(p, minT) {
   if (!minT || minT <= (p.minTier || 0)) return p;
   if (!p.sub_[minT]) { let pool = p.pool.filter((c) => c.t >= minT), w = p.w.filter((_, i) => p.pool[i].t >= minT); if (!pool.length) { pool = CHARS.filter((c) => c.t >= minT); w = pool.map((c) => c.p); } p.sub_[minT] = { pool, w, total: w.reduce((a, b) => a + b, 0) }; }
@@ -89,17 +93,17 @@ const own = (c) => S.owned[c.id];
 // finishes, rarest last. Each card rolls one finish; chances are per card.
 const FINS = [
   { k: 'n', name: 'Normal', p: 0, mult: 1 }, { k: 'h', name: 'Holo', p: 0.1, mult: 3 }, { k: 'fa', name: 'Full Art', p: 0.025, mult: 5 },
-  { k: 'alt', name: 'Alt Color', p: 0.015, mult: 8 }, { k: 'sig', name: 'Signed', p: 0.003, mult: 20 },
+  { k: 'alt', name: 'Alt Color', p: 0.015, mult: 8 }, { k: 'sig', name: 'Signed', p: 0.003, mult: 20 }, { k: 'fas', name: 'Full Art Signed', p: 0.0008, mult: 40 },
 ];
 const FIN = Object.fromEntries(FINS.map((f, i) => [f.k, { ...f, i }]));
 FIN.n.p = 1 - FINS.reduce((a, f) => a + f.p, 0);
 const rollFin = (boost = 1, holo2 = false) => { let r = Math.random(); for (let i = FINS.length - 1; i > 0; i--) { const q = FINS[i].p * boost * (holo2 && i === 1 ? 2 : 1); if (r < q) return FINS[i].k; r -= q; } return 'n'; };
-const tot = (o) => (o ? o.n + o.h + o.fa + o.alt + o.sig : 0);
+const tot = (o) => (o ? o.n + o.h + o.fa + o.alt + o.sig + (o.fas || 0) : 0);
 const bestFin = (o) => { for (let i = FINS.length - 1; i > 0; i--) if (o?.[FINS[i].k]) return FINS[i].k; return 'n'; };
 const anyFav = (o) => !!o && Object.values(o.fav || {}).some(Boolean);
 const altStyle = (c) => (c.id % 2 ? 'noir' : 'neon');
 // older saves only had normal/holo
-const migrate = () => { for (const id in S.owned) { const o = S.owned[id]; o.got = Math.max(o.got || 0, (o.n || 0) + (o.h || 0) + (o.fa || 0) + (o.alt || 0) + (o.sig || 0)); o.fa ||= 0; o.alt ||= 0; o.sig ||= 0; o.fav ||= { n: !!o.fn, h: !!o.fh }; delete o.fn; delete o.fh; } };
+const migrate = () => { for (const id in S.owned) { const o = S.owned[id]; o.fas ||= 0; o.got = Math.max(o.got || 0, (o.n || 0) + (o.h || 0) + (o.fa || 0) + (o.alt || 0) + (o.sig || 0)); o.fa ||= 0; o.alt ||= 0; o.sig ||= 0; o.fav ||= { n: !!o.fn, h: !!o.fh }; delete o.fn; delete o.fh; } };
 migrate();
 const have = (c) => tot(own(c));
 const applyMotion = () => document.documentElement.classList.toggle('rm', !!S.settings.motion);
@@ -199,7 +203,7 @@ const setProgress = (s) => s.members.reduce((a, c) => a + (have(c) ? 1 : 0), 0);
 // ---------- the card ----------
 function cardHTML(c, o = {}) {
   const tag = o.tag || 'button', k = TIERS[c.t].kanji, cls = ['card', 't-' + c.t], fin = o.fin || (o.holo ? 'h' : 'n');
-  if (fin === 'h') cls.push('holo'); else if (fin === 'fa') cls.push('fullart'); else if (fin === 'alt') cls.push('alt', 'alt-' + altStyle(c)); else if (fin === 'sig') cls.push('fullart', 'signed');
+  if (fin === 'h') cls.push('holo'); else if (fin === 'fa') cls.push('fullart'); else if (fin === 'alt') cls.push('alt', 'alt-' + altStyle(c)); else if (fin === 'sig') cls.push('signed'); else if (fin === 'fas') cls.push('fullart', 'signed', 'fas');
   if (o.missing) cls.push('missing');
   const lvl = o.missing ? 0 : o.lv ?? lvlOf(own(c)); if (lvl >= 2) cls.push('lv-' + lvl);
   const hunt = (S.bounty || []).some((b) => b.id === c.id); if (hunt) cls.push('hunted');
@@ -209,7 +213,7 @@ function cardHTML(c, o = {}) {
     <span class="c-text"><span class="c-name">${esc(c.name)}</span><span class="c-rank">#${c.rank}</span><span class="c-series">${esc(seriesName(seriesOf(c)))}</span></span></span>
     <span class="c-stamp${k.length > 1 ? ' two' : ''}">${k}</span>${c.native ? `<span class="c-native">${esc(c.native)}</span>` : ''}
     <span class="c-count">${o.count > 1 ? '×' + fmt(o.count) : ''}</span>${lvl >= 2 ? `<span class="c-lv">${'★'.repeat(lvl)}</span>` : ''}${o.fav ? '<span class="c-fav">★</span>' : ''}${hunt ? '<span class="c-hunt">🎯</span>' : ''}
-    ${fin === 'sig' ? `<span class="c-sig" style="--n:${[...(c.native || c.name)].length}">${esc(c.native || c.name)}</span><span class="c-seal">印</span>` : ''}${fin !== 'n' && fin !== 'h' ? `<span class="c-fin">${FIN[fin].name.toUpperCase()}</span>` : ''}
+    ${fin === 'sig' || fin === 'fas' ? `<span class="c-sig" style="--n:${[...(c.native || c.name)].length}">${esc(c.native || c.name)}</span><span class="c-seal">印</span>` : ''}${fin !== 'n' && fin !== 'h' ? `<span class="c-fin">${FIN[fin].name.toUpperCase()}</span>` : ''}
     <span class="c-foil"></span><span class="c-glare"></span></${tag}>`;
 }
 const backHTML = () => '<div class="card-back"></div>';
@@ -233,7 +237,7 @@ document.addEventListener('pointerleave', untilt);
 // ---------- pulling ----------
 function roll(n, pk) {
   const out = [], touched = new Set(); let gained = 0, gods = 0, pities = 0;
-  S.hist ||= []; S.tierN ||= TIERS.map(() => 0); S.tierExp ||= TIERS.map(() => 0); S.finN ||= FINS.map(() => 0);
+  S.hist ||= []; S.tierN ||= TIERS.map(() => 0); S.tierExp ||= TIERS.map(() => 0); S.finN ||= FINS.map(() => 0); while (S.finN.length < FINS.length) S.finN.push(0);
   const ev = EV()?.k;
   for (let k = 0; k < n * PER_PACK; k++) {
     const slot = k % PER_PACK;
@@ -248,7 +252,7 @@ function roll(n, pk) {
     for (let j = 0; j < 3; j++) { if (c.t >= 4 + j) L.since[j] = 0; else if (++L.since[j] > L.worst[j]) L.worst[j] = L.since[j]; }
     const dd = (L.days[dayKey()] ||= [0, 0, 0]); dd[0]++; if (c.t >= 4) dd[1]++; dd[2] += TIERS[c.t].pts * FIN[fin].mult;
     S.hist.push([c.id, FIN[fin].i, pk.i, Date.now(), pk.god ? 1 : forced ? 2 : 0]);
-    const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fav: {}, first: 0, last: 0 });
+    const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fav: {}, first: 0, last: 0 });
     const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
     if (tot(o)) { const dg = DUPE[c.t] * (ev === 'dupe' ? 2 : 1); S.shards += dg; gained += dg; }
     const t = Date.now() * 1000 + (S.seq++ % 1000);
@@ -572,7 +576,7 @@ function pullByHand(ov, stage, slots, skip) {
     skip.then(() => { stack.remove(); slots.forEach((s) => (s.style.visibility = '')); finish(); });
   });
 }
-const isSpecial = (x, n) => !!x.bounty || x.c.t >= (n <= 10 ? 4 : 5) || x.fin === 'sig' || (n <= 10 && x.fin === 'alt');
+const isSpecial = (x, n) => !!x.bounty || x.c.t >= (n <= 10 ? 4 : 5) || x.fin === 'sig' || x.fin === 'fas' || (n <= 10 && x.fin === 'alt');
 const setList = (l) => l.slice(0, 4).map((s) => esc(seriesName(s))).join(', ') + (l.length > 4 ? ` and ${fmt(l.length - 4)} more` : '');
 const setTag = (c) => { const s = seriesOf(c); if (!s || s.members.length < MIN_SET) return ''; return `<span class="tag setp">${setProgress(s)}/${s.members.length}</span>`; };
 
@@ -1118,7 +1122,7 @@ document.addEventListener('click', (e) => {
 // ---------- trade-up: 10 spare copies of one tier become 1 card of the next ----------
 const FUSE_N = 10;
 // spare copies: normal-finish duplicates only (your first copy and every rare finish are kept)
-const spareN = (o) => (o ? (o.h + o.fa + o.alt + o.sig > 0 ? o.n : Math.max(0, o.n - 1)) : 0);
+const spareN = (o) => (o ? (o.h + o.fa + o.alt + o.sig + (o.fas || 0) > 0 ? o.n : Math.max(0, o.n - 1)) : 0);
 function spares(t) {
   const out = [];
   for (const c of CHARS) if (c.t === t) { const k = spareN(own(c)); if (k) out.push({ c, k }); }
@@ -1146,7 +1150,7 @@ function pageTradeup() {
 function consume(list) { for (const c of list) { const o = own(c); o.n--; } }
 function fuseResult(t) {
   const c = drawFrom(PACK.std, t + 1); const pool = c.t === t + 1 ? c : CHARS.find((x) => x.t === t + 1);
-  const fin = rollFin(), o = (S.owned[pool.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fav: {}, first: 0, last: 0 });
+  const fin = rollFin(), o = (S.owned[pool.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fav: {}, first: 0, last: 0 });
   const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
   const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
   S.fuses = (S.fuses || 0) + 1; bumpMission('fuse', () => 1);
@@ -1332,7 +1336,7 @@ async function montage(ov, cards, fx, skip) {
       const from = shown;
       for (; shown < target; shown++) counts[order[shown].c.t]++;
       for (let k = Math.max(from, target - 6); k < target; k++) {
-        const x = order[k], el = tiles[(k * 7) % TILES], hot = x.c.t >= 4 || x.fin === 'alt' || x.fin === 'sig';
+        const x = order[k], el = tiles[(k * 7) % TILES], hot = x.c.t >= 4 || FIN[x.fin].i >= 3;
         el.style.cssText = `--tc:${TIER_HEX[x.c.t]};background-image:url("${x.c.img}")`;
         const ahead = order[k + 30]; if (ahead) new Image().src = ahead.c.img;
         el.className = `mt-tile t${x.c.t}${x.fin !== 'n' ? ' f-' + x.fin : ''}${hot ? ' hot' : ''}`;
@@ -1364,7 +1368,7 @@ function musicSync() { sfx.music({ on: !!S.settings.music, volume: S.settings.mu
 
 // ---------- adding a card to the collection (crafting, trades) ----------
 function addCard(c, fin) {
-  const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fav: {}, first: 0, last: 0 });
+  const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fav: {}, first: 0, last: 0 });
   const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
   const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
   if (claimBounty(c, fin)) setTimeout(() => { toast(`🎯 Bounty claimed: ${c.name}`); sfx.setDone(); }, 300);
@@ -1805,7 +1809,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '9';
+const APP_VERSION = '9.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -1869,32 +1873,32 @@ const BOUNTY_MAX = 10;
 const bounties = () => (S.bounty ||= []);
 const hunted = (id) => bounties().some((b) => b.id === id);
 function claimBounty(c, fin) {
-  const i = bounties().findIndex((b) => b.id === c.id && FIN[fin].i >= FIN[b.f].i);
+  const i = bounties().findIndex((b) => b.id === c.id && (b.f === 'n' || b.f === fin));
   if (i < 0) return false;
   S.bounty.splice(i, 1); S.bountyN = (S.bountyN || 0) + 1; return true;
 }
+const finLabel = (f) => (f === 'n' ? 'Any finish' : FIN[f].name);
 function bountyControls(c) {
-  const o = own(c), best = have(c) ? FIN[bestFin(o)].i : -1, opts = FINS.filter((f) => FIN[f.k].i > best);
-  const cur = bounties().find((b) => b.id === c.id);
-  if (cur) return `<button class="btn sm cyan" data-hunt="off">🎯 Hunting ${cur.f === 'n' ? '' : FIN[cur.f].name + '+ '}· stop</button>`;
-  if (!opts.length) return '';
-  return `<span class="hunt-pick"><select class="select sm" data-hf>${opts.map((f) => `<option value="${f.k}">${f.k === 'n' ? 'Any finish' : f.name + (f.k === 'sig' ? '' : ' or better')}</option>`).join('')}</select><button class="btn sm" data-hunt="on">🎯 Hunt</button></span>`;
+  const mine = bounties().filter((b) => b.id === c.id), taken = new Set(mine.map((b) => b.f));
+  const opts = FINS.filter((f) => !taken.has(f.k) && !(f.k === 'n' && have(c)));
+  return `${mine.map((b) => `<button class="btn sm cyan" data-unhuntf="${b.f}" title="Stop hunting">🎯 ${finLabel(b.f)} ✕</button>`).join('')}${opts.length ? `<span class="hunt-pick"><select class="select sm" data-hf>${opts.map((f) => `<option value="${f.k}">${f.k === 'n' ? 'Any finish' : f.name}</option>`).join('')}</select><button class="btn sm" data-hunt="on">🎯 Hunt</button></span>` : ''}`;
 }
 function wireBounty(bg, c, rerender) {
-  $('[data-hunt="off"]', bg)?.addEventListener('click', () => { S.bounty = bounties().filter((b) => b.id !== c.id); persist(); sfx.tap(); rerender(); });
+  $$('[data-unhuntf]', bg).forEach((b) => b.addEventListener('click', () => { S.bounty = bounties().filter((x) => !(x.id === c.id && x.f === b.dataset.unhuntf)); persist(); sfx.tap(); rerender(); }));
   $('[data-hunt="on"]', bg)?.addEventListener('click', () => {
-    if (bounties().length >= BOUNTY_MAX) { toast(`Your hunt list holds ${BOUNTY_MAX} cards: remove one first`, true); return; }
-    bounties().push({ id: c.id, f: $('[data-hf]', bg).value, t: Date.now() }); persist(); sfx.reveal(2); toast(`🎯 Now hunting ${c.name}`); rerender();
+    if (bounties().length >= BOUNTY_MAX) { toast(`Your hunt list holds ${BOUNTY_MAX} entries: remove one first`, true); return; }
+    const f = $('[data-hf]', bg).value; bounties().push({ id: c.id, f, t: Date.now() }); persist(); sfx.reveal(2); toast(`🎯 Now hunting ${c.name}${f === 'n' ? '' : ` (${FIN[f].name})`}`); rerender();
   });
 }
 function bountyHTML() {
   const list = bounties().map((b) => ({ b, c: BY_ID.get(b.id) })).filter((x) => x.c);
   return `<section class="section panel bounty"><div class="sec-head"><h2>🎯 Hunt list</h2><span class="muted small">${list.length} / ${BOUNTY_MAX} · open any card and press 🎯 Hunt</span></div>
-    ${list.length ? `<div class="scroller">${list.map(({ b, c }) => `<div class="hunt-item">${have(c) ? cardHTML(c, { fin: bestFin(own(c)) }) : cardHTML(c, { missing: true })}<div class="hunt-meta"><span>${b.f === 'n' ? 'Any finish' : FIN[b.f].name + (b.f === 'sig' ? '' : '+')}</span><button class="chip" data-unhunt="${c.id}" aria-label="Stop hunting ${esc(c.name)}">✕</button></div></div>`).join('')}</div>`
+    ${list.length ? `<div class="scroller">${list.map(({ b, c }) => `<div class="hunt-item">${have(c) ? cardHTML(c, { fin: b.f !== 'n' && own(c)[b.f] ? b.f : bestFin(own(c)) }) : cardHTML(c, { missing: true })}<div class="hunt-meta"><span>${finLabel(b.f)}</span><button class="chip" data-unhunt="${c.id}" data-uf="${b.f}" aria-label="Stop hunting ${esc(c.name)}">✕</button></div></div>`).join('')}</div>`
     : '<p class="muted" style="margin:0">Nothing on your list yet. Pin cards you want, and pulling one gets its own big moment.</p>'}</section>`;
 }
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-unhunt]'); if (!b) return; e.stopPropagation(); S.bounty = bounties().filter((x) => x.id !== +b.dataset.unhunt); persist(); sfx.tap(); refresh(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-unhunt]'); if (!b) return; e.stopPropagation(); S.bounty = bounties().filter((x) => !(x.id === +b.dataset.unhunt && x.f === b.dataset.uf)); persist(); sfx.tap(); refresh(); });
 ACH.push(
+  { id: 'ffas', name: 'Masterpiece', desc: 'Pull a Full Art Signed card', reward: 1000, test: () => (S.finN?.[5] || 0) > 0 },
   { id: 'bounty1', name: 'Bounty hunter', desc: 'Claim a card from your hunt list', reward: 100, test: () => (S.bountyN || 0) >= 1 },
   { id: 'bounty10', name: 'Most wanted', desc: 'Claim 10 cards from your hunt list', reward: 500, test: () => (S.bountyN || 0) >= 10 },
 );

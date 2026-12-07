@@ -92,5 +92,11 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
   - Each finish has its own effect: Holo gets a sparkle ring, Full Art gets light rays, Alt Color glitches, and Signed gets an ink brush stroke and a seal stamp.
   - God packs slam down with a shockwave.
 
+## Phase 9.1
+- Every pack cover now shows different characters, so no character appears on two packs.
+- You can hunt any finish of a card, even one you already own (for example Holo Gojo or Signed Gojo), and you can hunt several finishes of the same character.
+- **New finish: Full Art Signed.** It's the rarest finish: 1 in 1,250 cards, worth 40× points. It's full-bleed art with a signature, a rainbow frame and its own reveal. Regular Signed now uses the classic card frame.
+- **Temporary for testing:** god packs are 100%. This will be set back to 1 in 250 in Phase 10.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
