@@ -50,7 +50,7 @@ if (D.season?.ids?.length) {
     desc: `Characters from ${D.season.name}’s most popular anime, including ones just added.` });
 }
 const PACK = Object.fromEntries(PACKS.map((p, i) => [p.k, Object.assign(p, { i })]));
-const GOD_CHANCE = 1, PITY = 50; // TEMP: 100% god packs for testing. Restore to 1 / 250 in Phase 10.
+const GOD_CHANCE = 1 / 250, PITY = 50;
 for (const p of PACKS) {
   const mask = p.genres ? gbit(p.genres) : 0;
   p.pool = CHARS.filter((c) => (!p.ids || p.ids.has(c.id)) && (!p.minTier || c.t >= p.minTier) && (!mask || (c.s >= 0 && (SERIES[c.s].g & mask))));
@@ -1809,7 +1809,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '9.2';
+const APP_VERSION = '9.3';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
