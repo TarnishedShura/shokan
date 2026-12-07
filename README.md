@@ -98,5 +98,14 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **New finish: Full Art Signed.** It's the rarest finish: 1 in 1,250 cards, worth 40× points. It's full-bleed art with a signature, a rainbow frame and its own reveal. Regular Signed now uses the classic card frame.
 - God packs are back to 1 in 250.
 
+## Phase 10: online friends
+- Sign in with Google from the Friends tab or the button in the header, then pick a username.
+- **Cloud save**: your collection syncs to your account, so the same save works on any device. If both a device and your account have progress, you choose which one to keep.
+- **Friends**: add friends by username, accept requests, and visit their profiles (showcase, stats and hunt list).
+- **Trades**: offer up to 5 of your spare copies for up to 5 of theirs. Your offered cards are held until your friend answers. Accepting swaps the cards on both sides, and declining or cancelling returns them.
+- **Card market**: search a character to see which friends own it, which friends have cards you're hunting, and which friends are hunting your spares.
+- **Leaderboard**: rank yourself and your friends by points, characters, Divines, 5★ cards or packs opened.
+- Firestore security rules are in `firestore.rules`.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

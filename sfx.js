@@ -63,7 +63,7 @@
     if (!ctx) return;
     if (!mus) {
       mus = ctx.createGain(); mus.gain.value = 0; mus.connect(ctx.destination);
-      mdelay = ctx.createGain(); const d = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter(); d.delayTime.value = STEP * 3; fb.gain.value = 0.38; lp.type = 'lowpass'; lp.frequency.value = 2200;
+      mdelay = ctx.createGain(); const d = ctx.createDelay(2), fb = ctx.createGain(), lp = ctx.createBiquadFilter(); d.delayTime.value = STEP * 3; fb.gain.value = 0.38; lp.type = 'lowpass'; lp.frequency.value = 2200;
       mdelay.connect(mus); mdelay.connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(mus);
     }
     mus.gain.setTargetAtTime(mopt.on ? mopt.volume * 0.9 : 0, ctx.currentTime, 0.4);
