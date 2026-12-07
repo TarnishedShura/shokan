@@ -130,5 +130,19 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - Fixed rolled cards looking washed out and blurry on iPhone.
 - New loading screen: diagonal columns of character cards scroll behind the logo with a progress bar. It only appears when loading takes more than a moment.
 
+## Phase 13: Card Battles (part 1)
+- **Battle** tab: build as many named decks of 5 as you like. Each slot is a specific copy, so your Signed Gojo and your Normal Gojo are different cards.
+- **Fights are 5 on 5 and turn-based.** Cards act fastest first, and each turn you pick Attack, a Skill (once its energy bar is full) or Guard, then a target. **Auto** lets the AI play for you, and you can switch it on or off mid-fight. Battles run at 1×, 2× or 4× speed.
+- **Stats come from the Draft ratings:**
+  - Strength: attack
+  - Durability: HP and defense
+  - Speed: turn order and dodging
+  - Ability: skill power
+  - Battle IQ: critical hits
+  - Intelligence: how fast energy fills
+- **Collection bonuses:** tier adds up to +25% (Divine), each ★ level adds +3%, and finishes add +2% (Holo) up to +8% (Full Art Signed).
+- **Skills** come from each card's best stat: Heavy Blow, Flurry, Signature (hits every enemy), Counter Stance, Strategize (team buff) or Taunt (shield).
+- **Bots** build a team close to your deck's power. Wins pay 60 欠片 (Easy), 120 (Normal) or 200 (Hard), with 5 paid wins a day. There are 3 new achievements and a daily mission.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

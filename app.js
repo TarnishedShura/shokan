@@ -1816,7 +1816,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '12.1';
+const APP_VERSION = '13.0';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2545,6 +2545,229 @@ function pageDraft(sub, arg) {
   refresh = () => pageDraft();
 }
 
+// ---------- Card Battles: named decks of 5, turn-based 5v5, stats from the Draft ratings ----------
+const BT_TIER = [0, 0.04, 0.08, 0.12, 0.17, 0.21, 0.25], BT_FIN = { n: 0, h: 0.02, fa: 0.03, alt: 0.04, sig: 0.06, fas: 0.08 };
+const BT_BOTS = [{ name: 'Easy', pay: 60, pow: 0.92, smart: 0 }, { name: 'Normal', pay: 120, pow: 1, smart: 1 }, { name: 'Hard', pay: 200, pow: 1.04, smart: 2 }];
+const BT_PAID = 5, DECK_N = 5;
+const SKILLS = [
+  { k: 'heavy', name: 'Heavy Blow', icon: '💥', desc: 'A huge hit on one enemy that ignores half its defense.', target: true },
+  { k: 'flurry', name: 'Flurry', icon: '⚡', desc: 'Three fast hits on random enemies.' },
+  { k: 'sig', name: 'Signature', icon: '✦', desc: 'Hits every enemy with their technique.' },
+  { k: 'counter', name: 'Counter Stance', icon: '⚔', desc: 'For 2 rounds: takes half damage and strikes back when hit.' },
+  { k: 'strat', name: 'Strategize', icon: '🧠', desc: 'Your team deals +30% damage for 2 rounds; exposes an enemy and drains its energy.', target: true },
+  { k: 'taunt', name: 'Taunt', icon: '🛡', desc: 'Gains a shield and forces enemies to attack it for 2 rounds.' },
+];
+const skillOf = (v) => SKILLS[v.reduce((b, x, i) => (x > v[b] ? i : b), 0)];
+// one fighter: character ratings scaled by tier, ★ level and finish
+function fighter(c, f = 'n', lv = 1, boost = 1) {
+  const v = rateOf(c).v, m = (1 + BT_TIER[c.t]) * (1 + 0.03 * (Math.max(1, lv) - 1)) * (1 + (BT_FIN[f] || 0)) * boost;
+  const hp = Math.round((200 + v[5] * 4.5) * m);
+  return { c, f, lv, m, v, sk: skillOf(v), hp, max: hp, atk: (24 + v[0] * 0.8) * m, abi: (24 + v[2] * 0.85) * m, def: v[5] * 0.35 * m, spd: v[1] * m, crit: 5 + v[3] / 5, egain: 20 + v[4] / 4, en: 0, st: {} };
+}
+const powerOf = (c, f, lv) => { const x = fighter(c, f, lv); return x.hp / 8 + x.atk + x.abi * 0.7 + x.spd * 0.5 + x.def; };
+function btS() {
+  S.btl ||= { decks: [], sel: null, w: 0, l: 0, bw: [0, 0, 0], day: { k: '', paid: 0 }, n: 0 };
+  const k = dayKey(); if (S.btl.day.k !== k) S.btl.day = { k, paid: 0 };
+  return S.btl;
+}
+// a deck slot is a specific copy: character + finish. It stays valid only while you own that finish.
+const slotOK = (x) => { const c = x && BY_ID.get(x.id), o = c && own(c); return !!(o && o[x.f] > 0); };
+const deckOK = (d) => d && d.cards.length === DECK_N && d.cards.every(slotOK);
+const deckPower = (d) => Math.round(d.cards.reduce((a, x) => { const c = BY_ID.get(x.id); return a + (c ? powerOf(c, x.f, lvlOf(own(c))) : 0); }, 0));
+ACH.push(
+  { id: 'bt1', name: 'First blood', desc: 'Win a card battle', reward: 100, test: () => (S.btl?.w || 0) > 0 },
+  { id: 'btHard', name: 'Boss fight', desc: 'Beat a Hard bot in a card battle', reward: 300, test: () => (S.btl?.bw?.[2] || 0) > 0 },
+  { id: 'bt25', name: 'Veteran', desc: 'Win 25 card battles', reward: 500, test: () => (S.btl?.w || 0) >= 25 },
+);
+MISSION_KINDS.push(() => ({ k: 'battle', goal: 2, text: 'Win 2 card battles', reward: 150 }));
+
+// ----- hub and decks -----
+function pageBattle(sub, arg, params) {
+  if (sub === 'deck') return pageDeck(arg);
+  if (sub === 'bot') return btBot(+arg, params.get('deck'));
+  const b = btS(), ok = b.decks.filter(deckOK), sel = ok.find((d) => d.id === b.sel) || ok[0];
+  main().innerHTML = `<h1>Battle</h1><p class="sub">Build decks of 5 cards and fight 5 on 5. Each card’s stats come from its Draft ratings, boosted by its tier, ★ level and finish. Fastest card moves first.</p>
+    <div class="section stats"><div class="stat"><b>${b.w}–${b.l}</b><span>Battle record</span></div><div class="stat"><b>${b.bw[2]}</b><span>Hard bots beaten</span></div><div class="stat"><b>${b.day.paid} / ${BT_PAID}</b><span>Paid wins today</span></div></div>
+    <section class="section panel bt-fight"><h2>⚔ Fight a bot</h2>${ok.length ? `<div class="row"><span class="muted small">Deck</span><select class="select" id="btDeck">${ok.map((d) => `<option value="${d.id}"${d === sel ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))} power</option>`).join('')}</select></div>
+      <div class="dr-bots">${BT_BOTS.map((x, i) => `<button class="btn${i === 1 ? ' neon' : ''}" data-bot="${i}">${x.name}<small>win +${x.pay}</small></button>`).join('')}</div><p class="muted small">Bots build a team close to your deck’s power: Easy is weaker, Hard is stronger. Friend battles are coming next.</p>`
+      : '<p class="muted">Make a deck of 5 cards first.</p>'}</section>
+    <section class="section"><div class="sec-head"><h2>Your decks</h2><a class="btn sm neon" href="#/battle/deck/new">+ New deck</a></div>
+      <div class="bt-decks">${b.decks.map((d) => `<a class="bt-deck${deckOK(d) ? '' : ' bad'}" href="#/battle/deck/${d.id}"><div class="bt-dh"><b>${esc(d.name)}</b><span class="muted small">${deckOK(d) ? `${fmt(deckPower(d))} power` : 'Incomplete'}</span></div><div class="bt-dc">${d.cards.map((x) => (BY_ID.get(x.id) ? mini(x) : '')).join('')}${Array(Math.max(0, DECK_N - d.cards.length)).fill('<div class="mini bt-ph"></div>').join('')}</div></a>`).join('') || '<p class="muted">No decks yet.</p>'}</div></section>`;
+  $('#btDeck')?.addEventListener('change', (e) => { b.sel = e.target.value; persist(); });
+  $$('[data-bot]').forEach((x) => (x.onclick = () => { b.sel = $('#btDeck').value; persist(); location.hash = `#/battle/bot/${x.dataset.bot}?deck=${b.sel}`; }));
+  refresh = () => pageBattle();
+}
+function pageDeck(id) {
+  const b = btS(); let d = b.decks.find((x) => x.id === id);
+  const draft = d ? { name: d.name, cards: d.cards.filter(slotOK).map((x) => ({ ...x })) } : { name: `Deck ${b.decks.length + 1}`, cards: [] };
+  const q = { s: '', sort: 'power', lim: 60 };
+  const draw = () => {
+    const pool = ownedStacks().filter((x) => !q.s || x.c.name.toLowerCase().includes(q.s) || seriesName(seriesOf(x.c)).toLowerCase().includes(q.s))
+      .map((x) => ({ ...x, p: powerOf(x.c, x.fin, lvlOf(own(x.c))) })).sort((a, z) => (q.sort === 'power' ? z.p - a.p : a.c.rank - z.c.rank)).slice(0, q.lim);
+    const inDeck = (x) => draft.cards.some((y) => y.id === x.c.id);
+    main().innerHTML = `<div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${d ? 'Edit deck' : 'New deck'}</h1></div>
+      <section class="section panel bt-edit"><input class="field" id="dkName" maxlength="24" value="${esc(draft.name)}" placeholder="Deck name">
+        <div class="bt-slots">${Array.from({ length: DECK_N }, (_, i) => { const x = draft.cards[i], c = x && BY_ID.get(x.id); if (!c) return '<div class="bt-slot empty"><span>Empty</span></div>';
+          const fx = fighter(c, x.f, lvlOf(own(c))); return `<button class="bt-slot" data-rm="${i}" title="Remove">${cardHTML(c, { tag: 'div', fin: x.f })}<small>${fx.sk.icon} ${fx.sk.name}</small><small class="muted">❤ ${fmt(fx.hp)} · ⚔ ${Math.round(fx.atk)}</small></button>`; }).join('')}</div>
+        <div class="row"><span class="muted">Power <b>${fmt(deckPower(draft))}</b></span><span style="flex:1"></span>${d ? '<button class="btn sm" id="dkDel">Delete</button>' : ''}<button class="btn neon" id="dkSave"${draft.cards.length === DECK_N ? '' : ' disabled'}>Save deck</button></div>
+        <p class="muted small">Tap a card below to add it, tap a slot to remove it. One copy of each character per deck.</p></section>
+      <section class="section"><div class="row"><input class="field" id="dkQ" placeholder="Search your cards or anime" value="${esc(q.s)}" style="flex:1 1 220px">
+        <button class="chip" data-sort="power" aria-pressed="${q.sort === 'power'}">Strongest</button><button class="chip" data-sort="rank" aria-pressed="${q.sort === 'rank'}">Most popular</button></div>
+        <div class="tgrid bt-pick">${pool.map((x) => { const fx = fighter(x.c, x.fin, lvlOf(own(x.c))); return `<button class="tpick${inDeck(x) ? ' used' : ''}" data-id="${x.c.id}" data-f="${x.fin}"${inDeck(x) ? ' disabled' : ''}>${cardHTML(x.c, { fin: x.fin, tag: 'div' })}<small>${fx.sk.icon} ${fmt(Math.round(x.p))}</small></button>`; }).join('') || '<p class="muted">No cards found. Open some packs first.</p>'}</div>
+        <button class="btn sm tmore" id="dkMore">Show more</button></section>`;
+    $$('.bt-pick .tpick:not([disabled])').forEach((el) => (el.onclick = () => { if (draft.cards.length >= DECK_N) { toast(`A deck holds ${DECK_N} cards`, true); return; } draft.cards.push({ id: +el.dataset.id, f: el.dataset.f }); sfx.tap(); draw(); }));
+    $$('[data-rm]').forEach((el) => (el.onclick = () => { draft.cards.splice(+el.dataset.rm, 1); sfx.tap(); draw(); }));
+    $('#dkName').oninput = (e) => { draft.name = e.target.value; };
+    let qt; $('#dkQ').oninput = (e) => { clearTimeout(qt); qt = setTimeout(() => { q.s = e.target.value.trim().toLowerCase(); draw(); const f = $('#dkQ'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }, 250); };
+    $$('[data-sort]').forEach((el) => (el.onclick = () => { q.sort = el.dataset.sort; draw(); }));
+    $('#dkMore').onclick = () => { q.lim += 60; draw(); };
+    $('#dkSave').onclick = () => {
+      const name = draft.name.trim() || 'Deck';
+      if (d) Object.assign(d, { name, cards: draft.cards }); else { d = { id: Math.random().toString(36).slice(2, 9), name, cards: draft.cards }; b.decks.push(d); }
+      b.sel = d.id; persist(); sfx.done(); toast(`Saved “${name}”`); location.hash = '#/battle';
+    };
+    $('#dkDel')?.addEventListener('click', (e) => { const el = e.currentTarget; if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Delete?'; return; } b.decks.splice(b.decks.indexOf(d), 1); persist(); location.hash = '#/battle'; });
+  };
+  draw();
+}
+
+// ----- the bot's team: random characters, then scaled so its power sits near yours -----
+function botTeam(lv, target) {
+  const team = [], used = new Set();
+  while (team.length < DECK_N) { const c = DR_POOL[(Math.random() * DR_POOL.length) | 0]; if (used.has(c.id)) continue; used.add(c.id); team.push({ c, f: rollFin(4), lv: 1 + ((Math.random() * 3) | 0) }); }
+  const raw = team.reduce((a, x) => a + powerOf(x.c, x.f, x.lv), 0), boost = (target * BT_BOTS[lv].pow) / raw;
+  return team.map((x) => fighter(x.c, x.f, x.lv, boost));
+}
+
+// ----- the battle engine -----
+function btBot(lv, deckId) {
+  lv = Math.max(0, Math.min(2, lv | 0));
+  const b = btS(), d = b.decks.find((x) => x.id === deckId);
+  if (!deckOK(d)) { location.hash = '#/battle'; return; }
+  const A = d.cards.map((x) => { const c = BY_ID.get(x.id); return fighter(c, x.f, lvlOf(own(c))); });
+  const B = botTeam(lv, deckPower(d));
+  btRun({ A, B, nameA: d.name, nameB: `${BT_BOTS[lv].name} Bot`, title: `vs ${BT_BOTS[lv].name} Bot`, smartB: BT_BOTS[lv].smart, again: `#/battle/bot/${lv}?deck=${d.id}`,
+    end: (win) => {
+      b.n++; if (win) { b.w++; b.bw[lv]++; bumpMission('battle', () => 1); } else b.l++;
+      let pay = 0; if (win && b.day.paid < BT_PAID) { b.day.paid++; pay = BT_BOTS[lv].pay; S.shards += pay; tickShards(); }
+      persist(); checkAch();
+      return win ? (pay ? `<div class="arc-pay">+${fmt(pay)} 欠片</div>` : `<p class="muted small">You’ve used today’s ${BT_PAID} paid wins.</p>`) : '';
+    } });
+}
+function btRun(o) {
+  arcStop();
+  const A = o.A, B = o.B; A.forEach((u, i) => Object.assign(u, { side: 0, i })); B.forEach((u, i) => Object.assign(u, { side: 1, i }));
+  const all = [...A, ...B], alive = (t) => t.filter((u) => u.hp > 0), foes = (u) => (u.side ? A : B), mates = (u) => (u.side ? B : A);
+  let auto = !!S.btlAuto, speed = S.btlSpeed || 1, round = 0, queue = [], cur = null, waiting = null, over = false;
+  const here = () => main().contains($('.bt-field'));
+  const pause = (ms) => wait(ms / speed);
+  const unitHTML = (u) => `<div class="bt-u${u.hp <= 0 ? ' ko' : ''}" data-s="${u.side}" data-i="${u.i}" style="--tc:${TIER_HEX[u.c.t]}"><div class="bt-cd">${cardHTML(u.c, { tag: 'div', fin: u.f })}<span class="bt-st"></span></div>
+    <div class="bt-bars"><i class="hp"><b></b></i><i class="en"><b></b></i></div><small class="bt-nm">${esc(u.c.name)}</small></div>`;
+  main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in">
+    <div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${o.title}</h1><span class="arc-score" id="btRound">Round 1</span></div>
+    <div class="bt-field"><div class="bt-team foe"><span class="bt-tn">${esc(o.nameB)}</span><div class="bt-row">${B.map(unitHTML).join('')}</div></div>
+      <div class="bt-mid"><p class="bt-log" id="btLog">Get ready…</p><div class="bt-acts" id="btActs"></div>
+        <div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button></div></div>
+      <div class="bt-team ally"><div class="bt-row">${A.map(unitHTML).join('')}</div><span class="bt-tn">${esc(o.nameA)}</span></div></div>
+    <div id="btEnd"></div></div></div>`;
+  const el = (u) => $(`.bt-u[data-s="${u.side}"][data-i="${u.i}"]`);
+  const paint = (u) => {
+    const e = el(u); if (!e) return;
+    e.classList.toggle('ko', u.hp <= 0); e.classList.toggle('turn', u === cur);
+    $('.hp b', e).style.width = `${(Math.max(0, u.hp) / u.max) * 100}%`; $('.en b', e).style.width = `${Math.min(100, u.en)}%`; e.classList.toggle('full', u.en >= 100);
+    const s = u.st; $('.bt-st', e).textContent = [s.guard && '🛡', s.counter && '⚔', s.taunt && '📢', s.shield > 0 && '🔰', s.buff && '🔺'].filter(Boolean).join('');
+  };
+  const paintAll = () => all.forEach(paint);
+  const log = (t) => { const l = $('#btLog'); if (l) l.innerHTML = t; };
+  const pop = (u, text, cls = '') => { const e = el(u); if (!e) return; const p = document.createElement('span'); p.className = 'bt-pop ' + cls; p.textContent = text; e.append(p); setTimeout(() => p.remove(), 1100); };
+  const anim = (u, cls) => { const e = el(u); if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+  const nm = (u) => `<b style="color:${u.side ? 'var(--pink)' : 'var(--cyan)'}">${esc(u.c.name)}</b>`;
+  // damage with dodge, crit, defense, buffs, guard, shield and counters
+  function hit(a, t, base, pierce = 0) {
+    if (t.hp <= 0) return 0;
+    if (Math.random() * 100 < Math.max(2, Math.min(25, 5 + (t.spd - a.spd) / 4))) { pop(t, 'Dodge', 'miss'); return 0; }
+    const crit = Math.random() * 100 < Math.min(30, a.crit);
+    let dmg = base * (crit ? 1.5 : 1) * (a.st.buff ? 1.3 : 1) * (100 / (100 + t.def * (1 - pierce))) * (0.9 + Math.random() * 0.2);
+    if (t.st.guard) dmg *= 0.5; if (t.st.counter) dmg *= 0.5;
+    dmg = Math.max(1, Math.round(dmg));
+    if (t.st.shield > 0) { const s = Math.min(t.st.shield, dmg); t.st.shield -= s; dmg -= s; if (s) pop(t, `🔰${s}`, 'shield'); }
+    t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); anim(t, 'hurt'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
+    if (t.hp <= 0) { pop(t, 'KO', 'ko'); sfx.tap(); }
+    if (t.st.counter && t.hp > 0 && a.hp > 0) { const c = Math.round(t.atk * 0.8 * (100 / (100 + a.def))); a.hp = Math.max(0, a.hp - c); pop(a, `⚔${c}`, 'crit'); anim(a, 'hurt'); }
+    paint(t); paint(a); return dmg;
+  }
+  const targetable = (u) => { const f = alive(foes(u)), t = f.filter((x) => x.st.taunt); return t.length ? t : f; };
+  async function act(u, kind, t) {
+    if (kind === 'guard') { u.st.guard = 1; u.en = Math.min(100, u.en + 15); log(`${nm(u)} guards.`); anim(u, 'pulse'); paint(u); return pause(500); }
+    anim(u, u.side ? 'lunge-d' : 'lunge-u'); sfx.whoosh();
+    if (kind === 'attack') { log(`${nm(u)} attacks ${nm(t)}.`); await pause(220); hit(u, t, u.atk); return pause(520); }
+    u.en = 0; const s = u.sk; log(`${nm(u)} uses <b>${s.icon} ${s.name}</b>!`); sfx.flip(); pop(u, s.name, 'skill'); await pause(300);
+    if (s.k === 'heavy') hit(u, t, u.atk * 2.2, 0.5);
+    else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; hit(u, f[(Math.random() * f.length) | 0], u.atk * 0.8); await pause(180); }
+    else if (s.k === 'sig') alive(foes(u)).forEach((f) => hit(u, f, u.abi * 0.95));
+    else if (s.k === 'counter') { u.st.counter = 2; paint(u); }
+    else if (s.k === 'strat') { alive(mates(u)).forEach((m) => { m.st.buff = 2; paint(m); pop(m, '+30%', 'buff'); }); if (t) { hit(u, t, u.abi * 0.6, 0.5); t.en = Math.max(0, t.en - 40); pop(t, '−40 ⚡', 'miss'); paint(t); } }
+    else if (s.k === 'taunt') { u.st.taunt = 2; u.st.shield = Math.round(u.max * 0.22); paint(u); }
+    paintAll(); return pause(650);
+  }
+  // AI: 0 = random, 1 = sensible, 2 = focuses the weakest and uses skills well
+  function think(u, smart) {
+    const f = targetable(u), weakest = f.slice().sort((x, y) => x.hp - y.hp)[0], rnd = f[(Math.random() * f.length) | 0];
+    if (u.en >= 100 && (smart > 0 || Math.random() < 0.6)) {
+      const k = u.sk.k;
+      if (k === 'counter' && smart > 1 && u.st.counter) return ['attack', weakest];
+      if (k === 'strat') return ['skill', f.slice().sort((x, y) => y.en - x.en)[0]];
+      return ['skill', smart ? weakest : rnd];
+    }
+    if (smart > 1 && u.hp < u.max * 0.25 && !u.st.guard && Math.random() < 0.35) return ['guard'];
+    return ['attack', smart === 0 ? rnd : smart === 1 && Math.random() < 0.4 ? rnd : weakest];
+  }
+  const ask = (u) => new Promise((res) => {
+    const acts = $('#btActs'), ready = u.en >= 100, s = u.sk;
+    acts.innerHTML = `<button class="btn" data-a="attack">⚔ Attack</button><button class="btn${ready ? ' neon' : ''}" data-a="skill"${ready ? '' : ' disabled'} title="${esc(s.desc)}">${s.icon} ${s.name}${ready ? '' : ` <small>${Math.floor(u.en)}%</small>`}</button><button class="btn" data-a="guard">🛡 Guard</button>`;
+    log(`${nm(u)}’s turn. <span class="muted small">${esc(s.name)}: ${esc(s.desc)}</span>`);
+    const pickTarget = (kind) => {
+      const f = targetable(u); log(`Pick a target for ${kind === 'skill' ? esc(s.name) : 'Attack'}.`);
+      $$('.bt-u').forEach((e) => e.classList.remove('tgt')); f.forEach((t) => el(t).classList.add('tgt'));
+      const clear = () => { $$('.bt-u.tgt').forEach((e) => { e.classList.remove('tgt'); e.onclick = null; }); };
+      f.forEach((t) => (el(t).onclick = () => { clear(); done([kind, t]); }));
+    };
+    const done = (r) => { acts.innerHTML = ''; waiting = null; res(r); };
+    $$('[data-a]', acts).forEach((bn) => (bn.onclick = () => {
+      const k = bn.dataset.a; sfx.tap();
+      if (k === 'guard' || (k === 'skill' && !['heavy', 'strat'].includes(s.k))) return done([k]);
+      pickTarget(k);
+    }));
+    waiting = () => { $$('.bt-u.tgt').forEach((e) => { e.classList.remove('tgt'); e.onclick = null; }); done(think(u, 2)); };
+  });
+  $('#btAuto').onclick = (e) => { auto = !auto; S.btlAuto = auto; persist(); e.target.setAttribute('aria-pressed', auto); if (auto && waiting) waiting(); };
+  $('#btSpd').onclick = (e) => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; S.btlSpeed = speed; persist(); e.target.textContent = speed + '×'; };
+  arcCleanup = () => { over = true; };
+  (async () => {
+    paintAll(); await pause(700);
+    while (!over && here()) {
+      if (!alive(A).length || !alive(B).length) break;
+      if (!queue.length) { round++; $('#btRound').textContent = `Round ${round}`; queue = alive(all).sort((x, y) => y.spd - x.spd || Math.random() - 0.5); }
+      cur = queue.shift(); if (cur.hp <= 0) continue;
+      const s = cur.st; s.guard = 0; for (const k of ['counter', 'taunt', 'buff']) if (s[k]) s[k]--; if (!s.taunt) s.shield = 0;
+      cur.en = Math.min(100, cur.en + cur.egain); paintAll();
+      const [kind, t] = cur.side === 0 && !auto ? await ask(cur) : (await pause(250), think(cur, cur.side ? o.smartB : 2));
+      if (over || !here()) return;
+      await act(cur, kind, t && t.hp > 0 ? t : targetable(cur)[0]);
+      if (round > 40) break;
+    }
+    if (over || !here()) return;
+    cur = null; paintAll(); $('#btActs').innerHTML = '';
+    const hpA = alive(A).reduce((a, u) => a + u.hp / u.max, 0), hpB = alive(B).reduce((a, u) => a + u.hp / u.max, 0), win = !alive(B).length || (alive(A).length && hpA > hpB);
+    if (win) sfx.setDone(); else sfx.done();
+    const extra = o.end(win);
+    $('#btEnd').innerHTML = `<div class="arc-result"><h2 class="dr-verdict ${win ? 'w' : 'l'}">${win ? 'Victory' : 'Defeat'}</h2><p class="muted">${round > 40 ? 'Time! Decided by remaining HP.' : `${alive(A).length} of your cards still standing.`}</p>${extra}
+      <div class="row" style="justify-content:center"><a class="btn neon" href="${o.again}" data-again>Fight again</a><a class="btn" href="#/battle">Back to Battle</a></div></div>`;
+    $('[data-again]').onclick = (e) => { e.preventDefault(); route(); };
+    $('#btEnd').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  })();
+}
+
 // ---------- router ----------
 function pageHistory() {
   const H = S.hist || [], tn = S.tierN || TIERS.map(() => 0), te = S.tierExp || TIERS.map(() => 0), fn = S.finN || FINS.map(() => 0), total = tn.reduce((a, b) => a + b, 0);
@@ -2562,7 +2785,7 @@ function pageHistory() {
     <section class="section"><h2 style="margin-bottom:12px">Recent pulls</h2>${H.length ? `<div class="hist">${H.slice(-200).reverse().map(([id, fi, pi, t, how]) => { const c = BY_ID.get(id); if (!c) return ''; const f = FINS[fi];
       return `<button class="hrow" data-char="${c.id}"${fi ? ` data-fin="${f.k}"` : ''} style="--tc:${TIER_HEX[c.t]}"><img src="${esc(c.img)}" alt="" loading="lazy"><span class="hn">${esc(c.name)}<small>${esc(seriesName(seriesOf(c)))}</small></span><span class="ht">${TIERS[c.t].name}</span><span class="hf fin-${f.k}">${fi ? f.name : ''}</span><span class="hp">${PACKS[pi]?.name || ''}${how === 1 ? ' · 神' : how === 2 ? ' · pity' : ''}</span><span class="hd">${new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></button>`; }).join('')}</div>` : '<div class="empty">No pulls yet.</div>'}</section>`;
 }
-const NAV = [['#/', 'Home'], ['#/collection', 'Collection'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/draft', 'Draft'], ['#/arcade', 'Arcade'], ['#/friends', 'Friends'], ['#/history', 'History'], ['#/profile', 'Profile']];
+const NAV = [['#/', 'Home'], ['#/collection', 'Collection'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/battle', 'Battle'], ['#/draft', 'Draft'], ['#/arcade', 'Arcade'], ['#/friends', 'Friends'], ['#/history', 'History'], ['#/profile', 'Profile']];
 function route() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?'), params = new URLSearchParams(qs || ''), parts = path.split('/').filter(Boolean);
   $$('nav.main a').forEach((a) => a.toggleAttribute('aria-current', false));
@@ -2579,6 +2802,7 @@ function route() {
   else if (parts[0] === 'tradeup') pageTradeup();
   else if (parts[0] === 'arcade') pageArcade(parts[1]);
   else if (parts[0] === 'draft') pageDraft(parts[1], parts[2]);
+  else if (parts[0] === 'battle') pageBattle(parts[1], parts[2], params);
   else if (parts[0] === 'friends') pageFriends(parts[1]);
   else if (parts[0] === 'u') pageUser(parts[1]);
   else if (parts[0] === 'trade') pageTrade(parts[1], params);

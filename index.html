@@ -16,29 +16,29 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307070f'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23ff2e88' font-family='sans-serif' font-weight='900'%3E%E5%8F%AC%3C/text%3E%3C/svg%3E">
 </head>
 <body>
-<div id="boot" aria-hidden="true"><div class="bt-cols"></div><div class="bt-shade"></div><div class="bt-mid"><b>召喚</b><span>SHŌKAN</span><p><i id="btTxt">Summoning</i> <i id="btPct">0%</i></p><div class="bt-bar"><i id="btBar"></i></div></div></div>
+<div id="boot" aria-hidden="true"><div class="bo-cols"></div><div class="bo-shade"></div><div class="bo-mid"><b>召喚</b><span>SHŌKAN</span><p><i id="btTxt">Summoning</i> <i id="btPct">0%</i></p><div class="bo-bar"><i id="btBar"></i></div></div></div>
 <style>
 #boot{position:fixed;inset:0;z-index:100;background:#05040d;overflow:hidden;display:grid;place-items:center;font-family:'Zen Kaku Gothic New',system-ui,sans-serif;animation:btIn .25s .3s both;transition:opacity .45s}
 #boot.out{opacity:0;pointer-events:none}
 @keyframes btIn{from{opacity:0}}
-.bt-cols{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;translate:-50% -50%;rotate:-16deg;display:grid;grid-auto-flow:column;gap:18px;justify-content:center;opacity:.55}
-.bt-col{display:grid;gap:18px;align-content:start;animation:btUp 38s linear infinite}
-.bt-col:nth-child(even){animation-name:btDown;animation-duration:44s}
-.bt-col i{display:block;width:100%;aspect-ratio:5/7;border-radius:10px;background:#141028 center/cover;border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.bo-cols{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;translate:-50% -50%;rotate:-16deg;display:grid;grid-auto-flow:column;gap:18px;justify-content:center;opacity:.55}
+.bo-col{display:grid;gap:18px;align-content:start;animation:btUp 38s linear infinite}
+.bo-col:nth-child(even){animation-name:btDown;animation-duration:44s}
+.bo-col i{display:block;width:100%;aspect-ratio:5/7;border-radius:10px;background:#141028 center/cover;border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px rgba(0,0,0,.6)}
 @keyframes btUp{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 @keyframes btDown{from{transform:translateY(-50%)}to{transform:translateY(0)}}
-.bt-shade{position:absolute;inset:0;background:radial-gradient(55% 45% at 50% 50%,rgba(5,4,13,.35),rgba(5,4,13,.92)),linear-gradient(115deg,transparent 49.6%,rgba(255,225,160,.55) 50%,transparent 50.4%)}
-.bt-mid{position:relative;display:grid;justify-items:center;gap:6px;text-align:center;color:#f3f1fb}
-.bt-mid b{font:400 clamp(64px,14vw,140px)/1 'Dela Gothic One',Impact,sans-serif;color:#fff;text-shadow:0 0 8px #ff2e88,0 0 26px #ff2e88,0 0 60px rgba(255,46,136,.6)}
-.bt-mid span{font:400 clamp(18px,3.4vw,30px)/1 'Dela Gothic One',Impact,sans-serif;letter-spacing:.3em;color:#22e4ff;text-shadow:0 0 14px rgba(34,228,255,.7)}
-.bt-mid p{margin:28px 0 6px;font-size:17px;color:#d8d4ea}.bt-mid p i{font-style:normal}
-.bt-bar{width:min(320px,70vw);height:6px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
-.bt-bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff2e88,#ffb02e);transition:width .3s}
-@media (prefers-reduced-motion:reduce){.bt-col{animation:none}}
+.bo-shade{position:absolute;inset:0;background:radial-gradient(55% 45% at 50% 50%,rgba(5,4,13,.35),rgba(5,4,13,.92)),linear-gradient(115deg,transparent 49.6%,rgba(255,225,160,.55) 50%,transparent 50.4%)}
+.bo-mid{position:relative;display:grid;justify-items:center;gap:6px;text-align:center;color:#f3f1fb}
+.bo-mid b{font:400 clamp(64px,14vw,140px)/1 'Dela Gothic One',Impact,sans-serif;color:#fff;text-shadow:0 0 8px #ff2e88,0 0 26px #ff2e88,0 0 60px rgba(255,46,136,.6)}
+.bo-mid span{font:400 clamp(18px,3.4vw,30px)/1 'Dela Gothic One',Impact,sans-serif;letter-spacing:.3em;color:#22e4ff;text-shadow:0 0 14px rgba(34,228,255,.7)}
+.bo-mid p{margin:28px 0 6px;font-size:17px;color:#d8d4ea}.bo-mid p i{font-style:normal}
+.bo-bar{width:min(320px,70vw);height:6px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.bo-bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff2e88,#ffb02e);transition:width .3s}
+@media (prefers-reduced-motion:reduce){.bo-col{animation:none}}
 </style>
 <script>
-(function(){var B='https://s4.anilist.co/file/anilistcdn/character/large/',L=["b127691-9zqh1xpIubn7.png", "b45627-CR68RyZmddGG.png", "b40-MNypXsxSRb1R.png", "b27-Z5O02kQUydpT.jpg", "b40882-dsj7IP943WFF.jpg", "b62-S7oAeA9WInjV.png", "b417-gVLmIJu9phcK.png", "b88572-IzTwXEHSobRs.jpg", "b71-1W4panC53vfs.png", "b87275-mb13EWZBdbh3.png", "b40881-F3gr1PkreDvj.png", "b89334-OPj1hCzvrt7X.png", "b422-XTaiTuvRohsV.png", "b126824-MqsCncTO1qpv.png", "b176754-PCnpqIOkjhFk.png", "b34470-Jw2LXZBL5R8i.png", "b10138-zOPrka0ddZOR.png", "b137080-UHcynYNjb5ZU.png", "b14-9Kb1E5oel1ke.png", "b85-mkVBh2yjxjmx.png", "b35252-DY9TW6pusqeh.png", "b127212-FVm2tD0erQ5B.png", "b127222-Jh5hhP7vZ7s1.png", "b130102-FO1VHNnEnLlB.png", "b28-ivA7UGnfE40a.png", "b80-26EhwSsSqQ50.png", "b89616-dXmdOc7L6SDi.png", "b137079-6yLEUYR3bmpr.png", "b90169-4wr1Zehnsac8.png", "b120649-NPaWaIpWy60E.png", "b11-TA5Nuk7EDUZG.jpg", "b17-phjcWCkRuIhu.png", "b126071-BTNEc1nRIv68.png", "b500-NQrLbnBr1sDv.png", "b126635-L0y3I92JSUkN.png", "b133676-kV2czE3C8Qls.png", "b6356-RImEfUfHpC58.png", "b89220-KNBwaVFAR8FD.png", "b13020-ZdiYlNmpRUNS.png", "b89361-tq8PQQ4MmF0M.png", "b88575-Ayu8UPDA8NS6.png", "b88892-bdOha3lNcaN6.png", "b89198-qKmRTw4Y3PRC.png", "b88573-F8yMTK9GhnTA.png", "b672-cP5VPriN67xJ.png", "b121103-UGLxT8utLPnq.png", "b126375-dEe9IyQ9By09.png", "b124382-bSBkjtYjJQtr.png"],cols=document.querySelector('#boot .bt-cols'),W=innerWidth<600?92:130,n=Math.ceil(1.7*Math.max(innerWidth,innerHeight)/(W+18))+1,h='';cols.style.gridAutoColumns=W+'px';
-for(var c=0;c<n;c++){var s='';for(var k=0;k<2;k++)for(var j=0;j<12;j++)s+='<i style="background-image:url('+B+L[(c*5+j*7)%L.length]+')"></i>';h+='<div class="bt-col">'+s+'</div>';}cols.innerHTML=h;
+(function(){var B='https://s4.anilist.co/file/anilistcdn/character/large/',L=["b127691-9zqh1xpIubn7.png", "b45627-CR68RyZmddGG.png", "b40-MNypXsxSRb1R.png", "b27-Z5O02kQUydpT.jpg", "b40882-dsj7IP943WFF.jpg", "b62-S7oAeA9WInjV.png", "b417-gVLmIJu9phcK.png", "b88572-IzTwXEHSobRs.jpg", "b71-1W4panC53vfs.png", "b87275-mb13EWZBdbh3.png", "b40881-F3gr1PkreDvj.png", "b89334-OPj1hCzvrt7X.png", "b422-XTaiTuvRohsV.png", "b126824-MqsCncTO1qpv.png", "b176754-PCnpqIOkjhFk.png", "b34470-Jw2LXZBL5R8i.png", "b10138-zOPrka0ddZOR.png", "b137080-UHcynYNjb5ZU.png", "b14-9Kb1E5oel1ke.png", "b85-mkVBh2yjxjmx.png", "b35252-DY9TW6pusqeh.png", "b127212-FVm2tD0erQ5B.png", "b127222-Jh5hhP7vZ7s1.png", "b130102-FO1VHNnEnLlB.png", "b28-ivA7UGnfE40a.png", "b80-26EhwSsSqQ50.png", "b89616-dXmdOc7L6SDi.png", "b137079-6yLEUYR3bmpr.png", "b90169-4wr1Zehnsac8.png", "b120649-NPaWaIpWy60E.png", "b11-TA5Nuk7EDUZG.jpg", "b17-phjcWCkRuIhu.png", "b126071-BTNEc1nRIv68.png", "b500-NQrLbnBr1sDv.png", "b126635-L0y3I92JSUkN.png", "b133676-kV2czE3C8Qls.png", "b6356-RImEfUfHpC58.png", "b89220-KNBwaVFAR8FD.png", "b13020-ZdiYlNmpRUNS.png", "b89361-tq8PQQ4MmF0M.png", "b88575-Ayu8UPDA8NS6.png", "b88892-bdOha3lNcaN6.png", "b89198-qKmRTw4Y3PRC.png", "b88573-F8yMTK9GhnTA.png", "b672-cP5VPriN67xJ.png", "b121103-UGLxT8utLPnq.png", "b126375-dEe9IyQ9By09.png", "b124382-bSBkjtYjJQtr.png"],cols=document.querySelector('#boot .bo-cols'),W=innerWidth<600?92:130,n=Math.ceil(1.7*Math.max(innerWidth,innerHeight)/(W+18))+1,h='';cols.style.gridAutoColumns=W+'px';
+for(var c=0;c<n;c++){var s='';for(var k=0;k<2;k++)for(var j=0;j<12;j++)s+='<i style="background-image:url('+B+L[(c*5+j*7)%L.length]+')"></i>';h+='<div class="bo-col">'+s+'</div>';}cols.innerHTML=h;
 var p=0,goal=8,el=function(id){return document.getElementById(id)};
 var t=setInterval(function(){p+=(Math.min(goal,95)-p)*0.08+0.15;if(p>goal)p=goal;el('btPct').textContent=Math.floor(p)+'%';el('btBar').style.width=p+'%';},60);
 window.__bootStep=function(v){goal=Math.max(goal,v);};
