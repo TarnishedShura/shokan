@@ -51,7 +51,7 @@ function pageBattle(sub, arg, params) {
   if (sub === 'tower') return pageTower(arg);
   if (sub === 'tfloor') return towerFight(arg);
   const b = btS(), ok = b.decks.filter(deckOK), sel = ok.find((d) => d.id === b.sel) || ok[0];
-  main().innerHTML = `<h1>Battle</h1><p class="sub">Build decks of 5 cards and fight 5 on 5. Each card’s stats come from its Draft ratings, boosted by its tier, ★ level and finish. Fastest card moves first.</p>
+  main().innerHTML = `<h1>Battle</h1><p class="sub">Build decks of 5 cards and fight 5 on 5. Each card’s stats come from its Draft ratings, boosted by its tier, ★ level, finish and training. Fastest card moves first.</p>
     <div class="section stats"><div class="stat"><b>${b.w}–${b.l}</b><span>Battle record</span></div><div class="stat"><b>${b.bw[2]}</b><span>Hard bots beaten</span></div><div class="stat"><b>${b.day.paid} / ${BT_PAID}</b><span>Paid wins today</span></div></div>
     <section class="section panel bt-fight"><h2>⚔ Fight a bot</h2>${ok.length ? `<div class="row"><span class="muted small">Deck</span><select class="select" id="btDeck">${ok.map((d) => `<option value="${d.id}"${d === sel ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))} power</option>`).join('')}</select></div>
       <div class="dr-bots">${BT_BOTS.map((x, i) => `<button class="btn${i === 1 ? ' neon' : ''}" data-bot="${i}">${x.name}<small>win +${x.pay}</small></button>`).join('')}</div><p class="muted small">Bots build a team close to your deck’s power: Easy is weaker, Hard is stronger.</p>`
@@ -417,7 +417,7 @@ function pageTower(sel) {
   const pw = deck ? deckPower(deck) : 0, ep = towerPow(n), odds = !pw ? '' : pw >= ep * 1.1 ? 'You’re stronger' : pw >= ep * 0.95 ? 'An even fight' : pw >= ep * 0.8 ? 'Tough' : 'Very tough';
   main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in">
     <div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>🗼 Tower</h1><span class="arc-score">Best: floor ${t.best} / ${TOWER_N}</span>${t.best ? '<button class="btn sm" id="twShare">🔗 Share</button>' : ''}</div>
-    <p class="sub">Fifty floors of fixed teams that get stronger as you climb, with a boss team every 10 floors. Each floor pays once, the first time you clear it.</p>
+    <p class="sub">50 floors of fixed teams that get stronger as you climb, with a boss team every 10 floors. Each floor pays once, the first time you clear it.</p>
     <div class="tw-wrap section">
       <section class="panel tw-floor${f.boss ? ' boss' : ''}"><h2>${esc(f.name)}${f.boss ? ` <small>Floor ${n} boss</small>` : ''}</h2>
         <div class="tw-team">${f.cards.map((x) => `<div class="tw-c">${cardHTML(x.c, { tag: 'div', fin: x.f, lv: x.lv })}</div>`).join('')}</div>

@@ -261,7 +261,7 @@ function luckHTML() {
       <div><span class="muted small">Average gap between Legendary+</span><b>${hi ? fmt(Math.round(cards / hi)) : '–'}</b><span class="muted small">Expected: about ${fmt(Math.round(1 / TIER_P.slice(4).reduce((a, b) => a + b, 0)))}</span></div></div>
     <h3 class="small-h">Last 14 days</h3>
     <div class="days">${days.map((x) => `<div class="day" title="${x.d.toLocaleDateString()} · ${fmt(x.v[0])} cards · ${fmt(x.v[1])} Legendary+"><div class="dbar"><i style="height:${x.v[0] / maxC * 100}%"></i>${x.v[1] ? `<em>${fmt(x.v[1])}</em>` : ''}</div><span>${x.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>`).join('')}</div>
-    <p class="muted small">Bar height is cards pulled that day; the gold number is Legendary-or-better pulls.${best ? ` Your luckiest day so far: <b>${new Date(dayMs(best[0])).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b> (${fmt(best[1][1])} Legendary+ out of ${fmt(best[1][0])} cards).` : ''} Tracking started with this update.</p></section>`;
+    <p class="muted small">Bar height is cards pulled that day; the gold number is Legendary-or-better pulls.${best ? ` Your luckiest day so far: <b>${new Date(dayMs(best[0])).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b> (${fmt(best[1][1])} Legendary+ out of ${fmt(best[1][0])} cards).` : ''} Days before tracking began show as empty.</p></section>`;
 }
 
 // ---------- level achievements ----------
@@ -272,7 +272,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '19.0';
+const APP_VERSION = '19.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });

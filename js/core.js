@@ -119,7 +119,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const fmt = (n) => Number(n).toLocaleString();
-const pct = (p) => (p >= 0.01 ? (p * 100).toFixed(2) : p >= 0.0001 ? (p * 100).toFixed(4) : (p * 100).toPrecision(2)) + '%';
+const pct = (p) => (p >= 0.01 ? (p * 100).toFixed(2) : (p * 100).toPrecision(2)) + '%'; // 7.00%, 0.65%, 0.0018%
 const oneIn = (p) => '1 in ' + fmt(Math.round(1 / p));
 const perPack = (p) => 1 - (1 - p) ** PER_PACK;
 const wait = (ms) => new Promise((r) => setTimeout(r, reduce() ? Math.min(ms, 60) : ms));
