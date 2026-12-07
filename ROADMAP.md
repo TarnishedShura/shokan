@@ -7,7 +7,7 @@
 4. Visual upgrade pass ✅ (rare-pull charge-up and Divine kanji slam, living cards, battle cut-ins and KO shatter, arena glow)
 5. Balance pass ✅ (top 700 hand-rated, Strategize fixed, gentler Tower curve)
 6. Wording and consistency pass
-7. Code cleanup (split app.js by area)
+7. Code cleanup ✅ (app.js split into 8 files in js/)
 
 ## Before going public
 - Cheat-proofing: shards and cards live in each player's browser. A real fix needs server-side checks (the paid Firebase plan).

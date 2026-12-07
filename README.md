@@ -35,6 +35,23 @@ It needs an internet connection for the card art (from AniList) and the fonts.
 
 ## Files
 
+- `index.html`: the page and the loading screen
+- `style.css`: the look
+- `js/`: the game, split by area. The files load in this order and share one scope:
+  - `core.js`: data, save, shards, the card and the pack
+  - `open.js`: opening packs, the 3D viewer and card popups
+  - `pages.js`: Home, Collection, Binder, Sets, Profile, achievements, missions, trade-up, cosmetics
+  - `arcade.js`: Arcade games, luck stats, events, the hunt list
+  - `online.js`: sign-in, cloud save, friends and trades
+  - `draft.js`: Draft Battle
+  - `battle.js`: card battles, live friend battles, Tower and dev tools
+  - `hub.js`: navigation, unlocks, tips, seasons, training, sharing, the router and start-up
+- `sfx.js`: sounds
+- `bg.js`: the night city
+- `data.js`: the 5,000 characters (AniList, Dec 2026)
+- `ratings.js`: battle ratings and signature move names
+- `firestore.rules`: online security rules (paste into Firebase when they change)
+
 `index.html` page · `style.css` look · `app.js` game · `sfx.js` sounds · `bg.js` night city · `data.js` the 5,000 characters (AniList, Dec 2026) · `ratings.js` Draft Battle ratings
 
 Fan project for personal use. Character names and art come from AniList and belong to their creators.
