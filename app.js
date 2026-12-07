@@ -766,7 +766,7 @@ function heroHTML() {
 
     <div class="hero-r">${unl() ? `<span class="muted small" style="font-weight:800;letter-spacing:.12em">PACKS READY</span><div class="inf">∞</div><span class="muted small">Playtest mode: unlimited packs. Every pack holds 5 cards. Watch for Holo, Full Art, Alt Color and Signed finishes.</span>`
       : `<span class="muted small" style="font-weight:800;letter-spacing:.12em">欠片 SHARDS</span><div class="inf sh">${fmt(S.shards)}</div><span class="muted small">A pack costs ${PACK_COST}. You earn ${EARN} every 10 minutes (up to ${fmt(CAP)}), plus more for duplicates.</span>`}</div>
-    <div class="carousel" id="carousel" tabindex="0" role="listbox" aria-label="Pack type: drag or use arrow keys to spin, Enter to open"><div class="ring">${PACKS.map((p, i) => `<div class="cslot" data-i="${i}" role="option" aria-label="${esc(p.name)} pack"><div class="cspin">${packHTML(0, p)}</div></div>`).join('')}</div></div>
+    <div class="carousel" id="carousel" tabindex="0" role="listbox" aria-label="Pack type: drag or use arrow keys to spin, Enter to open"><div class="ring">${PACKS.map((p, i) => `<div class="cslot" data-i="${i}" style="--pg:${p.g}" role="option" aria-label="${esc(p.name)} pack"><div class="cspin">${packHTML(0, p)}</div></div>`).join('')}</div></div>
     <div class="pack-label" id="packLabel"></div>
     <div class="open-row"><button class="btn neon" data-open="1">Open pack</button>${MULTI.map((k) => `<button class="btn cyan" data-open="${k}">Open ${fmt(k)}</button>`).join('')}</div><div class="pity" id="pityBar"></div></section>`;
 }
@@ -800,18 +800,18 @@ function initCarousel(box) {
     label();
   };
   const tick = (now) => {
-    raf = 0; if (!box.isConnected) return;
+    raf = 0; if (!box.isConnected) { window.SCENE?.hold(false); return; }
     const dt = Math.min(40, now - (last || now)); last = now;
     if (!drag) {
       if (Math.abs(v) > 0.04) { a += v * dt; v *= Math.exp(-dt / 420); target = Math.round(a / STEP) * STEP; }
       else { v = 0; const k = 1 - Math.exp(-dt / 110); a += (target - a) * k; if (Math.abs(target - a) < 0.02) { a = target; twirl(); } }
     }
     paint();
-    if (drag || v || a !== target) raf = requestAnimationFrame(tick); else last = 0;
+    if (drag || v || a !== target) raf = requestAnimationFrame(tick); else { last = 0; window.SCENE?.hold(false); }
   };
   let spun = idx();
   const twirl = () => { const i = idx(); if (i === spun || reduce()) { spun = i; return; } spun = i; const w = $('.cspin', slots[i]); w.getAnimations().forEach((x) => x.cancel()); w.animate([{ transform: 'rotateY(0) translateY(0)' }, { transform: 'rotateY(200deg) translateY(-18px)', offset: 0.55 }, { transform: 'rotateY(360deg) translateY(0)' }], { duration: 750, easing: 'cubic-bezier(.3,.7,.3,1)' }); sfx.whoosh(); };
-  const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const go = () => { if (!raf) { raf = requestAnimationFrame(tick); window.SCENE?.hold(true); } }; // the city freezes while the wheel turns
   const spinTo = (i) => { const cur = Math.round(-a / STEP), d = ((i - ((cur % N) + N) % N) % N + N + N / 2) % N - N / 2; target = -(cur + Math.round(d)) * STEP; v = 0; go(); };
   box.addEventListener('pointerdown', (e) => {
     e.preventDefault(); sfx.unlock(); box.setPointerCapture(e.pointerId);
@@ -1343,22 +1343,22 @@ async function montage(ov, cards, fx, skip) {
   let shown = 0, done = false, lastTick = 0, lastHot = 0; skip.then(() => (done = true));
   order.slice(0, 30).forEach((x) => (new Image().src = x.c.img));
   await wait(reduce() ? 0 : 250);
-  const t0 = performance.now();
+  const t0 = performance.now(), LITE_M = matchMedia('(pointer: coarse)').matches; let lastText = 0;
   await new Promise((res) => {
     const frame = (now) => {
       const p = done ? 1 : Math.min(1, (now - t0) / D), target = Math.floor(N * (1 - (1 - p) ** 2));
       const from = shown;
       for (; shown < target; shown++) counts[order[shown].c.t]++;
-      for (let k = Math.max(from, target - 6); k < target; k++) {
+      for (let k = Math.max(from, target - (LITE_M ? 3 : 6)); k < target; k++) {
         const x = order[k], el = tiles[(k * 7) % TILES], hot = x.c.t >= 4 || FIN[x.fin].i >= 3;
         el.style.cssText = `--tc:${TIER_HEX[x.c.t]};background-image:url("${x.c.img}")`;
         const ahead = order[k + 30]; if (ahead) new Image().src = ahead.c.img;
         el.className = `mt-tile t${x.c.t}${x.fin !== 'n' ? ' f-' + x.fin : ''}${hot ? ' hot' : ''}`;
-        if (!done) el.animate([{ transform: 'scale(1.35) rotate(-6deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.3)' });
+        if (!done && !(LITE_M && !hot)) el.animate([{ transform: 'scale(1.35) rotate(-6deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.3)' });
         if (hot && !done && now - lastHot > 160) { lastHot = now; sfx.reveal(Math.min(6, x.c.t)); fx.burst(...centerOf(el), tierColors(x.c.t), 24); }
       }
       if (!done && now - lastTick > 55 && target > from) { lastTick = now; sfx.grain(0.4 + p * 0.5); }
-      nEl.textContent = fmt(shown); counts.forEach((v, i) => (tEl[i].textContent = fmt(v)));
+      if (p >= 1 || now - lastText > 90) { lastText = now; nEl.textContent = fmt(shown); counts.forEach((v, i) => (tEl[i].textContent = fmt(v))); } // the counters don't need every frame
       if (p >= 1) res(); else requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -1824,7 +1824,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '18.1';
+const APP_VERSION = '18.2';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2571,11 +2571,18 @@ const SKILLS = [
   { k: 'taunt', name: 'Taunt', icon: '🛡', desc: 'Gains a shield and forces enemies to attack it for 2 rounds.' },
 ];
 const skillOf = (v) => SKILLS[v.reduce((b, x, i) => (x > v[b] ? i : b), 0)];
+// each character's signature move name: hand-named for the most popular, otherwise picked from names that fit the skill
+const MOVES = window.SHOKAN_MOVES || {}, MOVE_POOL = {
+  heavy: ['Heavy Blow', 'Crushing Strike', 'Full-Power Smash', 'Breaker', 'Meteor Fist', 'Earthsplitter'], flurry: ['Flurry', 'Rapid Barrage', 'Blitz', 'Thousand Cuts', 'Afterimage Rush', 'Storm Strikes'],
+  sig: ['Ultimate Technique', 'Secret Art', 'Final Form', 'Hidden Power', 'Forbidden Technique', 'Awakening'], counter: ['Counter Stance', 'Perfect Parry', 'Read and React', 'Mirror Guard', 'Riposte'],
+  strat: ['Master Plan', 'Mind Game', 'Calculated Move', 'Gambit', 'Checkmate', 'Battle Plan'], taunt: ['Iron Wall', 'Stand Firm', 'Unbreakable', 'Come At Me', 'Fortress', 'Last Stand'] };
+const moveOf = (c, sk) => MOVES[c.id] || MOVE_POOL[sk.k][c.id % MOVE_POOL[sk.k].length];
 // one fighter: character ratings scaled by tier, ★ level and finish
 function fighter(c, f = 'n', lv = 1, boost = 1, up = 0) {
   const v = rateOf(c).v, m = (1 + BT_TIER[c.t]) * (1 + 0.03 * (Math.max(1, lv) - 1)) * (1 + (BT_FIN[f] || 0)) * (1 + 0.02 * Math.max(0, Math.min(10, up))) * boost;
   const hp = Math.round((200 + v[5] * 4.5) * m);
-  return { c, f, lv, m, v, sk: skillOf(v), hp, max: hp, atk: (24 + v[0] * 0.8) * m, abi: (24 + v[2] * 0.85) * m, def: v[5] * 0.35 * m, spd: v[1] * m, crit: 5 + v[3] / 5, egain: 20 + v[4] / 4, en: 0, st: {} };
+  const sk = skillOf(v);
+  return { c, f, lv, m, v, sk, mv: moveOf(c, sk), hp, max: hp, atk: (24 + v[0] * 0.8) * m, abi: (24 + v[2] * 0.85) * m, def: v[5] * 0.35 * m, spd: v[1] * m, crit: 5 + v[3] / 5, egain: 20 + v[4] / 4, en: 0, st: {} };
 }
 const powerOf = (c, f, lv, up = 0) => { const x = fighter(c, f, lv, 1, up); return x.hp / 8 + x.atk + x.abi * 0.7 + x.spd * 0.5 + x.def; };
 function btS() {
@@ -2627,12 +2634,12 @@ function pageDeck(id) {
     main().innerHTML = `<div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${d ? 'Edit deck' : 'New deck'}</h1></div>
       <section class="section panel bt-edit"><input class="field" id="dkName" maxlength="24" value="${esc(draft.name)}" placeholder="Deck name">
         <div class="bt-slots">${Array.from({ length: DECK_N }, (_, i) => { const x = draft.cards[i], c = x && BY_ID.get(x.id); if (!c) return '<div class="bt-slot empty"><span>Empty</span></div>';
-          const fx = mine(c, x.f); return `<button class="bt-slot" data-rm="${i}" title="Remove">${cardHTML(c, { tag: 'div', fin: x.f })}<small>${fx.sk.icon} ${fx.sk.name}</small><small class="muted">❤ ${fmt(fx.hp)} · ⚔ ${Math.round(fx.atk)}</small></button>`; }).join('')}</div>
+          const fx = mine(c, x.f); return `<button class="bt-slot" data-rm="${i}" title="Remove">${cardHTML(c, { tag: 'div', fin: x.f })}<small title="${esc(fx.sk.name)}: ${esc(fx.sk.desc)}">${fx.sk.icon} ${esc(fx.mv)}</small><small class="muted">❤ ${fmt(fx.hp)} · ⚔ ${Math.round(fx.atk)}</small></button>`; }).join('')}</div>
         <div class="row"><span class="muted">Power <b>${fmt(deckPower(draft))}</b></span><span style="flex:1"></span>${d ? '<button class="btn sm" id="dkShare">🔗 Share</button><button class="btn sm" id="dkDel">Delete</button>' : ''}<button class="btn neon" id="dkSave"${draft.cards.length === DECK_N ? '' : ' disabled'}>Save deck</button></div>
         <p class="muted small">Tap a card below to add it, tap a slot to remove it. One copy of each character per deck.</p></section>
       <section class="section"><div class="row"><input class="field" id="dkQ" placeholder="Search your cards or anime" value="${esc(q.s)}" style="flex:1 1 220px">
         <button class="chip" data-sort="power" aria-pressed="${q.sort === 'power'}">Strongest</button><button class="chip" data-sort="rank" aria-pressed="${q.sort === 'rank'}">Most popular</button></div>
-        <div class="tgrid bt-pick">${pool.map((x) => { const fx = mine(x.c, x.fin); return `<button class="tpick${inDeck(x) ? ' used' : ''}" data-id="${x.c.id}" data-f="${x.fin}"${inDeck(x) ? ' disabled' : ''}>${cardHTML(x.c, { fin: x.fin, tag: 'div' })}<small>${fx.sk.icon} ${fmt(Math.round(x.p))}</small></button>`; }).join('') || '<p class="muted">No cards found. Open some packs first.</p>'}</div>
+        <div class="tgrid bt-pick">${pool.map((x) => { const fx = mine(x.c, x.fin); return `<button class="tpick${inDeck(x) ? ' used' : ''}" data-id="${x.c.id}" data-f="${x.fin}"${inDeck(x) ? ' disabled' : ''}>${cardHTML(x.c, { fin: x.fin, tag: 'div' })}<small title="${esc(fx.mv)} · ${esc(fx.sk.name)}">${fx.sk.icon} ${fmt(Math.round(x.p))}</small></button>`; }).join('') || '<p class="muted">No cards found. Open some packs first.</p>'}</div>
         <button class="btn sm tmore" id="dkMore">Show more</button></section>`;
     $$('.bt-pick .tpick:not([disabled])').forEach((el) => (el.onclick = () => { if (draft.cards.length >= DECK_N) { toast(`A deck holds ${DECK_N} cards`, true); return; } draft.cards.push({ id: +el.dataset.id, f: el.dataset.f }); sfx.tap(); draw(); }));
     $$('[data-rm]').forEach((el) => (el.onclick = () => { draft.cards.splice(+el.dataset.rm, 1); sfx.tap(); draw(); }));
@@ -2705,7 +2712,7 @@ function btRun(o) {
   const cutIn = (u) => {
     if (quick()) return; const f = $('.bt-field'); if (!f) return; const d = document.createElement('div');
     d.className = `bt-cut ${u.side === my ? 'mine' : 'theirs'}`; d.style.setProperty('--tc', TIER_HEX[u.c.t]); d.style.setProperty('--dur', `${0.95 / speed}s`);
-    d.innerHTML = `<div class="bc-art" style="background-image:url('${u.c.img}')"></div><div class="bc-txt"><b>${u.sk.icon} ${esc(u.sk.name)}</b><small>${esc(u.c.name)}</small></div>`;
+    d.innerHTML = `<div class="bc-art" style="background-image:url('${u.c.img}')"></div><div class="bc-txt"><b>${u.sk.icon} ${esc(u.mv)}</b><small>${esc(u.c.name)} · ${esc(u.sk.name)}</small></div>`;
     f.append(d); setTimeout(() => d.remove(), 1000 / speed);
   };
   const shatter = (u) => {
@@ -2736,7 +2743,7 @@ function btRun(o) {
     if (kind === 'guard') { u.st.guard = 1; u.en = Math.min(100, u.en + 15); note(`${nm(u)} guards.`); anim(u, 'pulse'); fx(u, 'guard'); paint(u); return pause(500); }
     anim(u, u.side === my ? 'lunge-u' : 'lunge-d'); if (!quick()) sfx.whoosh();
     if (kind === 'attack') { note(`${nm(u)} attacks ${nm(t)}.`); streak(u, t); await pause(220); hit(u, t, u.atk); return pause(520); }
-    u.en = 0; const s = u.sk; note(`${nm(u)} uses <b>${s.icon} ${s.name}</b>${t && ['heavy', 'strat'].includes(s.k) ? ` on ${nm(t)}` : ''}!`); fx(u, 'cast'); cutIn(u); await pause(380); if (!quick()) sfx.flip(); pop(u, s.name, 'skill'); await pause(300);
+    u.en = 0; const s = u.sk; note(`${nm(u)} uses <b>${s.icon} ${esc(u.mv)}</b>${t && ['heavy', 'strat'].includes(s.k) ? ` on ${nm(t)}` : ''}!`); fx(u, 'cast'); cutIn(u); await pause(380); if (!quick()) sfx.flip(); pop(u, u.mv, 'skill'); await pause(300);
     if (s.k === 'heavy') { streak(u, t, 'heavy'); fx(t, 'heavy'); hit(u, t, u.atk * 2.2, 0.5); }
     else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; const x = f[Math.floor(R() * f.length)]; streak(u, x, 'thin'); hit(u, x, u.atk * 0.8); await pause(180); }
     else if (s.k === 'sig') alive(foes(u)).forEach((f) => { fx(f, 'sig'); hit(u, f, u.abi * 0.95); });
@@ -2761,10 +2768,10 @@ function btRun(o) {
   // your choice for your own card. Resolves early if something else (Auto, a timeout, the other player's screen) decides first.
   const ask = (u) => new Promise((res) => {
     const acts = $('#btActs'), ready = u.en >= 100, s = u.sk;
-    acts.innerHTML = `<button class="btn" data-a="attack">⚔ Attack</button><button class="btn${ready ? ' neon' : ''}" data-a="skill"${ready ? '' : ' disabled'} title="${esc(s.desc)}">${s.icon} ${s.name}${ready ? '' : ` <small>${Math.floor(u.en)}%</small>`}</button><button class="btn" data-a="guard">🛡 Guard</button>`;
-    log(`${nm(u)}’s turn. <span class="muted small">${esc(s.name)}: ${esc(s.desc)}</span>`);
+    acts.innerHTML = `<button class="btn" data-a="attack">⚔ Attack</button><button class="btn${ready ? ' neon' : ''}" data-a="skill"${ready ? '' : ' disabled'} title="${esc(s.name)}: ${esc(s.desc)}">${s.icon} ${esc(u.mv)}${ready ? '' : ` <small>${Math.floor(u.en)}%</small>`}</button><button class="btn" data-a="guard">🛡 Guard</button>`;
+    log(`${nm(u)}’s turn. <span class="muted small">${esc(u.mv)} (${esc(s.name)}): ${esc(s.desc)}</span>`);
     const done = (r) => { clearTargets(); acts.innerHTML = ''; waiting = null; res(r); };
-    const pickTarget = (kind) => { const f = targetable(u); log(`Pick a target for ${kind === 'skill' ? esc(s.name) : 'Attack'}.`); clearTargets(); f.forEach((t) => { el(t).classList.add('tgt'); el(t).onclick = () => done([kind, t]); }); };
+    const pickTarget = (kind) => { const f = targetable(u); log(`Pick a target for ${kind === 'skill' ? esc(u.mv) : 'Attack'}.`); clearTargets(); f.forEach((t) => { el(t).classList.add('tgt'); el(t).onclick = () => done([kind, t]); }); };
     $$('[data-a]', acts).forEach((bn) => (bn.onclick = () => { const k = bn.dataset.a; sfx.tap(); if (k === 'guard' || (k === 'skill' && !['heavy', 'strat'].includes(s.k))) return done([k]); pickTarget(k); }));
     waiting = (r) => done(r || think(u, 2));
   });

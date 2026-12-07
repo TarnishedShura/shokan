@@ -48,7 +48,7 @@
     s.img = c; s.w = w + 40; s.h = h + 40;
   }
   function build() {
-    DPR = matchMedia('(pointer: coarse)').matches ? 1 : Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; // a soft background doesn't need retina pixels on phones
+    DPR = matchMedia('(pointer: coarse)').matches ? 0.75 : Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; // a soft background doesn't need retina pixels on phones
     cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
     dyn = []; signs = [];
     layers = [layer(0), layer(1), layer(2)];
@@ -60,10 +60,10 @@
   const car = (anywhere) => { const dir = Math.random() < 0.5 ? 1 : -1; return { dir, x: anywhere ? rnd(0, W) : dir > 0 ? -80 : W + 80, v: rnd(1.6, 3.4) * dir, lane: dir > 0 ? 0.955 : 0.93 }; };
 
   // phones and tablets draw the city at 30 fps, and it pauses entirely while a full-screen page (arena, pack opening) covers it
-  const LITE = matchMedia('(pointer: coarse)').matches; let lastDraw = 0;
+  const LITE = matchMedia('(pointer: coarse)').matches; let lastDraw = 0, held = false; // held: the page asks the city to freeze while something big animates
   function frame(t) {
     raf = 0; if (!on || !layers.length) return; // not built yet (fonts still loading)
-    if (document.querySelector('.ov, .dr-arena')) { setTimeout(() => go(), 700); return; }
+    if (held || document.querySelector('.ov, .dr-arena')) { setTimeout(() => go(), held ? 200 : 700); return; }
     if (LITE && t - lastDraw < 31) { raf = requestAnimationFrame(frame); return; }
     lastDraw = t;
     const dt = Math.min(50, t - (last || t)); last = t;
@@ -146,7 +146,7 @@
   addEventListener('resize', () => { clearTimeout(build.t); build.t = setTimeout(() => { build(); go(); }, 150); });
   addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; }, { passive: true });
   document.addEventListener('visibilitychange', go);
-  window.SCENE = { refresh() { on = true; go(); }, wake: go };
+  window.SCENE = { refresh() { on = true; go(); }, wake: go, hold(v) { held = !!v; if (!held) go(); } };
   const start = () => { build(); go(); };
   if (document.fonts?.ready) document.fonts.ready.then(start); else start();
 })();

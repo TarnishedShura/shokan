@@ -136,3 +136,31 @@ window.SHOKAN_RATINGS = {
 175659:[60,72,60,72,72,82],135020:[85,72,60,72,72,80],127449:[5,10,5,10,30,5],191241:[25,55,10,40,50,25],89247:[45,60,60,55,35,45],87:[30,45,10,82,75,30],
 127689:[60,40,10,72,72,72],157232:[70,82,55,25,10,72],127585:[5,10,5,15,60,5],88946:[85,96,82,99,90,80],
 };
+
+// Signature move names shown in card battles (the effect still comes from the character's best stat).
+window.SHOKAN_MOVES = {
+127691:'Hollow Purple',45627:'Spinning Slash',40:'Gear Fifth',27:'Godspeed',40882:'Founding Titan',62:'Three Thousand Worlds',417:'Absolute Geass',88572:'Ice Pillars',
+71:'Deduction',87275:'Kagune Frenzy',40881:'Ackerman Fury',89334:'Special Move: Salt Splash',422:'Berserker Armor',126824:'Poison Tasting',176754:'Zoltraak',
+34470:'Neuroscience Lecture',10138:'Twin Daggers',137080:'Control Devil',14:'Tsukuyomi',85:'Lightning Blade',35252:'Reading Steiner',127212:'Black Flash',
+127222:'Bunny Girl Stare',130102:'Chainsaw Rampage',28:'Emperor Time',80:'Kira Judgment',89616:'???%',137079:'Blood Hammer',90169:'Auto Memory Doll',
+120649:'Love Is War',11:'Alchemy Clap',17:'Rasengan',126071:'Hinokami Kagura',500:'Shadow of Angra',126635:'Chimera Shadow Garden',6356:'Your Next Line Is',
+89220:'Half-Cold Half-Hot',13020:'Silver Tongue',89361:'EXPLOSION!',88575:'Morning Star',88892:'Howitzer Impact',89198:'No Longer Human',88573:'Return by Death',
+672:'Bokuto Slash',123212:'Hidden Strength',30:'Jajanken',124142:'Ten Billion Percent',305:'Diable Jambe',73935:'Serious Punch',129928:'Arise',61:'Cien Fleur',
+90107:'Psychic Reset',94:'EVA-02 Assault',5:'Getsuga Tenshou',137081:'Fox Devil',68:'Flame Alchemy',127518:'Exploding Blood',138102:'Thorn Princess',
+1:'Jeet Kune Do',4003:'Star Platinum: ORA ORA',46494:'Colossal Blast',31:'Bungee Gum',89028:'One For All: Smash',23602:'Kokorowatari',129131:'Thunderclap and Flash',
+133704:'Ratio Technique',123962:'Beelzebuth',13:'Chidori',133700:'Resonance',46496:'Charge of the Scouts',134167:'Heavenly Restriction',84677:'Rend',
+38005:'Time Stop',129571:'Rika: Full Manifestation',497:'Excalibur',133701:'Malevolent Shrine',129133:'Ninth Form: Rengoku',719:'Nameless Monster',
+1111:'Code of the Witch',124440:'Dark Cloaked Dimension Slash',148740:'Bomb Devil',13767:'Room: Shambles',723:'Thunderbolt Tempo',138101:'Operation Strix',
+246:'Kamehameha',65643:'Mach 20',58:'Skill Hunter',123285:'Black Divider',4004:'ZA WARUDO',13580:'Point-Blank Shot',23277:'Photon',2075:'Kamina Slash',
+136070:'Insect Dance',2072:'Fire Fist',36765:'Starburst Stream',13085:'Crazy Diamond',183965:'Barrage of Zoltraak',309:'Rumble Ball',81929:'Psychic Storm',
+2007:'Shadow Possession',88348:'Quagmire',210:'Benihime',424:'Eclipse',133699:'Uzumaki',2257:'Giga Drill Break',458:'Twohands',83797:'Life Fiber Override',
+11222:'Stone Free',70069:'Zafkiel',162722:'Inverted Spear of Heaven',1662:'Sand Burial',2514:'Gate of Babylon',77605:'Snatch',913:'Final Flash',
+222594:'Psychokinesis Grip',137975:'Boogie Woogie',75:'Apple Break',1086:'Kyouka Suigetsu',908:'Shunkou',5189:'Requip: Heaven’s Wheel',136837:'I AM ATOMIC',
+10529:'Gold Experience Requiem',89224:'United States of Smash',10010:'Time Alter',89853:'Corruption',13045:'Sticky Fingers',2423:'Sage Mode Rasengan',
+65239:'Mahapadma',89277:'Gamma Ray Burst',2535:'Flying Raijin',601:'Release Restraint Level Zero',909:'Kendo',184313:'Heavy Swing',727:'Divine Departure',
+120462:'Devil’s Footprints',24482:'Blue Flames',13701:'Railgun',162:'Angel Arm',5187:'Fire Dragon’s Roar',3180:'Almighty Push',89103:'The Goal of All Life Is Death',
+137260:'Ninpo: Fire',10863:'One Hell of a Butler',170266:'Devil Eater',89226:'Decay',306:'Eight Gates',87655:'Ariel',139038:'Flower Breathing',496:'Unlimited Blade Works',
+120970:'Dragon Breath',136069:'Mist Breathing',89199:'Rashomon',53901:'Perfect Susanoo',2087:'Unlimited Blade Works',46490:'Crystal Hardening',2456:'Devilman',
+72921:'Full Counter',1081:'Lanza del Relámpago',90202:'Cruel Sun',2751:'Gura Gura no Mi',2093:'Masenko',4092:'Satan Awakens',128036:'Drago Nova',
+141694:'Destructive Death',2707:'Burning Attack',729:'Spirit Gun',245:'Hyorinmaru',1080:'Desgarrón',2754:'God Thread',16342:'Slave Arrow',
+};
