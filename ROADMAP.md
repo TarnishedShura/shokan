@@ -5,7 +5,7 @@
 2. Phone and iPad layout pass ✅
 3. Speed pass ✅ (pack wheel, night city, offscreen card animations)
 4. Visual upgrade pass ✅ (rare-pull charge-up and Divine kanji slam, living cards, battle cut-ins and KO shatter, arena glow)
-5. Balance pass (economy, Strategize, Tower curve, rating review)
+5. Balance pass ✅ (top 700 hand-rated, Strategize fixed, gentler Tower curve)
 6. Wording and consistency pass
 7. Code cleanup (split app.js by area)
 

@@ -1824,7 +1824,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '18.0';
+const APP_VERSION = '18.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2567,7 +2567,7 @@ const SKILLS = [
   { k: 'flurry', name: 'Flurry', icon: '⚡', desc: 'Three fast hits on random enemies.' },
   { k: 'sig', name: 'Signature', icon: '✦', desc: 'Hits every enemy with their technique.' },
   { k: 'counter', name: 'Counter Stance', icon: '⚔', desc: 'For 2 rounds: takes half damage and strikes back when hit.' },
-  { k: 'strat', name: 'Strategize', icon: '🧠', desc: 'Your team deals +30% damage for 2 rounds; exposes an enemy and drains its energy.', target: true },
+  { k: 'strat', name: 'Strategize', icon: '🧠', desc: 'Your team deals +40% damage for 2 rounds and gains energy; strikes an enemy and drains its energy.', target: true },
   { k: 'taunt', name: 'Taunt', icon: '🛡', desc: 'Gains a shield and forces enemies to attack it for 2 rounds.' },
 ];
 const skillOf = (v) => SKILLS[v.reduce((b, x, i) => (x > v[b] ? i : b), 0)];
@@ -2722,7 +2722,7 @@ function btRun(o) {
     if (t.hp <= 0) return 0;
     const dodge = R() * 100 < Math.max(2, Math.min(25, 5 + (t.spd - a.spd) / 4)), crit = R() * 100 < Math.min(30, a.crit), vr = 0.9 + R() * 0.2;
     if (dodge) { pop(t, 'Dodge', 'miss'); anim(t, 'dodge'); return 0; }
-    let dmg = base * DM * (crit ? 1.5 : 1) * (a.st.buff ? 1.3 : 1) * (100 / (100 + t.def * (1 - pierce))) * vr;
+    let dmg = base * DM * (crit ? 1.5 : 1) * (a.st.buff ? 1.4 : 1) * (100 / (100 + t.def * (1 - pierce))) * vr;
     if (t.st.guard) dmg *= 0.5; if (t.st.counter) dmg *= 0.5;
     dmg = Math.max(1, Math.round(dmg));
     if (t.st.shield > 0) { const s = Math.min(t.st.shield, dmg); t.st.shield -= s; dmg -= s; if (s) pop(t, `🔰${s}`, 'shield'); }
@@ -2741,7 +2741,7 @@ function btRun(o) {
     else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; const x = f[Math.floor(R() * f.length)]; streak(u, x, 'thin'); hit(u, x, u.atk * 0.8); await pause(180); }
     else if (s.k === 'sig') alive(foes(u)).forEach((f) => { fx(f, 'sig'); hit(u, f, u.abi * 0.95); });
     else if (s.k === 'counter') { u.st.counter = 2; fx(u, 'counter'); paint(u); }
-    else if (s.k === 'strat') { alive(mates(u)).forEach((m) => { m.st.buff = 2; fx(m, 'buff'); paint(m); pop(m, '+30%', 'buff'); }); if (t) { streak(u, t, 'thin'); hit(u, t, u.abi * 0.6, 0.5); t.en = Math.max(0, t.en - 40); pop(t, '−40 ⚡', 'miss'); paint(t); } }
+    else if (s.k === 'strat') { alive(mates(u)).forEach((m) => { m.st.buff = 2; if (m !== u) m.en = Math.min(100, m.en + 20); fx(m, 'buff'); paint(m); pop(m, '+40%', 'buff'); }); if (t) { streak(u, t, 'thin'); hit(u, t, u.abi * 0.9, 0.5); t.en = Math.max(0, t.en - 40); pop(t, '−40 ⚡', 'miss'); paint(t); } }
     else if (s.k === 'taunt') { u.st.taunt = 2; u.st.shield = Math.round(u.max * 0.22); fx(u, 'shield'); paint(u); }
     paintAll(); return pause(650);
   }
@@ -2937,7 +2937,7 @@ function wireDuelHub() {
 // ---------- Tower: 50 fixed floors of bot fights, a boss every 10, one-time rewards ----------
 const TOWER_N = 50;
 const towerS = () => (S.tower ||= { best: 0 });
-const towerPow = (n) => Math.round((850 + (n - 1) * 30.6) * (n % 10 ? 1 : 1.06));
+const towerPow = (n) => Math.round((780 + (n - 1) * 24) * (n % 10 ? 1 : 1.06));
 const BOSS_SERIES = SERIES.filter((s) => s.members.filter((c) => c.rank <= 1500).length >= 5);
 // the same floor is the same team for everyone
 function towerFloor(n) {

@@ -183,5 +183,18 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **Training:** in a card's popup, spend spare normal copies and shards to raise its battle stats by +2% per level, up to +20%. It applies in every battle mode, including live battles with friends.
 - **Sharing:** 🔗 Share on cards, decks and your Tower record makes a link anyone can open, with no account needed, showing the cards and an "Open your own packs" button.
 
+## Phase 18: quality pass
+- **Bug sweep:** an automated check of every page at phone, iPad and desktop sizes, signed in and out. Fixed a binder page-turn error and a first-load error in the night city.
+- **Layout:** bigger Tower floor buttons on phones; draft category labels are easier to read.
+- **Speed:** on the pack wheel only the front pack animates; the night city draws at 30 fps on phones and tablets and pauses behind full-screen pages; cards scrolled out of view pause their animations.
+- **Visuals:**
+  - Legendary and up pulls charge up before the reveal; Divine pulls get a kanji slam and a screen shake.
+  - Rare cards show a slow shine and Mythic and up cards sparkle.
+  - Skills get an anime-style cut-in, knockouts shatter, and the arena glows in the color of the strongest card.
+- **Balance:**
+  - 250 more characters are hand-rated (the top 700 now).
+  - Strategize now gives +40% damage, gives allies energy and hits harder; at equal power all six skills now win 49–51%.
+  - The Tower curve is gentler: a mid-tier deck reaches about floor 15, a strong collection about floor 30, and floor 50 is endgame.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
