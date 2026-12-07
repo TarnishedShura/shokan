@@ -751,3 +751,5 @@ table.luck td b { color: var(--tc); font-family: var(--display); font-weight: 40
 .special.f-fas .sp-fx::after { content: '印'; position: absolute; right: 18%; top: 18%; font: 400 clamp(60px, 12vw, 130px)/1 var(--display); color: #ffe14d; border: 6px solid #ffe14d; border-radius: 14px; padding: 6px 12px; opacity: 0.95; text-shadow: 0 0 20px #ff2e88; animation: stamp 0.45s 0.7s cubic-bezier(.3, 1.6, .5, 1) both; }
 .slot.pop-fas .flip { animation: popglow 1.2s ease-out, sigshake 0.4s 0.1s; }
 .fins .fin-fas { background: linear-gradient(90deg, #ff2e88, #ffe14d, #22e4ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 900; }
+.feat-anime { display: block; margin: 2px 0 6px; font: 400 clamp(20px, 3vw, 30px)/1.1 var(--display); color: #fff; text-shadow: 0 0 14px rgba(94, 255, 216, 0.55); text-wrap: balance; }
+#packLabel .feat-anime { font-size: clamp(20px, 2.4vw, 28px); color: #fff; }

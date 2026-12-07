@@ -43,7 +43,7 @@ const FEAT_POOL = SERIES.filter((s) => s.members.length >= 8).sort((a, b) => a.i
 const FEAT_S = FEAT_POOL[(((Math.round((WEEK0 - new Date(2026, 0, 5)) / 6048e5) * 7919) % FEAT_POOL.length) + FEAT_POOL.length) % FEAT_POOL.length];
 const FEAT_DAYS = Math.ceil((+WEEK0 + 6048e5 - Date.now()) / 864e5);
 PACKS.splice(1, 0, { k: 'feat', name: 'Featured', kanji: '旬', sub: 'FEATURED', cost: 200, a: '#08252a', b: '#03090c', g: '#5effd8', feat: FEAT_S.i, face: FEAT_S.members[0].img,
-  desc: `This week: <b>${seriesName(FEAT_S).replace(/[<>&]/g, '')}</b>. Its characters are 3× as likely. A new anime in ${FEAT_DAYS} day${FEAT_DAYS === 1 ? '' : 's'}.` });
+  desc: `<span class="feat-anime">${seriesName(FEAT_S).replace(/[<>&]/g, '')}</span>This week’s anime: its characters are 3× as likely. A new anime in ${FEAT_DAYS} day${FEAT_DAYS === 1 ? '' : 's'}.` });
 if (D.season?.ids?.length) {
   const ids = new Set(D.season.ids), top = CHARS.filter((c) => ids.has(c.id)).sort((a, b) => b.fav - a.fav)[0];
   PACKS.splice(2, 0, { k: 'season', name: 'New Season', kanji: '新', sub: D.season.name.toUpperCase(), cost: 150, a: '#2e1604', b: '#0e0602', g: '#ff9a3d', ids, face: top?.img,
@@ -1809,7 +1809,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '9.1';
+const APP_VERSION = '9.2';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
