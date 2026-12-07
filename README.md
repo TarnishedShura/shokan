@@ -177,5 +177,11 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **Modes unlock as you play:** Arcade at 3 packs, Draft at 10 packs, Battle and Tower at 25 characters. Each gets a "New mode unlocked" intro the first time, and locked modes show what's needed. Existing players keep everything they already qualify for, with no intros. Daily missions only use modes you've unlocked.
 - **Today panel on Home:** missions done, a live event, the Daily Draft, your next Tower floor, challenges from friends, and the next unlock.
 
+## Phase 17
+- **Tips:** new players get a 4-step tour of Home. Battle, Tower, a first fight, Draft, drafting and the Arcade each show a short tutorial the first time they open. Existing players skip them; the owner can replay them from Dev tools.
+- **Seasons:** Draft and Battle ratings reset each month. If you played rated friend matches that month, you get paid by rank (🥉 Bronze 200, 🥈 Silver 500, 🥇 Gold 1,000, 💎 Diamond 2,000, 🌈 Legend 4,000 欠片). Silver and up also earn a profile title like "December 2026 Battle Gold". Rank badges show on the ladders.
+- **Training:** in a card's popup, spend spare normal copies and shards to raise its battle stats by +2% per level, up to +20%. It applies in every battle mode, including live battles with friends.
+- **Sharing:** 🔗 Share on cards, decks and your Tower record makes a link anyone can open, with no account needed, showing the cards and an "Open your own packs" button.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

@@ -1009,3 +1009,19 @@ a.td, button.td { cursor: pointer; } a.td:hover, button.td:hover { border-color:
 .modal.unl { text-align: center; display: grid; grid-template-columns: 1fr; gap: 10px; justify-items: center; width: min(440px, 100%); }
 .unl-tag { font-size: 12px; font-weight: 900; letter-spacing: 0.16em; color: var(--yellow); } .unl-ic { font-size: 64px; line-height: 1; animation: popin 0.5s both; } .unl h2 { margin: 0; font: 400 32px/1.1 var(--display); }
 .locked-page .unl-ic { font-size: 54px; }
+
+/* tips tour */
+.tour { position: fixed; inset: 0; z-index: 90; }
+.tour-hole { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(3, 3, 10, 0.72), 0 0 0 2px var(--cyan), 0 0 24px rgba(34, 228, 255, 0.6); transition: all 0.3s; pointer-events: none; }
+.tour-tip { position: fixed; width: min(340px, calc(100vw - 20px)); display: grid; gap: 6px; padding: 16px; border-radius: 16px; background: linear-gradient(160deg, #15132a, #0c0b18); border: 1px solid rgba(34, 228, 255, 0.5); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); animation: popin 0.3s both; }
+.tour-tip b { font: 400 20px/1.2 var(--display); } .tour-tip p { margin: 0; color: var(--ink); font-size: 14px; } .tour-tip .row { justify-content: flex-end; }
+/* training */
+.train { margin-top: 14px; padding: 12px; border-radius: 12px; background: rgba(34, 228, 255, 0.06); border: 1px solid rgba(34, 228, 255, 0.3); display: grid; gap: 8px; }
+.train-bar { height: 6px; border-radius: 9px; background: rgba(255, 255, 255, 0.1); overflow: hidden; } .train-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--yellow)); }
+/* seasons */
+.etier { font-size: 14px; }
+/* share page */
+.share-page { display: grid; justify-items: center; gap: 14px; text-align: center; padding-top: 30px; } .share-page h1 { margin: 0; }
+.share-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 170px); gap: 12px; justify-content: center; max-width: 100%; } .share-cards.n1 { grid-auto-columns: minmax(0, 300px); }
+.share-c { display: grid; gap: 6px; } .share-c .card { pointer-events: none; } .share-c small { color: var(--mute); }
+@media (max-width: 640px) { .share-cards { grid-auto-columns: minmax(0, 1fr); gap: 6px; } .share-c small { font-size: 10px; } }
