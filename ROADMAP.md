@@ -20,5 +20,6 @@
 - Card upgrades beyond training (awakenings, evolved art frames)
 - Clans or groups with shared goals
 - Spectating friends' live battles
+- Feedback board: pin flagged posts to the top of the owner's view; upvotes, with a Top sort (votes and replies) next to Newest
 - More Arcade games
 - Seasonal cosmetics (card backs and pack skins tied to seasons)
