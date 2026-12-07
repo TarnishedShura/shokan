@@ -62,6 +62,7 @@ for (const p of PACKS) {
   p.tierP = TIERS.map((_, t) => p.pool.reduce((a, c, i) => a + (c.t === t ? p.w[i] : 0), 0) / p.total);
   p.sub_ = {}; // pools restricted to a minimum tier, built when needed
 }
+for (const p of PACKS) p.covers = (p.k === 'feat' ? FEAT_S.members : p.pool).slice().sort((a, b) => b.fav - a.fav).slice(p.k === 'prem' ? 4 : 0, p.k === 'prem' ? 8 : 4).map((c) => c.img);
 function poolFor(p, minT) {
   if (!minT || minT <= (p.minTier || 0)) return p;
   if (!p.sub_[minT]) { let pool = p.pool.filter((c) => c.t >= minT), w = p.w.filter((_, i) => p.pool[i].t >= minT); if (!pool.length) { pool = CHARS.filter((c) => c.t >= minT); w = pool.map((c) => c.p); } p.sub_[minT] = { pool, w, total: w.reduce((a, b) => a + b, 0) }; }
@@ -92,7 +93,7 @@ const FINS = [
 ];
 const FIN = Object.fromEntries(FINS.map((f, i) => [f.k, { ...f, i }]));
 FIN.n.p = 1 - FINS.reduce((a, f) => a + f.p, 0);
-const rollFin = (boost = 1) => { let r = Math.random(); for (let i = FINS.length - 1; i > 0; i--) { if (r < FINS[i].p * boost) return FINS[i].k; r -= FINS[i].p * boost; } return 'n'; };
+const rollFin = (boost = 1, holo2 = false) => { let r = Math.random(); for (let i = FINS.length - 1; i > 0; i--) { const q = FINS[i].p * boost * (holo2 && i === 1 ? 2 : 1); if (r < q) return FINS[i].k; r -= q; } return 'n'; };
 const tot = (o) => (o ? o.n + o.h + o.fa + o.alt + o.sig : 0);
 const bestFin = (o) => { for (let i = FINS.length - 1; i > 0; i--) if (o?.[FINS[i].k]) return FINS[i].k; return 'n'; };
 const anyFav = (o) => !!o && Object.values(o.fav || {}).some(Boolean);
@@ -133,7 +134,7 @@ function tickShards() {
   const pb = $('#pityBar'); if (pb) pityHTML(pb);
 }
 const curPack = () => PACK[S.packSel] || PACK.std;
-const canAfford = (n, p = curPack()) => S.settings.unlimited || S.shards >= n * p.cost;
+const canAfford = (n, p = curPack()) => S.settings.unlimited || S.shards >= n * costOf(p);
 const pityOf = (p) => { if (typeof S.pity !== 'object' || !S.pity) S.pity = { std: +S.pity || 0 }; return S.pity[p.k] || 0; };
 const pityHTML = (el) => { const p = curPack(), v = pityOf(p); el.innerHTML = `<div class="meta"><span>${esc(p.name)} pity: Legendary+ guaranteed within <b>${PITY - v}</b> pack${PITY - v === 1 ? '' : 's'}</span><span>${v} / ${PITY}</span></div><div class="bar"><i style="width:${v / PITY * 100}%"></i></div>`; };
 
@@ -201,12 +202,13 @@ function cardHTML(c, o = {}) {
   if (fin === 'h') cls.push('holo'); else if (fin === 'fa') cls.push('fullart'); else if (fin === 'alt') cls.push('alt', 'alt-' + altStyle(c)); else if (fin === 'sig') cls.push('fullart', 'signed');
   if (o.missing) cls.push('missing');
   const lvl = o.missing ? 0 : o.lv ?? lvlOf(own(c)); if (lvl >= 2) cls.push('lv-' + lvl);
+  const hunt = (S.bounty || []).some((b) => b.id === c.id); if (hunt) cls.push('hunted');
   const attrs = tag === 'button' ? ` type="button" data-char="${c.id}"${fin !== 'n' ? ` data-fin="${fin}"` : ''} aria-label="${esc(c.name)}, ${TIERS[c.t].name}${fin !== 'n' ? ', ' + FIN[fin].name : ''}${o.missing ? ', not collected' : ''}"` : '';
   return `<${tag} class="${cls.join(' ')}"${attrs}>
     <span class="c-frame"><span class="c-art"><img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" draggable="false"><span class="c-tone"></span></span>
     <span class="c-text"><span class="c-name">${esc(c.name)}</span><span class="c-rank">#${c.rank}</span><span class="c-series">${esc(seriesName(seriesOf(c)))}</span></span></span>
     <span class="c-stamp${k.length > 1 ? ' two' : ''}">${k}</span>${c.native ? `<span class="c-native">${esc(c.native)}</span>` : ''}
-    <span class="c-count">${o.count > 1 ? '×' + fmt(o.count) : ''}</span>${lvl >= 2 ? `<span class="c-lv">${'★'.repeat(lvl)}</span>` : ''}${o.fav ? '<span class="c-fav">★</span>' : ''}
+    <span class="c-count">${o.count > 1 ? '×' + fmt(o.count) : ''}</span>${lvl >= 2 ? `<span class="c-lv">${'★'.repeat(lvl)}</span>` : ''}${o.fav ? '<span class="c-fav">★</span>' : ''}${hunt ? '<span class="c-hunt">🎯</span>' : ''}
     ${fin === 'sig' ? `<span class="c-sig" style="--n:${[...(c.native || c.name)].length}">${esc(c.native || c.name)}</span><span class="c-seal">印</span>` : ''}${fin !== 'n' && fin !== 'h' ? `<span class="c-fin">${FIN[fin].name.toUpperCase()}</span>` : ''}
     <span class="c-foil"></span><span class="c-glare"></span></${tag}>`;
 }
@@ -232,12 +234,13 @@ document.addEventListener('pointerleave', untilt);
 function roll(n, pk) {
   const out = [], touched = new Set(); let gained = 0, gods = 0, pities = 0;
   S.hist ||= []; S.tierN ||= TIERS.map(() => 0); S.tierExp ||= TIERS.map(() => 0); S.finN ||= FINS.map(() => 0);
+  const ev = EV()?.k;
   for (let k = 0; k < n * PER_PACK; k++) {
     const slot = k % PER_PACK;
-    if (slot === 0) { pk.god = Math.random() < GOD_CHANCE; pk.hit = false; if (pk.god) gods++; }
+    if (slot === 0) { pk.god = Math.random() < GOD_CHANCE * (ev === 'god' ? 2 : 1); pk.hit = false; if (pk.god) gods++; }
     const forced = !pk.god && !pk.hit && slot === PER_PACK - 1 && pityOf(pk) >= PITY - 1;
     if (forced) pities++;
-    const c = pk.god ? drawFrom(pk, 3) : forced ? drawFrom(pk, 4) : drawFrom(pk), fin = rollFin(pk.boost || 1), holo = fin === 'h';
+    const c = pk.god ? drawFrom(pk, 3) : forced ? drawFrom(pk, 4) : ev === 'divine' && Math.random() < TIER_P[6] * 2 ? drawFrom(pk, 6) : drawFrom(pk), fin = rollFin(pk.boost || 1, ev === 'holo'), holo = fin === 'h';
     if (c.t >= 4) pk.hit = true;
     if (slot === PER_PACK - 1) S.pity[pk.k] = pk.hit ? 0 : pityOf(pk) + 1;
     S.tierN[c.t]++; S.finN[FIN[fin].i]++; pk.tierP.forEach((q, t) => (S.tierExp[t] += q));
@@ -247,11 +250,11 @@ function roll(n, pk) {
     S.hist.push([c.id, FIN[fin].i, pk.i, Date.now(), pk.god ? 1 : forced ? 2 : 0]);
     const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fav: {}, first: 0, last: 0 });
     const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
-    if (tot(o)) { S.shards += DUPE[c.t]; gained += DUPE[c.t]; }
+    if (tot(o)) { const dg = DUPE[c.t] * (ev === 'dupe' ? 2 : 1); S.shards += dg; gained += dg; }
     const t = Date.now() * 1000 + (S.seq++ % 1000);
     const lv0 = lvlOf(o); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= t; o.last = t; (o.lastF ||= {})[fin] = t; const lv1 = lvlOf(o);
     if (c.s >= 0) touched.add(c.s);
-    out.push({ c, fin, holo, isNew, lvUp: lv0 && lv1 > lv0 ? lv1 : 0 });
+    out.push({ c, fin, holo, isNew, lvUp: lv0 && lv1 > lv0 ? lv1 : 0, bounty: claimBounty(c, fin) });
     if (c.t >= 4 || FIN[fin].i >= 3) S.best.unshift({ id: c.id, f: fin, t: Date.now() });
   }
   S.best.length = Math.min(S.best.length, 60);
@@ -314,7 +317,9 @@ const tierColors = (t) => (t >= 6 ? RAINBOW : [TIER_HEX[t], '#ffffff', TIER_HEX[
 }
 const packHTML = (stack = 0, p = PACK.std, god = false) => `<div class="pack${god ? ' god' : ''}" style="--pa:${p.a};--pb:${p.b};--pg:${p.g}">${stack ? `<div class="pack-stack">${Array.from({ length: stack }, (_, i) => `<span style="transform:translate(${(i + 1) * 5}px,${(i + 1) * -4}px) rotate(${(i + 1) * 2.2}deg);opacity:${0.85 - i * 0.12}"></span>`).join('')}</div>` : ''}
   <div class="p-side l"></div><div class="p-side r"></div>
-  <div class="p-body"><div class="p-skin"></div>${p.face ? `<div class="p-face" style="background-image:url('${p.face}')"></div>` : ''}<div class="p-wrinkle"></div><div class="p-puff"></div><div class="p-glare"></div><div class="p-art"><div class="p-kanji${p.kanji.length < 2 ? ' one' : ''}">${god ? '神' : p.kanji}</div><div class="p-name">${god ? 'GOD PACK' : p.sub}</div><div class="p-tag">5 CARDS</div></div><div class="p-crimp"></div></div>
+  <div class="p-body"><div class="p-skin"></div><div class="p-motif m-${god ? 'god' : p.k}"></div>
+    <div class="p-window">${god ? '<div class="p-godart">神</div>' : (p.covers || []).map((u, i) => `<img src="${u}" alt="" draggable="false" style="--i:${i}">`).join('')}<div class="p-gloss"></div></div><div class="p-frame"></div>
+    <div class="p-wrinkle"></div><div class="p-puff"></div><div class="p-glare"></div><div class="p-art"><div class="p-kanji${p.kanji.length < 2 ? ' one' : ''}">${god ? '神' : p.kanji}</div><div class="p-name">${god ? 'GOD PACK' : p.sub}</div><div class="p-tag">5 CARDS</div></div><div class="p-crimp"></div></div>
   <div class="p-top"><div class="p-skin"></div><div class="p-wrinkle"></div><div class="p-puff"></div><div class="p-glare"></div><div class="p-crimp"></div><div class="p-tearhint"></div></div><div class="p-cut"></div></div>`;
 
 // Tear the top off: swipe across the top edge (either way), or tap the pack and it tears itself.
@@ -399,9 +404,9 @@ let opening = false;
 async function openPacks(n) {
   if (opening) return;
   const pk = curPack();
-  if (!canAfford(n, pk)) { toast(`Not enough shards: ${fmt(n)} ${pk.name} pack${n > 1 ? 's' : ''} cost ${fmt(n * pk.cost)} 欠片`, true); return; }
+  if (!canAfford(n, pk)) { toast(`Not enough shards: ${fmt(n)} ${pk.name} pack${n > 1 ? 's' : ''} cost ${fmt(n * costOf(pk))} 欠片`, true); return; }
   opening = true; sfx.unlock(); untilt();
-  if (!S.settings.unlimited) S.shards -= n * pk.cost;
+  if (!S.settings.unlimited) S.shards -= n * costOf(pk);
   const { cards, completed, gained, gods, pities } = roll(n, pk), god = n === 1 && gods > 0;
   const best = cards.reduce((a, x) => Math.max(a, x.c.t), 0);
   const ov = document.createElement('div'); ov.className = 'ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening ${n} pack${n > 1 ? 's' : ''}`);
@@ -418,7 +423,11 @@ async function openPacks(n) {
   const stage = $('.stage-pack', ov), packBody = physBody($('.pack', stage), packRender);
   ov.addEventListener('pointerleave', () => packBody.rest());
 
-  if (god) { stage.classList.add('lit'); sfx.special(6); fx.burst(...centerOf(stage), RAINBOW, 120, true); toast('神 GOD PACK: every card is Epic or better!'); }
+  if (god) {
+    stage.classList.add('lit', 'slam'); sfx.whoosh();
+    setTimeout(() => { sfx.rumble(3); sfx.special(6); fx.burst(...centerOf(stage), RAINBOW, 160, true); ov.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-12px,8px)' }, { transform: 'translate(10px,-6px)' }, { transform: 'translate(-6px,4px)' }, { transform: 'none' }], { duration: 420 }); navigator.vibrate?.([60, 40, 120]); }, reduce() ? 0 : 560);
+    toast('神 GOD PACK: every card is Epic or better!');
+  }
   await tearOpen(stage, ov, skip, fx, packBody);
   $('.hint', ov).textContent = '';
   // anticipation: the rarer the best card, the longer it glows and shakes
@@ -446,7 +455,7 @@ async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped) {
   const order = cards.map((x, i) => ({ ...x, i })).sort((a, b) => a.c.t - b.c.t || FIN[a.fin].i - FIN[b.fin].i || b.c.rank - a.c.rank); // rarest last
   const row = document.createElement('div'); row.className = 'reveal';
   row.innerHTML = order.map((x) => `<div class="slot"><div class="flip pre-${x.c.t}" style="--tc:${TIER_HEX[x.c.t]}" tabindex="0" role="button" aria-label="Reveal card"><div class="face">${backHTML()}</div><div class="face front">${cardHTML(x.c, { fin: x.fin, tag: 'div' })}</div></div>
-    <div class="tagline">${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}${(x.fin !== 'n' ? `<span class="tag fin-${x.fin}${x.fin === 'h' ? ' holo' : ''}">${FIN[x.fin].name.toUpperCase()}</span>` : '')}${setTag(x.c)}</div></div>`).join('');
+    <div class="tagline">${x.bounty ? '<span class="tag bounty">🎯 BOUNTY</span>' : ''}${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}${(x.fin !== 'n' ? `<span class="tag fin-${x.fin}${x.fin === 'h' ? ' holo' : ''}">${FIN[x.fin].name.toUpperCase()}</span>` : '')}${setTag(x.c)}</div></div>`).join('');
   const slots = $$('.slot', row);
   slots.forEach((s) => (s.style.visibility = 'hidden'));
   if (S.settings.handpull && !isSkipped()) {
@@ -494,6 +503,7 @@ async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped) {
     el.classList.add('up');
     if (isSpecial(x, 1) && !isSkipped()) await specialReveal(ov, x, fx, skip);
     b.tf = 180 * dir; b.vf += 300 * dir; wake(b); s.classList.add('shown'); sfx.flip();
+    if (x.fin !== 'n' && !reduce()) { s.classList.add('pop-' + x.fin); setTimeout(() => s.classList.remove('pop-' + x.fin), 1400); }
     setTimeout(() => { sfx.reveal(x.c.t); if (x.fin !== 'n') sfx.holo(); if (x.c.t >= 2 || x.fin !== 'n') fx.burst(...centerOf(el), x.fin !== 'n' ? RAINBOW : tierColors(x.c.t), 24 + x.c.t * 14 + FIN[x.fin].i * 20); }, reduce() ? 0 : 220);
     if (--left === 0) { bottom.innerHTML = ''; allDone(); }
   }));
@@ -562,15 +572,15 @@ function pullByHand(ov, stage, slots, skip) {
     skip.then(() => { stack.remove(); slots.forEach((s) => (s.style.visibility = '')); finish(); });
   });
 }
-const isSpecial = (x, n) => x.c.t >= (n <= 10 ? 4 : 5) || x.fin === 'sig' || (n <= 10 && x.fin === 'alt');
+const isSpecial = (x, n) => !!x.bounty || x.c.t >= (n <= 10 ? 4 : 5) || x.fin === 'sig' || (n <= 10 && x.fin === 'alt');
 const setList = (l) => l.slice(0, 4).map((s) => esc(seriesName(s))).join(', ') + (l.length > 4 ? ` and ${fmt(l.length - 4)} more` : '');
 const setTag = (c) => { const s = seriesOf(c); if (!s || s.members.length < MIN_SET) return ''; return `<span class="tag setp">${setProgress(s)}/${s.members.length}</span>`; };
 
 function specialReveal(ov, x, fx, skip) {
   return new Promise((resolve) => {
     const c = x.c, sp = document.createElement('div');
-    sp.className = `special t-${c.t}`; sp.style.setProperty('--tc', TIER_HEX[c.t]);
-    sp.innerHTML = `<div class="lines"></div><div class="big-kanji">${TIERS[c.t].kanji}</div>
+    sp.className = `special t-${c.t} f-${x.fin}${c.t >= 5 && !reduce() ? ' slowmo' : ''}${x.bounty ? ' is-bounty' : ''}`; sp.style.setProperty('--tc', TIER_HEX[c.t]);
+    sp.innerHTML = `<div class="lines"></div><div class="sp-fx"></div>${c.t >= 5 ? '<div class="sp-bars"></div>' : ''}<div class="big-kanji">${TIERS[c.t].kanji}</div>${x.bounty ? '<div class="sp-bounty">🎯 BOUNTY CLAIMED</div>' : ''}
       <div class="sp-tier">${x.fin !== 'n' ? FIN[x.fin].name.toUpperCase() + ' ' : ''}${TIERS[c.t].name.toUpperCase()}</div>
       <div class="sp-card">${cardHTML(c, { fin: x.fin, tag: 'div' })}</div>
       <div class="sp-name">${esc(c.name)}<small>${esc(seriesName(seriesOf(c)))} · ${oneIn(c.p * FIN[x.fin].p)} per card</small></div>
@@ -580,7 +590,7 @@ function specialReveal(ov, x, fx, skip) {
     setTimeout(() => { fx.burst(innerWidth / 2, innerHeight / 2, colors, 120, true); navigator.vibrate?.([30, 40, 60]); }, reduce() ? 0 : 520);
     if (c.t >= 6) setTimeout(() => fx.burst(innerWidth / 2, innerHeight / 2, RAINBOW, 160, true), 1100);
     const done = () => { sp.remove(); resolve(); };
-    let ready = false; setTimeout(() => (ready = true), reduce() ? 0 : 700);
+    let ready = false; setTimeout(() => (ready = true), reduce() ? 0 : c.t >= 5 ? 1500 : 700);
     sp.onclick = () => { if (ready) { sfx.tap(); done(); } };
     skip.then(done);
   });
@@ -607,11 +617,11 @@ function showSummary(ov, cards, n, completed, close, gained = 0, gods = 0, pitie
   for (const x of cards) {
     counts[x.c.t]++; if (x.fin !== 'n') fins[x.fin] = (fins[x.fin] || 0) + 1; if (x.isNew) news++;
     const key = x.c.id + x.fin;
-    const st = stacks.get(key) || { ...x, count: 0 }; st.count++; if (x.isNew) st.isNew = st.isNew || x.isNew; st.lvUp = Math.max(st.lvUp || 0, x.lvUp || 0); stacks.set(key, st);
+    const st = stacks.get(key) || { ...x, count: 0 }; st.count++; if (x.isNew) st.isNew = st.isNew || x.isNew; st.lvUp = Math.max(st.lvUp || 0, x.lvUp || 0); st.bounty ||= x.bounty; stacks.set(key, st);
   }
   const list = [...stacks.values()].sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank);
   const bestX = list[0];
-  const cell = (x, i) => `<div class="cell" style="animation-delay:${Math.min(i, 30) * 25}ms">${cardHTML(x.c, { fin: x.fin, count: x.count })}<div class="tagline" style="opacity:1">${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}</div></div>`;
+  const cell = (x, i) => `<div class="cell" style="animation-delay:${Math.min(i, 30) * 25}ms">${cardHTML(x.c, { fin: x.fin, count: x.count })}<div class="tagline" style="opacity:1">${x.bounty ? '<span class="tag bounty">🎯 BOUNTY</span>' : ''}${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}</div></div>`;
   const FIRST = 40;
   const sum = document.createElement('div'); sum.className = 'summary';
   sum.innerHTML = `<div class="summary-head"><h2>Opened ${fmt(n)} ${curPack().name} pack${n > 1 ? 's' : ''}</h2>${gods ? `<div class="godline">神 ${gods > 1 ? fmt(gods) + ' GOD PACKS' : 'GOD PACK'}!</div>` : ''}${pities ? `<div class="muted small">Pity kicked in ${pities}×</div>` : ''}
@@ -708,13 +718,14 @@ function openChar(id, preferFin) {
         <div class="owned-row">${tot(o) ? `<button class="btn sm" data-fav="${fin}" aria-pressed="${!!o.fav[fin]}">${o.fav[fin] ? '★' : '☆'} Favorite this ${FIN[fin].name.toLowerCase()}</button>` : ''}
           ${tot(o) ? `<button class="btn sm" data-pin aria-pressed="${pinned(c.id, fin)}">${pinned(c.id, fin) ? '📌 On your shelf' : '📌 Add to showcase'}</button>` : ''}
           ${tot(o) ? '<button class="btn sm" data-inspect>⛶ Inspect</button><button class="btn sm" data-gift>🎁 Send to a friend</button>' : `<button class="btn sm neon" data-craft>⚒ Craft for ${fmt(CRAFT[c.t])} 欠片</button>`}
-          <a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div></div></div>`;
+          ${bountyControls(c)}<a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div></div></div>`;
     $('.close', bg).onclick = closeM;
     $$('[data-closemodal]', bg).forEach((a) => (a.onclick = closeM));
     $$('[data-fav]', bg).forEach((b) => (b.onclick = () => { const k = b.dataset.fav; o.fav[k] = !o.fav[k]; persist(); sfx.tap(); render(); }));
     $$('[data-show]', bg).forEach((b) => (b.onclick = () => { preferFin = b.dataset.show; sfx.flip(); render(); }));
     $$('[data-pin]', bg).forEach((b) => (b.onclick = () => { togglePin(c.id, fin); sfx.tap(); render(); }));
     $('[data-inspect]', bg)?.addEventListener('click', () => inspect(c, fin));
+    wireBounty(bg, c, render);
     $('[data-craft]', bg)?.addEventListener('click', () => { if (craft(c)) render(); });
     $('[data-gift]', bg)?.addEventListener('click', () => giftPanel(c, fin, $('.giftbox', bg), render));
     const v = $('.viewer[tabindex]', bg); if (v) wireViewer(v);
@@ -735,7 +746,7 @@ document.addEventListener('click', (e) => {
 const main = () => $('#main');
 let refresh = () => {};
 function heroHTML() {
-  return `<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. Packs never run out.</p></div>
+  return `${eventHTML()}<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. Packs never run out.</p></div>
 
     <div class="hero-r">${S.settings.unlimited ? `<span class="muted small" style="font-weight:800;letter-spacing:.12em">PACKS READY</span><div class="inf">∞</div><span class="muted small">Playtest mode: unlimited packs. Every pack holds 5 cards. Watch for Holo, Full Art, Alt Color and Signed finishes.</span>`
       : `<span class="muted small" style="font-weight:800;letter-spacing:.12em">欠片 SHARDS</span><div class="inf sh">${fmt(S.shards)}</div><span class="muted small">A pack costs ${PACK_COST}. You earn ${EARN} every 10 minutes (up to ${fmt(CAP)}), plus more for duplicates.</span>`}</div>
@@ -752,7 +763,7 @@ function initCarousel(box) {
   const label = () => {
     const p = PACKS[idx()]; if (shown === p.i) return; shown = p.i;
     if (S.packSel !== p.k) { S.packSel = p.k; persist(); }
-    $('#packLabel').innerHTML = `<b style="--pg:${p.g}">${p.kanji} ${esc(p.name)}</b><span>${p.desc}${p.pool.length < CHARS.length ? ` ${fmt(p.pool.length)} characters.` : ''}</span><span class="pc">${S.settings.unlimited ? 'Free while unlimited is on' : `${fmt(p.cost)} 欠片 per pack`}</span>`;
+    $('#packLabel').innerHTML = `<b style="--pg:${p.g}">${p.kanji} ${esc(p.name)}</b><span>${p.desc}${p.pool.length < CHARS.length ? ` ${fmt(p.pool.length)} characters.` : ''}</span><span class="pc">${S.settings.unlimited ? 'Free while unlimited is on' : `${fmt(costOf(p))} 欠片 per pack${costOf(p) < p.cost ? ' (sale!)' : ''}`}</span>`;
     slots.forEach((sl, i) => sl.setAttribute('aria-selected', i === p.i));
     tickShards();
   };
@@ -830,6 +841,7 @@ function pageHome() {
     <section class="section"><div class="sec-head"><h2>Rarest in your binder</h2><a href="#/collection">Collection →</a></div><div class="scroller">${best.map((x) => cardHTML(x.c, x)).join('')}</div></section>` :
     `<section class="section empty">Your binder is empty. Tear open your first pack above.</section>`}
     ${missionsHTML()}
+    ${bountyHTML()}
     ${near.length ? `<section class="section"><div class="sec-head"><h2>Almost complete</h2><a href="#/sets">All sets →</a></div><div class="sets">${near.map((x) => setTile(x.s)).join('')}</div></section>` : ''}`;
   initCarousel($('#carousel'));
   tickShards();
@@ -1355,6 +1367,7 @@ function addCard(c, fin) {
   const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fav: {}, first: 0, last: 0 });
   const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
   const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
+  if (claimBounty(c, fin)) setTimeout(() => { toast(`🎯 Bounty claimed: ${c.name}`); sfx.setDone(); }, 300);
   const s = seriesOf(c);
   if (s && s.members.length >= MIN_SET && !S.setsDone[s.id] && setProgress(s) === s.members.length) { S.setsDone[s.id] = Date.now(); setTimeout(() => { toast(`🏮 Set complete: ${seriesName(s)}`); sfx.setDone(); }, 600); }
   return isNew;
@@ -1536,7 +1549,7 @@ function arc() {
 }
 function arcPay(game, base) {
   const a = arc(); base = Math.max(0, Math.round(base));
-  const full = Math.max(0, Math.min(base, ARC_POOL - a.earned)), amt = full + Math.round((base - full) * 0.1);
+  const full = Math.max(0, Math.min(base, arcCap() - a.earned)), amt = full + Math.round((base - full) * 0.1);
   a.earned += base; a.total += amt; a.plays[game] = (a.plays[game] || 0) + 1; S.shards += amt;
   if (game !== 'clicker') bumpMission('arc', () => 1, (m) => m.p === game);
   persist(); tickShards(); checkAch();
@@ -1560,11 +1573,11 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Mat
 const pick = (a) => a[(Math.random() * a.length) | 0];
 const KNOWN = CHARS.filter((c) => c.rank <= 1500);
 function poolBar() {
-  const a = arc(), p = Math.min(1, a.earned / ARC_POOL);
-  return `<div class="pity arc-pool"><div class="meta"><span>Today’s arcade pool: <b>${fmt(Math.min(a.earned, ARC_POOL))} / ${fmt(ARC_POOL)}</b> 欠片 at full rate${a.earned >= ARC_POOL ? ' · now paying 10%' : ''}</span><span class="muted">resets at midnight</span></div><div class="bar"><i style="width:${p * 100}%"></i></div></div>`;
+  const a = arc(), p = Math.min(1, a.earned / arcCap());
+  return `<div class="pity arc-pool"><div class="meta"><span>Today’s arcade pool: <b>${fmt(Math.min(a.earned, arcCap()))} / ${fmt(arcCap())}</b> 欠片 at full rate${evIs('dupe') ? ' (doubled this weekend)' : ''}${a.earned >= arcCap() ? ' · now paying 10%' : ''}</span><span class="muted">resets at midnight</span></div><div class="bar"><i style="width:${p * 100}%"></i></div></div>`;
 }
 function rewardHTML(title, lines, amt, again) {
-  return `<div class="arc-result"><h2>${title}</h2>${lines}<div class="arc-pay">+${fmt(amt)} 欠片</div>${arc().earned > ARC_POOL ? '<p class="muted small">Today’s full-rate pool is used up, so rewards are at 10% until midnight.</p>' : ''}<div class="row" style="justify-content:center"><button class="btn neon" data-again>${again}</button><a class="btn" href="#/arcade">Back to Arcade</a></div></div>`;
+  return `<div class="arc-result"><h2>${title}</h2>${lines}<div class="arc-pay">+${fmt(amt)} 欠片</div>${arc().earned > arcCap() ? '<p class="muted small">Today’s full-rate pool is used up, so rewards are at 10% until midnight.</p>' : ''}<div class="row" style="justify-content:center"><button class="btn neon" data-again>${again}</button><a class="btn" href="#/arcade">Back to Arcade</a></div></div>`;
 }
 function pageArcade(game) {
   arcStop();
@@ -1792,7 +1805,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '8.1';
+const APP_VERSION = '9';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -1824,6 +1837,67 @@ async function checkUpdate() {
 }
 setInterval(checkUpdate, 10 * 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+
+// ---------- weekend events (Fri–Sun), rotating every week ----------
+const EVENTS = [
+  { k: 'holo', name: 'Holo Weekend', icon: '✨', desc: 'Holo finishes are twice as likely.' },
+  { k: 'divine', name: 'Divine Descent', icon: '神', desc: 'Divine cards are 3× as likely.' },
+  { k: 'prem', name: 'Premium Sale', icon: '極', desc: 'Premium packs cost half: 300 欠片.' },
+  { k: 'god', name: 'Blessed Weekend', icon: '⛩', desc: 'God packs are twice as likely.' },
+  { k: 'dupe', name: 'Shard Rush', icon: '💎', desc: 'Duplicates give double shards, and the Arcade pool is doubled.' },
+];
+function eventAt(d = new Date()) {
+  const fri = new Date(d); fri.setHours(0, 0, 0, 0); fri.setDate(fri.getDate() - ((d.getDay() + 2) % 7));
+  const wk = Math.round((fri - new Date(2026, 0, 2)) / 6048e5), ev = EVENTS[((wk % EVENTS.length) + EVENTS.length) % EVENTS.length];
+  const end = new Date(fri); end.setDate(end.getDate() + 3);
+  return { ...ev, start: fri, end, active: d >= fri && d < end };
+}
+const EV = () => { const e = eventAt(); return e.active ? e : null; };
+const evIs = (k) => EV()?.k === k;
+const costOf = (p) => (p.k === 'prem' && evIs('prem') ? Math.round(p.cost / 2) : p.cost);
+const arcCap = () => ARC_POOL * (evIs('dupe') ? 2 : 1);
+const leftStr = (ms) => { const h = Math.floor(ms / 3600000), d = Math.floor(h / 24); return d ? `${d}d ${h % 24}h` : `${h}h ${Math.floor(ms / 60000) % 60}m`; };
+function eventHTML() {
+  const now = new Date(), e = eventAt(now);
+  if (e.active) return `<section class="section event live"><span class="ev-icon">${e.icon}</span><div><span class="ev-tag">EVENT LIVE · ends in ${leftStr(e.end - now)}</span><b>${e.name}</b><span>${e.desc}</span></div></section>`;
+  const nx = eventAt(new Date(+e.start + 7 * 864e5 + 3600000));
+  return `<section class="section event"><span class="ev-icon">${nx.icon}</span><div><span class="ev-tag">NEXT EVENT · starts in ${leftStr(nx.start - now)}</span><b>${nx.name}</b><span>${nx.desc} Every weekend, Friday to Sunday.</span></div></section>`;
+}
+
+// ---------- bounty list: cards you’re hunting ----------
+const BOUNTY_MAX = 10;
+const bounties = () => (S.bounty ||= []);
+const hunted = (id) => bounties().some((b) => b.id === id);
+function claimBounty(c, fin) {
+  const i = bounties().findIndex((b) => b.id === c.id && FIN[fin].i >= FIN[b.f].i);
+  if (i < 0) return false;
+  S.bounty.splice(i, 1); S.bountyN = (S.bountyN || 0) + 1; return true;
+}
+function bountyControls(c) {
+  const o = own(c), best = have(c) ? FIN[bestFin(o)].i : -1, opts = FINS.filter((f) => FIN[f.k].i > best);
+  const cur = bounties().find((b) => b.id === c.id);
+  if (cur) return `<button class="btn sm cyan" data-hunt="off">🎯 Hunting ${cur.f === 'n' ? '' : FIN[cur.f].name + '+ '}· stop</button>`;
+  if (!opts.length) return '';
+  return `<span class="hunt-pick"><select class="select sm" data-hf>${opts.map((f) => `<option value="${f.k}">${f.k === 'n' ? 'Any finish' : f.name + (f.k === 'sig' ? '' : ' or better')}</option>`).join('')}</select><button class="btn sm" data-hunt="on">🎯 Hunt</button></span>`;
+}
+function wireBounty(bg, c, rerender) {
+  $('[data-hunt="off"]', bg)?.addEventListener('click', () => { S.bounty = bounties().filter((b) => b.id !== c.id); persist(); sfx.tap(); rerender(); });
+  $('[data-hunt="on"]', bg)?.addEventListener('click', () => {
+    if (bounties().length >= BOUNTY_MAX) { toast(`Your hunt list holds ${BOUNTY_MAX} cards: remove one first`, true); return; }
+    bounties().push({ id: c.id, f: $('[data-hf]', bg).value, t: Date.now() }); persist(); sfx.reveal(2); toast(`🎯 Now hunting ${c.name}`); rerender();
+  });
+}
+function bountyHTML() {
+  const list = bounties().map((b) => ({ b, c: BY_ID.get(b.id) })).filter((x) => x.c);
+  return `<section class="section panel bounty"><div class="sec-head"><h2>🎯 Hunt list</h2><span class="muted small">${list.length} / ${BOUNTY_MAX} · open any card and press 🎯 Hunt</span></div>
+    ${list.length ? `<div class="scroller">${list.map(({ b, c }) => `<div class="hunt-item">${have(c) ? cardHTML(c, { fin: bestFin(own(c)) }) : cardHTML(c, { missing: true })}<div class="hunt-meta"><span>${b.f === 'n' ? 'Any finish' : FIN[b.f].name + (b.f === 'sig' ? '' : '+')}</span><button class="chip" data-unhunt="${c.id}" aria-label="Stop hunting ${esc(c.name)}">✕</button></div></div>`).join('')}</div>`
+    : '<p class="muted" style="margin:0">Nothing on your list yet. Pin cards you want, and pulling one gets its own big moment.</p>'}</section>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-unhunt]'); if (!b) return; e.stopPropagation(); S.bounty = bounties().filter((x) => x.id !== +b.dataset.unhunt); persist(); sfx.tap(); refresh(); });
+ACH.push(
+  { id: 'bounty1', name: 'Bounty hunter', desc: 'Claim a card from your hunt list', reward: 100, test: () => (S.bountyN || 0) >= 1 },
+  { id: 'bounty10', name: 'Most wanted', desc: 'Claim 10 cards from your hunt list', reward: 500, test: () => (S.bountyN || 0) >= 10 },
+);
 
 // ---------- router ----------
 function pageHistory() {

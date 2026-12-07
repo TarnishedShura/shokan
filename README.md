@@ -79,5 +79,18 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **New Season pack**: 109 new characters from Fall 2026 anime, plus the existing characters from this season's top 30 shows.
 - **App**: install it from your browser (Profile → App). It works offline, keeps character art cached, and shows a "new version" bar when the site updates.
 
+## Phase 9
+- **New pack covers**:
+  - Each pack has an art window that cycles through its top 4 characters.
+  - Each category has its own pattern: slashes for Battle, petals for Romance, cracks for Dark, circuitry for Sci-Fi, and so on.
+  - The kanji and the pack's name sit in a header below the window.
+  - Pack finishes tint the wrapper and frame and add a gloss over the art.
+- **Weekend events** (Friday to Sunday): they rotate between Holo Weekend, Divine Descent, Premium Sale, Blessed Weekend and Shard Rush. A banner on Home shows the live event, or the next one.
+- **Hunt list**: in any card's popup, pick a finish and press 🎯 Hunt (up to 10 cards). Hunted cards show a 🎯. Pulling one, or getting it by crafting or trade, triggers a "Bounty claimed" moment.
+- **Bigger reveals**:
+  - Mythic and Divine pulls get a slow-motion zoom with a flash and letterbox bars.
+  - Each finish has its own effect: Holo gets a sparkle ring, Full Art gets light rays, Alt Color glitches, and Signed gets an ink brush stroke and a seal stamp.
+  - God packs slam down with a shockwave.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
