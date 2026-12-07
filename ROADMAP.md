@@ -2,8 +2,8 @@
 
 ## Quality phase (now)
 1. Bug sweep ✅ (automated check of every page at phone, tablet and desktop sizes, as a new player, a veteran and signed in)
-2. Phone and iPad layout pass
-3. Speed pass (faster startup, smoother heavy screens on phones)
+2. Phone and iPad layout pass ✅
+3. Speed pass ✅ (pack wheel, night city, offscreen card animations)
 4. Visual upgrade pass
 5. Balance pass (economy, Strategize, Tower curve, rating review)
 6. Wording and consistency pass

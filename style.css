@@ -875,7 +875,7 @@ a.chip[aria-pressed=true] { color: #06222a; }
   .dr-field { grid-template-columns: 1fr; gap: 12px; }
   .dr-center { order: -1; position: static; grid-template-columns: 112px 1fr; align-items: center; justify-items: start; padding: 10px; border-radius: 16px; background: rgba(10, 10, 24, 0.6); border: 1px solid var(--line); }
   .dr-who { justify-items: start; text-align: left; } .dr-who b { font-size: 17px; } .dr-ready { grid-column: 1 / -1; min-height: 150px; justify-self: stretch; }
-  .dt-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; } .dt-slot { min-height: 0; padding: 6px 4px; } .dt-card, .dt-empty { width: 56px; } .dt-cat { font-size: 10px; }
+  .dt-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; } .dt-slot { min-height: 0; padding: 6px 4px; } .dt-card, .dt-empty { width: 56px; } .dt-cat { font-size: 11px; }
   .dr-team.you .dt-slot.mine:not(.full) .dt-nm { display: none; } .opp .dt-card, .opp .dt-empty { width: 46px; } .dr-keys { display: none; }
 }
 
@@ -983,7 +983,7 @@ a.chip[aria-pressed=true] { color: #06222a; }
 .tw-f { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--line2); background: rgba(255, 255, 255, 0.04); color: var(--mute); font-weight: 900; cursor: pointer; }
 .tw-f.done { background: rgba(34, 228, 255, 0.16); color: var(--cyan); border-color: rgba(34, 228, 255, 0.4); } .tw-f.boss { border-color: rgba(255, 225, 77, 0.5); }
 .tw-f.next { background: var(--pink); color: #fff; box-shadow: 0 0 16px rgba(255, 46, 136, 0.6); } .tw-f.on { outline: 2px solid var(--yellow); outline-offset: 2px; } .tw-f[disabled] { opacity: 0.35; cursor: default; }
-@media (max-width: 760px) { .tw-wrap { grid-template-columns: 1fr; } .tw-map { grid-template-columns: repeat(10, 1fr); order: -1; max-height: none; } .tw-team { gap: 4px; } }
+@media (max-width: 760px) { .tw-wrap { grid-template-columns: 1fr; } .tw-map { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); max-height: 260px; } .tw-team { gap: 4px; } }
 
 /* dev tools */
 .dev-panel { border-color: rgba(255, 225, 77, 0.45); display: grid; gap: 10px; } .dev-panel h2 { margin: 0; }
@@ -1025,3 +1025,8 @@ a.td, button.td { cursor: pointer; } a.td:hover, button.td:hover { border-color:
 .share-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 170px); gap: 12px; justify-content: center; max-width: 100%; } .share-cards.n1 { grid-auto-columns: minmax(0, 300px); }
 .share-c { display: grid; gap: 6px; } .share-c .card { pointer-events: none; } .share-c small { color: var(--mute); }
 @media (max-width: 640px) { .share-cards { grid-auto-columns: minmax(0, 1fr); gap: 6px; } .share-c small { font-size: 10px; } }
+/* speed: only the pack in front of the wheel animates its art and shine; the others hold still */
+.cslot:not(.front) .p-window img, .cslot:not(.front) .p-skin { animation-play-state: paused; }
+@keyframes pkcycleLite { 0% { opacity: 0; } 4% { opacity: 1; } 25% { opacity: 1; } 30% { opacity: 0; } 100% { opacity: 0; } }
+@media (pointer: coarse) { .p-window img { animation-name: pkcycleLite; will-change: opacity; } }
+.card.zz, .card.zz * { animation-play-state: paused !important; }

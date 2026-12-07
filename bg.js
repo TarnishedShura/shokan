@@ -48,7 +48,7 @@
     s.img = c; s.w = w + 40; s.h = h + 40;
   }
   function build() {
-    DPR = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    DPR = matchMedia('(pointer: coarse)').matches ? 1 : Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; // a soft background doesn't need retina pixels on phones
     cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
     dyn = []; signs = [];
     layers = [layer(0), layer(1), layer(2)];
@@ -59,8 +59,13 @@
   }
   const car = (anywhere) => { const dir = Math.random() < 0.5 ? 1 : -1; return { dir, x: anywhere ? rnd(0, W) : dir > 0 ? -80 : W + 80, v: rnd(1.6, 3.4) * dir, lane: dir > 0 ? 0.955 : 0.93 }; };
 
+  // phones and tablets draw the city at 30 fps, and it pauses entirely while a full-screen page (arena, pack opening) covers it
+  const LITE = matchMedia('(pointer: coarse)').matches; let lastDraw = 0;
   function frame(t) {
     raf = 0; if (!on) return;
+    if (document.querySelector('.ov, .dr-arena')) { setTimeout(() => go(), 700); return; }
+    if (LITE && t - lastDraw < 31) { raf = requestAnimationFrame(frame); return; }
+    lastDraw = t;
     const dt = Math.min(50, t - (last || t)); last = t;
     smx += (mx - smx) * 0.05;
     g.clearRect(0, 0, W, H);
@@ -120,7 +125,7 @@
       for (const s of splashes) { g.globalAlpha = 1 - s.r / 6; g.beginPath(); g.ellipse(s.x, s.y, s.r, s.r * 0.3, 0, 0, 6.3); g.stroke(); }
       g.globalAlpha = 1;
     }
-    if (!document.querySelector('.ov')) raf = requestAnimationFrame(frame); else setTimeout(() => go(), 600);
+    raf = requestAnimationFrame(frame);
   }
   function drawTrain(dt, ox) {
     nextTrain -= dt;

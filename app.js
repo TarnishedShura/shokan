@@ -1823,7 +1823,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '17.1';
+const APP_VERSION = '17.2';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2965,6 +2965,7 @@ function pageTower(sel) {
     </div></div></div>`;
   $$('[data-fl]').forEach((x) => (x.onclick = () => pageTower(+x.dataset.fl)));
   $('#twShare')?.addEventListener('click', shareTower);
+  { const m = $('.tw-map'), on = $('.tw-f.on'); if (m && on) m.scrollTop = on.offsetTop - m.clientHeight / 2; }
   $('#twDeck')?.addEventListener('change', (e) => { b.sel = e.target.value; persist(); pageTower(n); });
   $('#twGo')?.addEventListener('click', () => { b.sel = $('#twDeck').value; persist(); location.hash = `#/battle/tfloor/${n}`; });
   refresh = () => pageTower(n);
@@ -3283,12 +3284,17 @@ function route() {
   else main().innerHTML = '<div class="empty">Page not found. <a href="#/">Go home</a></div>';
   if (!parts.length) refresh = pageHome;
   else if (parts[0] === 'profile') refresh = pageProfile;
-  tourAfterRoute(parts);
+  tourAfterRoute(parts); window.SCENE?.wake();
   document.title = `SHŌKAN · ${NAV_GROUPS.find((g) => g.keys.includes(parts[0] || ''))?.t || 'Anime gacha'}`;
 }
 let lastPath = '';
 addEventListener('hashchange', () => { const p = location.hash.split('?')[0]; if (p !== lastPath) scrollTo(0, 0); lastPath = p; route(); });
 
+// speed: cards scrolled out of view pause their foil and border animations
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('zz', !e.isIntersecting)), { rootMargin: '120px' });
+  new MutationObserver(() => { for (const c of document.querySelectorAll('.card:not([data-io])')) { c.dataset.io = 1; io.observe(c); } }).observe(document.body, { childList: true, subtree: true });
+}
 // ---------- start ----------
 seasonCheck(); route(); tickShards(); setInterval(tickShards, 1000); setTimeout(checkAch, 500);
 if (S.econGift) { delete S.econGift; persist(); setTimeout(() => toast('Packs now cost shards. Here’s 1,000 欠片 to start you off.'), 1200); }
