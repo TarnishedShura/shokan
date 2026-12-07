@@ -13,7 +13,7 @@ const FB_KINDS = { bug: ['🐞', 'Bug'], idea: ['💡', 'Idea'], other: ['💬',
 const FB_STATUS = { open: ['Open', 'var(--mute)'], fixed: ['Fixed', '#3ee08f'], wont: ['Won’t fix', '#ff8a5c'] };
 const TS = (v) => (v && v.toMillis ? v.toMillis() : +v || Date.now());
 const agoT = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
-let fbPosts = [], fbBanned = {}, fbOpen = new Set(), fbReplies = {}, fbRUnsub = {}, fbImgs = {}, fbFilter = 'all', fbEdit = '', fbLastPost = 0;
+let fbPosts = [], fbBanned = {}, fbOpen = new Set(), fbReplies = {}, fbRUnsub = {}, fbImgs = {}, fbFilter = 'all', fbSort = 'new', fbEdit = '', fbLastPost = 0;
 const fbDraft = { kind: 'bug', text: '', card: 0, fin: 'n', img: '' };
 const fbBan = () => !!(me && fbBanned[me.uid]);
 
@@ -76,7 +76,7 @@ async function fbSubmit() {
   try {
     const ref = db.collection('feedback').doc(), now = fb.firestore.FieldValue.serverTimestamp(), batch = db.batch();
     batch.set(db.doc(`rate/${me.uid}`), { t: now });
-    batch.set(ref, { uid: me.uid, name: prof.name, kind: fbDraft.kind, text, card: fbDraft.card || null, fin: fbDraft.card ? fbDraft.fin : null, v: APP_VERSION, t: now, status: 'open', fixedV: '', flags: [], n: 0, lastT: now, lastBy: me.uid, img: !!fbDraft.img });
+    batch.set(ref, { uid: me.uid, name: prof.name, kind: fbDraft.kind, text, card: fbDraft.card || null, fin: fbDraft.card ? fbDraft.fin : null, v: APP_VERSION, t: now, status: 'open', fixedV: '', flags: [], up: [], down: [], n: 0, lastT: now, lastBy: me.uid, img: !!fbDraft.img });
     if (fbDraft.img) batch.set(db.doc(`feedbackImg/${ref.id}`), { uid: me.uid, img: fbDraft.img });
     await batch.commit();
     Object.assign(fbDraft, { text: '', card: 0, fin: 'n', img: '' }); fbLastPost = Date.now(); sfx.done(); toast('Posted. Thanks!'); fbComposer();
@@ -86,12 +86,17 @@ function fbList() {
   const L = $('#fbList'), F = $('#fbFilters'); if (!L) return;
   const flagged = fbPosts.filter((p) => p.flags?.length).length;
   const filters = [['all', 'All'], ['bug', '🐞 Bugs'], ['idea', '💡 Ideas'], ['other', '💬 Other'], ['open', 'Open'], ['fixed', 'Fixed'], ...(isDev() ? [['flag', `🚩 Flagged${flagged ? ` (${flagged})` : ''}`]] : [])];
-  F.innerHTML = filters.map(([k, n]) => `<button class="chip" data-fl="${k}" aria-pressed="${fbFilter === k}">${n}</button>`).join('');
+  F.innerHTML = filters.map(([k, n]) => `<button class="chip" data-fl="${k}" aria-pressed="${fbFilter === k}">${n}</button>`).join('')
+    + `<span class="fb-sort">${[['new', 'Newest'], ['top', 'Top']].map(([k, n]) => `<button class="chip" data-so="${k}" aria-pressed="${fbSort === k}">${n}</button>`).join('')}</span>`;
   $$('[data-fl]', F).forEach((b) => (b.onclick = () => { fbFilter = b.dataset.fl; fbList(); }));
+  $$('[data-so]', F).forEach((b) => (b.onclick = () => { fbSort = b.dataset.so; fbList(); }));
   const show = fbPosts.filter((p) => fbFilter === 'all' || p.kind === fbFilter || p.status === fbFilter || (fbFilter === 'flag' && p.flags?.length));
+  if (fbSort === 'top') show.sort((a, b) => fbScore(b) - fbScore(a) || TS(b.lastT) - TS(a.lastT));
   L.innerHTML = show.length ? show.map(fbPostHTML).join('') : '<div class="empty">Nothing here yet.</div>';
   for (const p of show) fbWirePost(p);
 }
+// Top: votes count fully, replies half
+const fbVotes = (p) => (p.up?.length || 0) - (p.down?.length || 0), fbScore = (p) => fbVotes(p) + (p.n || 0) / 2;
 const fbWho = (o) => `<b class="fb-name">${esc(o.name)}</b>${fbBanned[o.uid] ? ' <span class="fb-tag bad">banned</span>' : ''}${o.name.toLowerCase() === 'tarnishedshura' ? ' <span class="fb-tag dev">dev</span>' : ''}`;
 function fbItemTools(o, kind) {
   const mine = o.uid === me.uid, t = [];
@@ -115,7 +120,7 @@ function fbPostHTML(p) {
     ${fbBody(p, 1000)}
     ${c ? `<button class="fb-card" data-char="${c.id}"${p.fin && p.fin !== 'n' ? ` data-fin="${esc(p.fin)}"` : ''}><img src="${esc(c.img)}" alt="" loading="lazy">${esc(c.name)}<small>${esc(seriesName(seriesOf(c)))}</small></button>` : ''}
     ${p.img ? `<div class="fb-img">${fbImgs[p.id] ? `<img src="${fbImgs[p.id]}" alt="Screenshot from ${esc(p.name)}">` : '<button class="btn sm" data-a="img">📷 Show screenshot</button>'}</div>` : ''}
-    <div class="row fb-tools"><button class="btn sm${open ? ' cyan' : ''}" data-a="thread">💬 ${p.n ? `${p.n} ${p.n === 1 ? 'reply' : 'replies'}` : 'Reply'}</button>${fbItemTools(p, 'post')}</div>
+    <div class="row fb-tools"><span class="fb-vote">${p.uid === me.uid ? '<span class="muted small">Votes</span>' : `<button class="btn sm${p.up?.includes(me.uid) ? ' cyan' : ''}" data-a="up" aria-label="Upvote" aria-pressed="${!!p.up?.includes(me.uid)}">▲</button>`}<b>${fbVotes(p)}</b>${p.uid === me.uid ? '' : `<button class="btn sm${p.down?.includes(me.uid) ? ' pinkb' : ''}" data-a="down" aria-label="Downvote" aria-pressed="${!!p.down?.includes(me.uid)}">▼</button>`}</span><button class="btn sm${open ? ' cyan' : ''}" data-a="thread">💬 ${p.n ? `${p.n} ${p.n === 1 ? 'reply' : 'replies'}` : 'Reply'}</button>${fbItemTools(p, 'post')}</div>
     ${open ? `<div class="fb-thread">${(fbReplies[p.id] || []).map((r) => `<div class="fb-reply" data-r="${r.id}"><div class="fb-head">${fbWho(r)}<span class="muted small">${agoT(TS(r.t))}${r.edited ? ' · edited' : ''}</span>${r.flags?.length && (isDev() || r.flags.includes(me.uid)) ? `<span class="fb-tag bad">🚩 ${isDev() ? r.flags.length : 'flagged'}</span>` : ''}</div>${fbBody(r, 500)}<div class="row fb-tools">${fbItemTools(r, 'reply')}</div></div>`).join('') || '<p class="muted small">No replies yet.</p>'}
       ${fbBan() ? '' : `<div class="row fb-rnew"><textarea class="field fb-ta" data-rtext maxlength="500" rows="2" placeholder="Write a reply…"></textarea><button class="btn sm neon" data-a="reply">Reply</button></div>`}</div>` : ''}</article>`;
 }
@@ -125,6 +130,10 @@ function fbWirePost(p) {
     const ref = r ? db.doc(`feedback/${p.id}/replies/${r.id}`) : db.doc(`feedback/${p.id}`), o = r || p, max = r ? 500 : 1000;
     try {
       if (a === 'thread') { fbOpen.has(p.id) ? fbCloseThread(p.id) : fbOpenThread(p.id); return fbList(); }
+      if (a === 'up' || a === 'down') {
+        const F = fb.firestore.FieldValue, on = (p[a] || []).includes(me.uid), other = a === 'up' ? 'down' : 'up';
+        await ref.update(on ? { [a]: F.arrayRemove(me.uid) } : { [a]: F.arrayUnion(me.uid), [other]: F.arrayRemove(me.uid) }); sfx.tap(); return;
+      }
       if (a === 'img') { const d = await db.doc(`feedbackImg/${p.id}`).get(); fbImgs[p.id] = d.exists ? d.data().img : ''; if (!d.exists) toast('That screenshot was removed', true); return fbList(); }
       if (a === 'edit') { fbEdit = o.id; return fbList(); }
       if (a === 'cancel') { fbEdit = ''; return fbList(); }

@@ -1107,3 +1107,8 @@ a.td, button.td { cursor: pointer; } a.td:hover, button.td:hover { border-color:
 .fb-reply .fb-text { margin: 6px 0; }
 .fb-rnew { align-items: flex-end; gap: 8px; }
 .fb-rnew .fb-ta { flex: 1 1 220px; margin: 8px 0 0; }
+
+.fb-sort { display: inline-flex; gap: 6px; margin-left: auto; }
+.fb-vote { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
+.fb-vote b { min-width: 22px; text-align: center; }
+.fb-vote .btn.pinkb { background: var(--pink); color: #0a0a12; border-color: transparent; }

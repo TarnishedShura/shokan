@@ -229,5 +229,10 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - The blocked words are `BAD_STEMS` / `BAD_WORDS` in `js/feedback.js` and the `clean()` pattern in `firestore.rules`; change both together.
 - `firestore.rules` has new `rate`, `feedback` and `feedbackImg` sections.
 
+## 19.6: feedback votes
+- Each post has ▲ upvote and ▼ downvote buttons. You can't vote on your own posts, and you can switch or take back your vote. The rules only let each player add or remove their own vote.
+- **Newest / Top** sort: Top ranks posts by votes plus half a point per reply. 🚩 Flagged stays a filter on your account.
+- `firestore.rules`: posts now carry `up` and `down` lists.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
