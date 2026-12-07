@@ -37,6 +37,11 @@ nav.main a[aria-current='page'] { color: #fff; background: rgba(255, 46, 136, 0.
 .packchip .sh { color: var(--yellow); text-shadow: 0 0 10px rgba(255, 225, 77, 0.5); }
 .packchip small { color: var(--mute); font-weight: 700; }
 .inf.sh { color: var(--yellow); text-shadow: 0 0 10px var(--yellow), 0 0 30px rgba(255, 225, 77, 0.5); font-size: 54px; }
+@media (max-width: 1100px) {
+  .top { flex-wrap: wrap; gap: 8px 12px; padding-bottom: 0; }
+  nav.main { order: 3; flex-basis: 100%; margin: 0 -14px; padding: 0 8px 6px; }
+  .packchip, .mus-btn { margin-left: auto; }
+}
 @media (max-width: 640px) {
   .top { flex-wrap: wrap; gap: 8px 12px; padding-bottom: 0; }
   .logo span { display: none; }
@@ -1112,3 +1117,10 @@ a.td, button.td { cursor: pointer; } a.td:hover, button.td:hover { border-color:
 .fb-vote { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; }
 .fb-vote b { min-width: 22px; text-align: center; }
 .fb-vote .btn.pinkb { background: var(--pink); color: #0a0a12; border-color: transparent; }
+
+@media (max-width: 520px) {
+  nav.main { justify-content: space-between; }
+  nav.main a { padding: 9px 7px; font-size: 14px; }
+  nav.main a[data-ic] .nt { display: none; }
+  nav.main a[data-ic]::before { content: attr(data-ic); }
+}

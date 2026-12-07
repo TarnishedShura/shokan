@@ -220,7 +220,7 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - Tower boss floors are pinned to their anime, so data updates don't change them. This week's Featured pack stays PSYCHO-PASS.
 
 ## 19.5: feedback board
-- **Friends → Feedback:** signed-in players post 🐞 bugs, 💡 ideas or 💬 other notes (up to 1,000 characters), and reply to each other (up to 500). Each post shows the version it was written on.
+- **Feedback tab:** signed-in players post 🐞 bugs, 💡 ideas or 💬 other notes (up to 1,000 characters), and reply to each other (up to 500). Each post shows the version it was written on.
 - **⚑ Report** in any card's popup starts a post with that card attached; tapping the card in a post opens it.
 - **Screenshots:** one per post, shrunk to a small JPEG. They stay hidden until someone taps "Show screenshot".
 - **Keeping it clean:** a blocked-word list is checked by the site and again by the Firestore rules, so it can't be skipped. Anyone can 🚩 flag a post or reply. Players must wait 15 seconds between posts and replies.
@@ -233,6 +233,10 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - Each post has ▲ upvote and ▼ downvote buttons. You can't vote on your own posts, and you can switch or take back your vote. The rules only let each player add or remove their own vote.
 - **Newest / Top** sort: Top ranks posts by votes plus half a point per reply. 🚩 Flagged stays a filter on your account.
 - `firestore.rules`: posts now carry `up` and `down` lists.
+
+## 19.7
+- **Feedback** is its own tab now, between Friends and Profile. On phones it shows as ⚑ so all six tabs fit.
+- On tablets held upright (iPad portrait), the tab bar now sits on its own row. Before, it was squeezed into the header and cut off Friends and Profile.
 
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

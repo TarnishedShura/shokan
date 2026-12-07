@@ -5,7 +5,8 @@ const NAV_GROUPS = [
   { h: '#/', t: 'Home', keys: [''] },
   { h: '#/collection', t: 'Collection', keys: ['collection', 'binder', 'sets', 'set', 'tradeup', 'history'], sub: [['#/collection', 'Cards'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/history', 'History']] },
   { h: '#/play', t: 'Play', keys: ['play', 'battle', 'draft', 'arcade'], sub: [['#/play', 'All modes'], ['#/battle', 'Battle', 'battle'], ['#/battle/tower', 'Tower', 'battle'], ['#/draft', 'Draft', 'draft'], ['#/arcade', 'Arcade', 'arcade']] },
-  { h: '#/friends', t: 'Friends', keys: ['friends', 'u', 'trade', 'feedback'], sub: [['#/friends', 'Friends'], ['#/feedback', 'Feedback']] },
+  { h: '#/friends', t: 'Friends', keys: ['friends', 'u', 'trade'] },
+  { h: '#/feedback', t: 'Feedback', ic: '⚑', keys: ['feedback'] },
   { h: '#/profile', t: 'Profile', keys: ['profile'] },
 ];
 // modes open up as you play, each with a short intro the first time
@@ -43,7 +44,7 @@ function navBadges() {
 }
 function navRender(parts = (location.hash.slice(1).split('?')[0] || '/').split('/').filter(Boolean)) {
   const key = parts[0] || '', g = NAV_GROUPS.find((x) => x.keys.includes(key)), h = '#/' + parts.join('/');
-  $('#navMain').innerHTML = NAV_GROUPS.map((x) => `<a href="${x.h}"${x === g ? ' aria-current="page"' : ''}>${x.t}</a>`).join('');
+  $('#navMain').innerHTML = NAV_GROUPS.map((x) => `<a href="${x.h}"${x === g ? ' aria-current="page"' : ''}${x.ic ? ` data-ic="${x.ic}" aria-label="${x.t}"` : ''}><span class="nt">${x.t}</span></a>`).join('');
   let sub = $('#navSub'); if (!sub) { sub = document.createElement('nav'); sub.id = 'navSub'; sub.className = 'subnav'; sub.setAttribute('aria-label', 'Section'); $('header.top').after(sub); }
   sub.hidden = !g?.sub;
   if (g?.sub) {
