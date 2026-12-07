@@ -1809,7 +1809,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '10.2';
+const APP_VERSION = '10.3';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2164,22 +2164,25 @@ async function pageTrade(uid, params) {
   const pre = (s, arr) => { if (!s) return; const [id, fk] = s.split('.'); if (BY_ID.get(+id) && FIN[fk]) arr.push({ id: +id, f: fk }); };
   pre(params.get('give'), give); pre(params.get('want'), want);
   const q = { mine: '', theirs: '' };
-  const myList = () => ownedStacks().filter((x) => tot(own(x.c)) > 1 && (!q.mine || x.c.name.toLowerCase().includes(q.mine))).sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i).slice(0, 60);
-  const theirList = () => { const out = []; for (const k in f.inv || {}) { const c = BY_ID.get(parseInt(k, 36)); if (!c || (q.theirs && !c.name.toLowerCase().includes(q.theirs))) continue; const v = f.inv[k].split(',').map(Number); if (v.reduce((a, x) => a + x, 0) < 2) continue; FINS.forEach((fn, i) => { if (v[i]) out.push({ c, fin: fn.k, count: v[i] }); }); } return out.sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i).slice(0, 60); };
+  const myList = () => ownedStacks().filter((x) => tot(own(x.c)) > 1 && (!q.mine || x.c.name.toLowerCase().includes(q.mine)))
+    .sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i).slice(0, lim.mine);
+  const theirList = () => { const out = []; for (const k in f.inv || {}) { const c = BY_ID.get(parseInt(k, 36)); if (!c || (q.theirs && !c.name.toLowerCase().includes(q.theirs))) continue; const v = f.inv[k].split(',').map(Number); if (v.reduce((a, x) => a + x, 0) < 2) continue; FINS.forEach((fn, i) => { if (v[i]) out.push({ c, fin: fn.k, count: v[i] }); }); } return out.sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i).slice(0, lim.theirs); };
+  const lim = { mine: 48, theirs: 48 };
   const pick = (x) => `<button class="tpick" data-id="${x.c.id}" data-f="${x.fin}">${cardHTML(x.c, { fin: x.fin, tag: 'div', count: x.count })}</button>`;
   const draw = () => {
     main().innerHTML = `<div class="sec-head"><h1>Trade with ${esc(f.name)}</h1><a class="btn sm" href="#/friends/trades">← Trades</a></div>
       <div class="tbuild"><div class="tbox"><h2>You give <span class="muted small">${give.length}/${MAX}</span></h2><div class="tcards">${give.map(mini).join('') || '<span class="muted small">Pick from your spares below</span>'}</div></div><span class="tarrow">⇄</span>
         <div class="tbox"><h2>You get <span class="muted small">${want.length}/${MAX}</span></h2><div class="tcards">${want.map(mini).join('') || '<span class="muted small">Pick from their cards below</span>'}</div></div></div>
       <div class="row" style="justify-content:center"><button class="btn neon" id="tsend" ${give.length + want.length ? '' : 'disabled'}>Send offer</button><button class="btn" id="tclear">Clear</button></div>
-      <div class="tpickers"><section><h2>Your spares</h2><input class="field" id="tqm" placeholder="Search your cards" value="${esc(q.mine)}"><div class="tgrid" id="tgm">${myList().map(pick).join('') || '<p class="muted">No spare copies.</p>'}</div></section>
-        <section><h2>${esc(f.name)}’s spares</h2><input class="field" id="tqt" placeholder="Search their cards" value="${esc(q.theirs)}"><div class="tgrid" id="tgt">${theirList().map(pick).join('') || '<p class="muted">Nothing to show.</p>'}</div></section></div>
+      <div class="tpickers"><section><h2>Your spares</h2><input class="field" id="tqm" placeholder="Search your cards" value="${esc(q.mine)}"><div class="tgrid" id="tgm">${myList().map(pick).join('') || '<p class="muted">No spare copies.</p>'}</div><button class="btn sm tmore" data-more="mine">Show more</button></section>
+        <section><h2>${esc(f.name)}’s spares</h2><input class="field" id="tqt" placeholder="Search their cards" value="${esc(q.theirs)}"><div class="tgrid" id="tgt">${theirList().map(pick).join('') || '<p class="muted">Nothing to show.</p>'}</div><button class="btn sm tmore" data-more="theirs">Show more</button></section></div>
       <p class="muted small" style="text-align:center">Only spare copies show: everyone always keeps at least one copy of each character. Your offered cards are held until ${esc(f.name)} answers.</p>`;
     const toggle = (arr, el) => { const id = +el.dataset.id, fk = el.dataset.f, i = arr.findIndex((x) => x.id === id && x.f === fk); if (i >= 0) arr.splice(i, 1); else if (arr.length < MAX) arr.push({ id, f: fk }); else toast(`Up to ${MAX} cards each side`, true); sfx.tap(); draw(); };
     $$('#tgm .tpick').forEach((b) => (b.onclick = () => toggle(give, b))); $$('#tgt .tpick').forEach((b) => (b.onclick = () => toggle(want, b)));
     $$('.tbox .mini').forEach((m, i) => (m.onclick = () => { const all = [...give, ...want], x = all[i]; const arr = i < give.length ? give : want; arr.splice(arr.indexOf(x), 1); draw(); }));
     let qt; $('#tqm').oninput = (e) => { clearTimeout(qt); qt = setTimeout(() => { q.mine = e.target.value.toLowerCase(); draw(); $('#tqm').focus(); }, 300); };
     $('#tqt').oninput = (e) => { clearTimeout(qt); qt = setTimeout(() => { q.theirs = e.target.value.toLowerCase(); draw(); $('#tqt').focus(); }, 300); };
+    $$('[data-more]').forEach((b) => (b.onclick = () => { lim[b.dataset.more] += 48; draw(); }));
     $('#tclear').onclick = () => { give.length = 0; want.length = 0; draw(); };
     $('#tsend').onclick = async () => { try { await sendTrade(f, give.slice(), want.slice()); location.hash = '#/friends/trades'; } catch (e) { toast(e.message, true); } };
   };

@@ -790,3 +790,7 @@ nav.main a[data-badge]:not([data-badge=""])::after { content: attr(data-badge); 
 a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 a.chip[aria-pressed=true] { color: #06222a; }
 .section.panel > h2:first-child { margin: 0 0 14px; }
+.tgrid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; max-height: 70vh; }
+.tbox .mini { width: 110px; } .tcards { gap: 12px; }
+.tmore { margin: 10px auto 0; display: flex; }
+@media (max-width: 600px) { .tgrid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); } .tbox .mini { width: 86px; } }
