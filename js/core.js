@@ -101,6 +101,9 @@ for (const c of CHARS) { c.en = c.name; c.jp = c.native; if (S.settings.jpNames 
 if (!S.settings.econ1) { S.settings.econ1 = 1; S.settings.unlimited = false; if ((S.packs || 0) > 0) { S.shards = (S.shards || 0) + 1000; S.econGift = 1; } }
 let saveT = 0;
 const persist = () => { if (typeof cloudDirty === 'function') cloudDirty(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { toast('Couldn’t save: browser storage is full', true); } }, 120); };
+// fill for the neon sliders
+const fillRange = (r) => r.style.setProperty('--p', `${((r.value - (r.min || 0)) / ((r.max || 100) - (r.min || 0))) * 100}%`);
+document.addEventListener('input', (e) => e.target.matches?.('input[type=range]') && fillRange(e.target));
 addEventListener('pagehide', () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } });
 const own = (c) => S.owned[c.id];
 // unlimited packs only work for the owner's account (dev tools)

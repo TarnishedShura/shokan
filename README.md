@@ -242,5 +242,10 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **Profile → Settings:** show character names **Romanized** (Satoru Gojou) or in **Japanese** (五条悟), and anime titles in **English** (Attack on Titan) or **Romaji** (Shingeki no Kyojin). The other form shows as the smaller line on cards and in popups.
 - Searches match both forms of a character's name in either setting.
 
+## 19.9: faster trade-up, nicer settings
+- **Trade-up options:** keep 1, 2 or 3 copies of each card. Rare finishes count toward that and are never used. You can also choose to never use favorited cards. Card training follows the same rules.
+- **Fuse everything** runs every tier from Common up in one go, so new cards can be fused again in the same run. **Fuse all [tier]** does one tier. Both show a **Before you fuse** preview (copies used, cards made, what's kept) with Confirm / Cancel.
+- **Settings look:** checkboxes are now neon on/off switches, and volume sliders have a pink-to-cyan fill and a glowing knob.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

@@ -232,6 +232,7 @@ function pageProfile() {
   $('#setVol').oninput = (e) => set('volume', +e.target.value);
   $('#setVol').onchange = () => { sfx.unlock(); sfx.reveal(3); };
   $('#setTear').onchange = (e) => set('tear', e.target.checked);
+  $$('input[type=range]').forEach(fillRange);
   $('#setPull').onchange = (e) => set('handpull', e.target.checked);
   const nameOpt = (k) => (e) => { S.settings[k] = e.target.value === '1'; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } location.reload(); };
   $('#setJp').onchange = nameOpt('jpNames'); $('#setRomaji').onchange = nameOpt('romaji');
@@ -381,31 +382,57 @@ document.addEventListener('click', (e) => {
 
 // ---------- trade-up: 10 spare copies of one tier become 1 card of the next ----------
 const FUSE_N = 10;
-// spare copies: normal-finish duplicates only (your first copy and every rare finish are kept)
-const spareN = (o) => (o ? (o.h + o.fa + o.alt + o.sig + (o.fas || 0) > 0 ? o.n : Math.max(0, o.n - 1)) : 0);
+// spare copies: normal copies above what you keep (Trade-up page setting, also used by training). Rare finishes count toward what you keep and are never used.
+const tuKeep = () => S.settings.tuKeep || 1;
+const spareN = (o) => {
+  if (!o || (S.settings.tuFav && anyFav(o))) return 0;
+  const rare = o.h + o.fa + o.alt + o.sig + (o.fas || 0);
+  return Math.max(0, o.n - Math.max(0, tuKeep() - rare));
+};
 function spares(t) {
   const out = [];
   for (const c of CHARS) if (c.t === t) { const k = spareN(own(c)); if (k) out.push({ c, k }); }
   return out.sort((a, b) => b.k - a.k || b.c.rank - a.c.rank); // use the most-duplicated, least popular first
 }
-const tu = { t: 0 };
+const spareSum = (t) => spares(t).reduce((a, x) => a + x.k, 0);
+const tu = { t: 0, plan: null };
 function pageTradeup() {
   const draw = () => {
-    const rows = TIERS.slice(0, 6).map((t, i) => ({ i, n: spares(i).reduce((a, x) => a + x.k, 0) }));
+    const rows = TIERS.slice(0, 6).map((t, i) => ({ i, n: spareSum(i) }));
     if (!rows[tu.t]) tu.t = 0;
     const pick = [], sp = spares(tu.t); for (const x of sp) for (let j = 0; j < x.k && pick.length < FUSE_N; j++) pick.push(x.c);
-    const ready = pick.length >= FUSE_N;
-    main().innerHTML = `<h1>Trade-up</h1><p class="sub">Fuse ${FUSE_N} spare copies of one tier into 1 random card of the next tier. Only extra normal copies are used: you always keep your first copy and every rare finish.</p>
+    const ready = pick.length >= FUSE_N, any = rows.some((r) => r.n >= FUSE_N), k = tuKeep();
+    main().innerHTML = `<h1>Trade-up</h1><p class="sub">Fuse ${FUSE_N} spare copies of one tier into 1 random card of the next tier. Only extra normal copies are used: you always keep ${k === 1 ? 'one copy' : `${k} copies`} of every card, and every rare finish.</p>
+      <section class="section panel tu-opts"><label class="toggle">Copies to keep of each card<select class="select" id="tuKeep">${[1, 2, 3].map((n) => `<option value="${n}"${n === k ? ' selected' : ''}>Keep ${n}</option>`).join('')}</select></label>
+        <label class="toggle">Never use favorited cards<input type="checkbox" id="tuFav" ${S.settings.tuFav ? 'checked' : ''}></label>
+        <p class="muted small">These also decide which copies card training can use.</p></section>
       <div class="row section">${rows.map((r) => `<button class="chip" style="--tc:${TIER_HEX[r.i]}" data-tu="${r.i}" aria-pressed="${r.i === tu.t}">${TIERS[r.i].kanji} ${TIERS[r.i].name} → ${TIERS[r.i + 1].name} · ${fmt(r.n)} spare</button>`).join('')}</div>
       <section class="section panel fuse"><div class="fuse-ring">${pick.map((c, i) => `<div class="fuse-card" style="--a:${i * 36}deg">${cardHTML(c, { tag: 'div' })}</div>`).join('')}${Array.from({ length: FUSE_N - pick.length }, (_, i) => `<div class="fuse-card empty" style="--a:${(pick.length + i) * 36}deg"></div>`).join('')}
         <div class="fuse-core" style="--tc:${TIER_HEX[tu.t + 1]}">${TIERS[tu.t + 1].kanji}</div></div>
-        <div class="row" style="justify-content:center"><button class="btn neon" id="fuseBtn" ${ready ? '' : 'disabled'}>Fuse into a ${TIERS[tu.t + 1].name}</button>${ready && spares(tu.t).reduce((a, x) => a + x.k, 0) >= FUSE_N * 2 ? '<button class="btn cyan" id="fuseAll">Fuse all</button>' : ''}</div>
-        <p class="muted small" style="text-align:center">${ready ? `Uses: ${[...new Set(pick.map((c) => c.name))].slice(0, 6).map(esc).join(', ')}${new Set(pick).size > 6 ? '…' : ''}` : `You need ${FUSE_N - pick.length} more spare ${TIERS[tu.t].name} copies.`} · Trade-ups so far: ${fmt(S.fuses || 0)}</p></section>`;
-    $$('[data-tu]').forEach((b) => (b.onclick = () => { tu.t = +b.dataset.tu; sfx.tap(); draw(); }));
+        <div class="row" style="justify-content:center"><button class="btn neon" id="fuseBtn" ${ready ? '' : 'disabled'}>Fuse into ${/^[AEIOU]/.test(TIERS[tu.t + 1].name) ? 'an' : 'a'} ${TIERS[tu.t + 1].name}</button>${spareSum(tu.t) >= FUSE_N * 2 ? `<button class="btn cyan" data-plan="tier">Fuse all ${TIERS[tu.t].name}</button>` : ''}${any ? '<button class="btn cyan" data-plan="all">Fuse everything</button>' : ''}</div>
+        <p class="muted small" style="text-align:center">${ready ? `Uses: ${[...new Set(pick.map((c) => c.name))].slice(0, 6).map(esc).join(', ')}${new Set(pick).size > 6 ? '…' : ''}` : `You need ${FUSE_N - pick.length} more spare ${TIERS[tu.t].name} copies.`} · Trade-ups so far: ${fmt(S.fuses || 0)}</p>
+        ${tu.plan ? planHTML(tu.plan) : ''}</section>`;
+    $$('[data-tu]').forEach((b) => (b.onclick = () => { tu.t = +b.dataset.tu; tu.plan = null; sfx.tap(); draw(); }));
+    $('#tuKeep').onchange = (e) => { S.settings.tuKeep = +e.target.value; tu.plan = null; persist(); draw(); };
+    $('#tuFav').onchange = (e) => { S.settings.tuFav = e.target.checked; tu.plan = null; persist(); draw(); };
     $('#fuseBtn')?.addEventListener('click', () => fuse(pick, tu.t));
-    $('#fuseAll')?.addEventListener('click', () => fuseAll(tu.t));
+    $$('[data-plan]').forEach((b) => (b.onclick = () => { tu.plan = b.dataset.plan === 'all' ? [0, 1, 2, 3, 4, 5] : [tu.t]; sfx.tap(); draw(); $('.tu-plan')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }));
+    $('[data-plancancel]')?.addEventListener('click', () => { tu.plan = null; draw(); });
+    $('[data-planok]')?.addEventListener('click', () => { const p = tu.plan; tu.plan = null; fuseAll(p); });
   };
   draw(); refresh = draw;
+}
+// preview: what the first pass will use per tier (new cards made by "everything" can be fused again in the same run)
+function planHTML(tiers) {
+  let copies = 0, cards = 0, made = 0;
+  const lines = tiers.map((t) => { const sp = spares(t), n = spareSum(t), f = Math.floor(n / FUSE_N); if (!f) return '';
+    copies += f * FUSE_N; made += f; let left = f * FUSE_N; for (const x of sp) { if (left <= 0) break; cards++; left -= x.k; }
+    return `<li>${TIERS[t].kanji} ${fmt(f * FUSE_N)} ${TIERS[t].name} spares → <b>${fmt(f)} ${TIERS[t + 1].name}</b></li>`; }).join('');
+  const k = tuKeep();
+  return `<div class="tu-plan"><h3>Before you fuse</h3><ul>${lines}</ul>
+    <p>Uses <b>${fmt(copies)}</b> copies of <b>${fmt(cards)}</b> cards and makes <b>${fmt(made)}</b> new cards${tiers.length > 1 ? ', plus more if the new cards can be fused too' : ''}.
+    You keep at least ${k === 1 ? 'one copy' : `${k} copies`} of every card and every rare finish${S.settings.tuFav ? ', and favorited cards aren’t touched' : ''}.</p>
+    <div class="row"><button class="btn neon" data-planok>Confirm</button><button class="btn" data-plancancel>Cancel</button></div></div>`;
 }
 function consume(list) { for (const c of list) { const o = own(c); o.n--; } }
 function fuseResult(t) {
@@ -430,21 +457,22 @@ async function fuse(pick, t) {
   await specialReveal(ov, x, fx, new Promise(() => {}));
   fx.stop(); ov.remove(); opening = false; checkAch(); flushAch(); refresh();
 }
-function fuseAll(t) {
+function fuseAll(tiers) {
   if (opening) return;
   const got = [];
-  for (let guard = 0; guard < 500; guard++) {
+  for (const t of tiers) for (let guard = 0; guard < 20000; guard++) {
     const pick = [], sp = spares(t); for (const x of sp) for (let j = 0; j < x.k && pick.length < FUSE_N; j++) pick.push(x.c);
     if (pick.length < FUSE_N) break; consume(pick); got.push(fuseResult(t));
   }
   persist(); checkAch(); flushAch();
-  if (!got.length) return;
+  if (!got.length) return refresh();
   const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="ov-top"></div><div class="ov-stage"></div><div class="ov-bottom"></div>'; document.body.append(ov);
   opening = true;
-  showSummary(ov, got, 0, [], () => { ov.remove(); document.body.style.overflow = ''; opening = false; refresh(); }, 0, 0, 0);
+  const done = () => { ov.remove(); document.body.style.overflow = ''; opening = false; refresh(); };
+  showSummary(ov, got, 0, [], done, 0, 0, 0);
   $('.summary-head h2', ov).textContent = `Fused ${fmt(got.length)} times`;
   $('.sum-actions', ov).innerHTML = '<button class="btn cyan" data-closeov>Done</button>';
-  $('[data-closeov]', ov).onclick = () => { ov.remove(); document.body.style.overflow = ''; opening = false; refresh(); };
+  $('[data-closeov]', ov).onclick = done;
 }
 
 // ---------- binder: a real book; drag a page to turn it ----------
