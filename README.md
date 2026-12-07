@@ -43,6 +43,7 @@ It needs an internet connection for the card art (from AniList) and the fonts.
   - `pages.js`: Home, Collection, Binder, Sets, Profile, achievements, missions, trade-up, cosmetics
   - `arcade.js`: Arcade games, luck stats, events, the hunt list
   - `online.js`: sign-in, cloud save, friends and trades
+  - `feedback.js`: the feedback board
   - `draft.js`: Draft Battle
   - `battle.js`: card battles, live friend battles, Tower and dev tools
   - `hub.js`: navigation, unlocks, tips, seasons, training, sharing, the router and start-up
@@ -217,6 +218,16 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - 116 characters were labeled with a show they only cameo in (Saiki K. showed *Assassination Classroom*, Holo showed *Eromanga Sensei*). Each character now shows their most popular anime where they have a main or supporting role. This fixes cards, the binder, Sets, genre packs and Guess the Character.
 - 44 shows were added for those characters. Sets changed slightly (622 now); set seals you already earned are kept.
 - Tower boss floors are pinned to their anime, so data updates don't change them. This week's Featured pack stays PSYCHO-PASS.
+
+## 19.5: feedback board
+- **Friends → Feedback:** signed-in players post 🐞 bugs, 💡 ideas or 💬 other notes (up to 1,000 characters), and reply to each other (up to 500). Each post shows the version it was written on.
+- **⚑ Report** in any card's popup starts a post with that card attached; tapping the card in a post opens it.
+- **Screenshots:** one per post, shrunk to a small JPEG. They stay hidden until someone taps "Show screenshot".
+- **Keeping it clean:** a blocked-word list is checked by the site and again by the Firestore rules, so it can't be skipped. Anyone can 🚩 flag a post or reply. Players must wait 15 seconds between posts and replies.
+- **Owner tools:** set a post to Open, Fixed (stamped with the version) or Won't fix, delete anything, see flagged posts, and ban or unban players from posting. The ban list is also in Dev tools.
+- The Feedback tab shows a badge for new posts and replies.
+- The blocked words are `BAD_STEMS` / `BAD_WORDS` in `js/feedback.js` and the `clean()` pattern in `firestore.rules`; change both together.
+- `firestore.rules` has new `rate`, `feedback` and `feedbackImg` sections.
 
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

@@ -3,6 +3,16 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
+    function owner() { return signedIn() && get(/databases/$(database)/documents/usernames/tarnishedshura).data.uid == me(); }
+    // feedback board: blocked words (keep in step with BAD_STEMS / BAD_WORDS in js/feedback.js)
+    function clean(s) { return !s.lower().matches('([\\s\\S]*[^a-z])?((fuck|fuk|shit|bitch|cunt|nigg|fagg|faggot|retard|whore|slut|kike|chink|tranny|porn|pussy|asshole|motherf|dickhead|jerkoff|rapist)[\\s\\S]*|(fag|fags|cock|cocks|dick|dicks|spic|kys|rape|raped|raping|cum|tits|twat|wank|wanker)([^a-z][\\s\\S]*)?|kill ?(yo)?u?r ?self[\\s\\S]*)'); }
+    function okText(s, max) { return s is string && s.size() >= 2 && s.size() <= max && clean(s); }
+    function notBanned() { return !exists(/databases/$(database)/documents/config/mod) || !(me() in get(/databases/$(database)/documents/config/mod).data.get('banned', {})); }
+    function myName(n) { return n is string && n.size() <= 16 && get(/databases/$(database)/documents/usernames/$(n.lower())).data.uid == me(); }
+    function paced() { return getAfter(/databases/$(database)/documents/rate/$(me())).data.t == request.time; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function flagOnly() { return changed().hasOnly(['flags']) && !(me() in resource.data.flags) && request.resource.data.flags.size() == resource.data.flags.size() + 1
+      && request.resource.data.flags.hasAll(resource.data.flags) && me() in request.resource.data.flags; }
     match /usernames/{name} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == me() && name.matches('^[a-z0-9_]{3,16}$');
@@ -53,6 +63,45 @@ service cloud.firestore {
         && request.resource.data.from == resource.data.from && request.resource.data.to == resource.data.to
         && request.resource.data.seed == resource.data.seed && request.resource.data.a == resource.data.a;
       allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == me()) && resource.data.status in ['invite', 'declined'];
+    }
+    match /rate/{uid} {
+      allow read: if signedIn() && uid == me();
+      allow create, update: if signedIn() && uid == me() && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time
+        && (resource == null || request.time > resource.data.t + duration.value(15, 's'));
+    }
+    match /feedback/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && notBanned() && paced()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'text', 'card', 'fin', 'v', 't', 'status', 'fixedV', 'flags', 'n', 'lastT', 'lastBy', 'img'])
+        && request.resource.data.uid == me() && myName(request.resource.data.name) && request.resource.data.kind in ['bug', 'idea', 'other']
+        && okText(request.resource.data.text, 1000) && request.resource.data.v is string && request.resource.data.v.size() <= 12
+        && request.resource.data.status == 'open' && request.resource.data.fixedV == '' && request.resource.data.flags == [] && request.resource.data.n == 0
+        && request.resource.data.t == request.time && request.resource.data.lastT == request.time && request.resource.data.lastBy == me() && request.resource.data.img is bool;
+      allow update: if signedIn() && (
+        (owner() && changed().hasOnly(['status', 'fixedV', 'flags']) && request.resource.data.status in ['open', 'fixed', 'wont'] && request.resource.data.flags is list) ||
+        (resource.data.uid == me() && notBanned() && changed().hasOnly(['text', 'kind', 'edited']) && okText(request.resource.data.text, 1000)
+          && request.resource.data.kind in ['bug', 'idea', 'other'] && request.resource.data.get('edited', true) == true) ||
+        flagOnly() ||
+        (notBanned() && changed().hasOnly(['n', 'lastT', 'lastBy']) && request.resource.data.n == resource.data.n + 1 && request.resource.data.lastT == request.time
+          && request.resource.data.lastBy == me() && paced()));
+      allow delete: if owner() || (signedIn() && resource.data.uid == me());
+      match /replies/{rid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && notBanned() && paced() && exists(/databases/$(database)/documents/feedback/$(id))
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 't', 'flags']) && request.resource.data.uid == me() && myName(request.resource.data.name)
+          && okText(request.resource.data.text, 500) && request.resource.data.flags == [] && request.resource.data.t == request.time;
+        allow update: if signedIn() && (
+          (resource.data.uid == me() && notBanned() && changed().hasOnly(['text', 'edited']) && okText(request.resource.data.text, 500) && request.resource.data.edited == true) ||
+          flagOnly() || (owner() && changed().hasOnly(['flags']) && request.resource.data.flags == []));
+        allow delete: if owner() || (signedIn() && resource.data.uid == me());
+      }
+    }
+    match /feedbackImg/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && notBanned() && request.resource.data.keys().hasOnly(['uid', 'img']) && request.resource.data.uid == me()
+        && getAfter(/databases/$(database)/documents/feedback/$(id)).data.uid == me() && request.resource.data.img is string
+        && request.resource.data.img.size() < 600000 && request.resource.data.img.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      allow delete: if owner() || (signedIn() && resource.data.uid == me());
     }
     match /config/{doc} {
       allow read: if true;

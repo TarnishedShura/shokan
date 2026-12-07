@@ -1078,3 +1078,32 @@ a.td, button.td { cursor: pointer; } a.td:hover, button.td:hover { border-color:
   .dr-team, .bt-team, .tw-floor, .dr-vs, .dr-row { background: rgba(10, 10, 24, 0.9); }
   .carousel::after { filter: none; }
 }
+
+/* feedback board */
+.fb-new .row { gap: 8px; }
+.fb-ta { width: 100%; min-height: 0; padding: 10px 14px; margin: 10px 0; resize: vertical; font: inherit; line-height: 1.45; }
+.fb-attach { align-items: center; flex-wrap: wrap; }
+.fb-attach #fbPost { margin-left: auto; }
+.fb-thumb { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.fb-thumb img { height: 56px; border-radius: 8px; border: 1px solid var(--line2); }
+.fb-filters { gap: 6px; flex-wrap: wrap; }
+.fb-post { margin-top: 12px; }
+.fb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fb-kind { font-size: 18px; }
+.fb-name { color: var(--ink); }
+.fb-tag { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--sc, var(--line2)); color: var(--sc, var(--mute)); }
+.fb-tag.dev { --sc: var(--cyan); }
+.fb-tag.bad { --sc: var(--pink); }
+.fb-status { min-height: 32px; margin-left: auto; padding: 0 10px; }
+.fb-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0; }
+.fb-card { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 12px; border: 1px solid var(--line2); background: rgba(10, 10, 22, 0.6); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.fb-card img { width: 36px; height: 48px; object-fit: cover; border-radius: 6px; }
+.fb-card small { color: var(--mute); font-weight: 400; margin-left: 4px; }
+.fb-img { margin: 10px 0; }
+.fb-img img { max-width: 100%; max-height: 520px; border-radius: 12px; border: 1px solid var(--line2); }
+.fb-tools { gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.fb-thread { margin-top: 12px; padding-left: 14px; border-left: 2px solid var(--line2); }
+.fb-reply { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fb-reply .fb-text { margin: 6px 0; }
+.fb-rnew { align-items: flex-end; gap: 8px; }
+.fb-rnew .fb-ta { flex: 1 1 220px; margin: 8px 0 0; }

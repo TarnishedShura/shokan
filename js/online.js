@@ -21,7 +21,7 @@ async function fbInit() {
     auth.onAuthStateChanged(async (u) => {
       unsub.forEach((f) => f()); unsub = []; me = u; prof = null; friends = []; inbox = { req: [], tradesIn: [], tradesOut: [] };
       if (u) { try { const d = await db.doc(`users/${u.uid}`).get(); prof = d.exists ? d.data() : null; if (signedIn()) await afterLogin(); } catch (e) { fbErr = e.message; } }
-      fbReady = true; acctChip(); tickShards(); if (isDev() && !/^#\/(battle\/|draft\/)/.test(location.hash)) route(); else if (/^#\/(friends|u|trade|draft$|draft\/(answer|r)\/|battle$|battle\/duel\/)/.test(location.hash)) route();
+      fbReady = true; acctChip(); tickShards(); if (isDev() && !/^#\/(battle\/|draft\/)/.test(location.hash)) route(); else if (/^#\/(friends|feedback|u|trade|draft$|draft\/(answer|r)\/|battle$|battle\/duel\/)/.test(location.hash)) route();
     });
     if (EMU) window.__shokanTest = { signIn: (email) => auth.createUserWithEmailAndPassword(email, 'test1234').catch(() => auth.signInWithEmailAndPassword(email, 'test1234')), signOut: () => auth.signOut() };
   } catch (e) { fbErr = 'Couldn’t reach the online service. Check your connection.'; fbReady = true; acctChip(); }
@@ -92,6 +92,7 @@ async function afterLogin() {
   await syncDown();
   drListen();
   duelListen();
+  fbListen();
   unsub.push(db.collection('requests').where('to', '==', me.uid).onSnapshot((q) => { inbox.req = q.docs.map((d) => ({ id: d.id, ...d.data() })); acctChip(); if (location.hash.startsWith('#/friends')) refresh(); }));
   unsub.push(db.collection(`users/${me.uid}/friends`).onSnapshot(() => loadFriends()));
   unsub.push(db.collection('trades').where('to', '==', me.uid).onSnapshot((q) => { inbox.tradesIn = q.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.t - a.t); acctChip(); if (location.hash.startsWith('#/friends')) refresh(); }));

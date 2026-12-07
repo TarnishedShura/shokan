@@ -320,7 +320,7 @@ function openChar(id, preferFin) {
         <div class="owned-row">${tot(o) ? `<button class="btn sm" data-fav="${fin}" aria-pressed="${!!o.fav[fin]}">${o.fav[fin] ? '★' : '☆'} Favorite this ${FIN[fin].name.toLowerCase()}</button>` : ''}
           ${tot(o) ? `<button class="btn sm" data-pin aria-pressed="${pinned(c.id, fin)}">${pinned(c.id, fin) ? '📌 On your shelf' : '📌 Add to showcase'}</button>` : ''}
           ${tot(o) ? '<button class="btn sm" data-inspect>⛶ Inspect</button><button class="btn sm" data-gift>🎁 Send to a friend</button><button class="btn sm" data-avatar>🖼 Make avatar</button><button class="btn sm" data-sharec>🔗 Share</button>' : `<button class="btn sm neon" data-craft>⚒ Craft for ${fmt(CRAFT[c.t])} 欠片</button>`}
-          ${bountyControls(c)}<a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div>${trainHTML(c)}${isDev() ? devRateHTML(c) : ''}</div></div>`;
+          ${bountyControls(c)}<a class="btn sm" href="#/feedback?card=${c.id}&fin=${fin}" data-closemodal>⚑ Report</a><a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div>${trainHTML(c)}${isDev() ? devRateHTML(c) : ''}</div></div>`;
     $('.close', bg).onclick = closeM;
     $$('[data-closemodal]', bg).forEach((a) => (a.onclick = closeM));
     $$('[data-fav]', bg).forEach((b) => (b.onclick = () => { const k = b.dataset.fav; o.fav[k] = !o.fav[k]; persist(); sfx.tap(); render(); }));

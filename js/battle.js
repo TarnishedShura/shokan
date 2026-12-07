@@ -478,10 +478,11 @@ function devPanelHTML() {
     <label class="toggle">Unlimited packs<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
     <div class="row"><button class="btn sm" data-dev="shards">+10,000 欠片</button><button class="btn sm" data-dev="caps">Reset today’s paid wins</button><button class="btn sm" data-dev="tower">Tower: clear all floors</button><button class="btn sm" data-dev="tower0">Tower: reset</button></div>
     <div class="row"><button class="btn sm" data-dev="tours">Replay tutorials</button><button class="btn sm" data-dev="season">End season now (test)</button></div>
-    <div class="row"><span class="muted small">${Object.keys(ROVR).length} rating edits saved online.</span><button class="btn sm" data-dev="export">Copy rating edits</button></div></section>`;
+    <div class="row"><span class="muted small">${Object.keys(ROVR).length} rating edits saved online.</span><button class="btn sm" data-dev="export">Copy rating edits</button></div>${fbBanListHTML()}</section>`;
 }
 function wireDevPanel() {
   if (!isDev()) return;
+  wireBanList();
   $('#setUnl')?.addEventListener('change', (e) => { S.settings.unlimited = e.target.checked; persist(); tickShards(); });
   $$('[data-dev]').forEach((x) => (x.onclick = async () => {
     const k = x.dataset.dev;

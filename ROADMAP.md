@@ -13,6 +13,7 @@
 - Cheat-proofing: shards and cards live in each player's browser. A real fix needs server-side checks (the paid Firebase plan).
 - Make dev tools owner-only on the server too (unlimited packs is already locked to the owner's account in the site).
 - Decide on numbered or limited cards.
+- AI moderation for the feedback board (text in context, plus screenshots), which needs Firebase server code on the paid plan. The word filter, flags and bans cover friends-only testing.
 
 ## Parked ideas for later updates
 - Limited-time event modes (boss raids, themed weeks)

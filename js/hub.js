@@ -5,7 +5,7 @@ const NAV_GROUPS = [
   { h: '#/', t: 'Home', keys: [''] },
   { h: '#/collection', t: 'Collection', keys: ['collection', 'binder', 'sets', 'set', 'tradeup', 'history'], sub: [['#/collection', 'Cards'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/history', 'History']] },
   { h: '#/play', t: 'Play', keys: ['play', 'battle', 'draft', 'arcade'], sub: [['#/play', 'All modes'], ['#/battle', 'Battle', 'battle'], ['#/battle/tower', 'Tower', 'battle'], ['#/draft', 'Draft', 'draft'], ['#/arcade', 'Arcade', 'arcade']] },
-  { h: '#/friends', t: 'Friends', keys: ['friends', 'u', 'trade'] },
+  { h: '#/friends', t: 'Friends', keys: ['friends', 'u', 'trade', 'feedback'], sub: [['#/friends', 'Friends'], ['#/feedback', 'Feedback']] },
   { h: '#/profile', t: 'Profile', keys: ['profile'] },
 ];
 // modes open up as you play, each with a short intro the first time
@@ -37,7 +37,7 @@ const BADGE = {};
 function setBadge(href, n) { BADGE[href] = n || 0; navBadges(); }
 function navBadges() {
   for (const g of NAV_GROUPS) {
-    const own = (g.sub || []).reduce((a, s) => a + (BADGE[s[0]] || 0), BADGE[g.h] || 0), el = $(`nav.main a[href="${g.h}"]`); if (el) el.dataset.badge = own || '';
+    const own = (g.sub || []).reduce((a, s) => a + (s[0] === g.h ? 0 : BADGE[s[0]] || 0), BADGE[g.h] || 0), el = $(`nav.main a[href="${g.h}"]`); if (el) el.dataset.badge = own || '';
     for (const s of g.sub || []) { const e = $(`#navSub a[href="${s[0]}"]`); if (e) e.dataset.badge = BADGE[s[0]] || ''; }
   }
 }
@@ -261,6 +261,7 @@ function route() {
   else if (parts[0] === 'draft') pageDraft(parts[1], parts[2]);
   else if (parts[0] === 'battle') pageBattle(parts[1], parts[2], params);
   else if (parts[0] === 'friends') pageFriends(parts[1]);
+  else if (parts[0] === 'feedback') pageFeedback(params);
   else if (parts[0] === 'u') pageUser(parts[1]);
   else if (parts[0] === 'trade') pageTrade(parts[1], params);
   else main().innerHTML = '<div class="empty">Page not found. <a href="#/">Go home</a></div>';
