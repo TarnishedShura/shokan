@@ -44,7 +44,9 @@ const PACKS = [
 // a featured anime each week (changes Monday): its characters are 3x as likely, tier odds unchanged
 const WEEK0 = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; })();
 const FEAT_POOL = SERIES.filter((s) => s.members.length >= 8).sort((a, b) => a.id - b.id);
-const FEAT_S = FEAT_POOL[(((Math.round((WEEK0 - new Date(2026, 0, 5)) / 6048e5) * 7919) % FEAT_POOL.length) + FEAT_POOL.length) % FEAT_POOL.length];
+// v19.4 data fix changed the pool mid-week: keep that week's anime
+const FEAT_PIN = { '2026-12-7': 13601 }[`${WEEK0.getFullYear()}-${WEEK0.getMonth() + 1}-${WEEK0.getDate()}`];
+const FEAT_S = (FEAT_PIN && SERIES.find((s) => s.id === FEAT_PIN)) || FEAT_POOL[(((Math.round((WEEK0 - new Date(2026, 0, 5)) / 6048e5) * 7919) % FEAT_POOL.length) + FEAT_POOL.length) % FEAT_POOL.length];
 const FEAT_DAYS = Math.ceil((+WEEK0 + 6048e5 - Date.now()) / 864e5);
 PACKS.splice(1, 0, { k: 'feat', name: 'Featured', kanji: '旬', sub: 'FEATURED', cost: 200, a: '#08252a', b: '#03090c', g: '#5effd8', feat: FEAT_S.i, face: FEAT_S.members[0].img,
   desc: `<span class="feat-anime">${seriesName(FEAT_S).replace(/[<>&]/g, '')}</span>This week’s anime: its characters are 3× as likely. A new anime in ${FEAT_DAYS} day${FEAT_DAYS === 1 ? '' : 's'}.` });

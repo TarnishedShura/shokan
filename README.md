@@ -213,5 +213,10 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
   - Strategize now gives +40% damage, gives allies energy and hits harder; at equal power all six skills now win 49–51%.
   - The Tower curve is gentler: a mid-tier deck reaches about floor 15, a strong collection about floor 30, and floor 50 is endgame.
 
+## 19.4: anime label fix
+- 116 characters were labeled with a show they only cameo in (Saiki K. showed *Assassination Classroom*, Holo showed *Eromanga Sensei*). Each character now shows their most popular anime where they have a main or supporting role. This fixes cards, the binder, Sets, genre packs and Guess the Character.
+- 44 shows were added for those characters. Sets changed slightly (622 now); set seals you already earned are kept.
+- Tower boss floors are pinned to their anime, so data updates don't change them. This week's Featured pack stays PSYCHO-PASS.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

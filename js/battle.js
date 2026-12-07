@@ -387,13 +387,16 @@ function wireDuelHub() {
 const TOWER_N = 50;
 const towerS = () => (S.tower ||= { best: 0 });
 const towerPow = (n) => Math.round((780 + (n - 1) * 24) * (n % 10 ? 1 : 1.06));
+// boss floors are pinned to their anime so data updates don't reshuffle the Tower
+const TOWER_BOSS = { 10: 14813, 20: 3588, 30: 97986, 40: 6045, 50: 108465 };
 const BOSS_SERIES = SERIES.filter((s) => s.members.filter((c) => c.rank <= 1500).length >= 5);
 // the same floor is the same team for everyone
 function towerFloor(n) {
   const r = rngOf('tower' + n), boss = n % 10 === 0;
   let picks, name;
   if (boss) {
-    const s = BOSS_SERIES[Math.floor(r() * BOSS_SERIES.length)];
+    const pin = TOWER_BOSS[n] && SERIES.find((x) => x.id === TOWER_BOSS[n]);
+    const s = pin || BOSS_SERIES[Math.floor(r() * BOSS_SERIES.length)];
     picks = s.members.filter((c) => c.rank <= 1500).sort((a, b) => a.rank - b.rank).slice(0, 5); name = `👑 ${seriesName(s)}`;
   } else {
     const lo = Math.max(1, 1200 - n * 22), pool = DR_POOL.filter((c) => c.rank >= lo - 400 && c.rank <= lo + 400), used = new Set(); picks = [];
