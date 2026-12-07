@@ -167,5 +167,9 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **Smoother pack wheel on phones and tablets:** the wheel no longer recolors every pack on every frame.
 - `firestore.rules` has a new `config` section (anyone can read it; only the owner can write).
 
+## Phase 15.1
+- Tower fights now start on Auto at 2× or faster, hits land harder and enemies have a bit less HP. An early floor takes about 10 seconds.
+- **Skip ⏭** in bot and Tower fights finishes the fight instantly on Auto. It isn't available in live friend battles.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
