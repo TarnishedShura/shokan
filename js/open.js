@@ -3,7 +3,7 @@
 // ---------- the opening ----------
 let opening = false;
 async function openPacks(n) {
-  if (opening) return;
+  if (opening || !(n >= 1)) return;
   const pk = curPack();
   if (!canAfford(n, pk)) { toast(`Not enough shards: ${fmt(n)} ${pk.name} pack${n > 1 ? 's' : ''} cost ${fmt(n * costOf(pk))} 欠片`, true); return; }
   opening = true; sfx.unlock(); untilt();
@@ -199,10 +199,10 @@ function specialReveal(ov, x, fx, skip) {
 }
 
 function actionsHTML() {
-  return `<button class="btn neon" data-again="1">Open another</button>${MULTI.map((k) => `<button class="btn" data-again="${k}">Open ${fmt(k)}</button>`).join('')}<a class="btn" href="#/collection" data-closeov>Collection</a><button class="btn cyan" data-closeov>Done</button>`;
+  return `<button class="btn neon" data-again="1">Open another</button>${multiOpts().map((k) => `<button class="btn" data-again="${k}">${multiLabel(k)}</button>`).join('')}<a class="btn" href="#/collection" data-closeov>Collection</a><button class="btn cyan" data-closeov>Done</button>`;
 }
 function wireActions(box, close) {
-  $$('[data-again]', box).forEach((b) => (b.onclick = () => { sfx.tap(); const k = +b.dataset.again; close(); setTimeout(() => openPacks(k), 60); }));
+  $$('[data-again]', box).forEach((b) => (b.onclick = () => { sfx.tap(); const k = packN(b.dataset.again); close(); setTimeout(() => openPacks(k), 60); }));
   $$('[data-closeov]', box).forEach((b) => (b.onclick = () => { sfx.tap(); close(); }));
 }
 function showActions(ov, close, completed, gained) {

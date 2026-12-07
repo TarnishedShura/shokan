@@ -126,17 +126,29 @@ function tourFor(key) {
   const show = () => {
     const [sel, title, text] = steps[i], el = $(sel); if (!el) return next();
     el.scrollIntoView({ block: 'center', behavior: reduce() ? 'auto' : 'smooth' });
-    setTimeout(() => {
-      const r = el.getBoundingClientRect(), hole = $('.tour-hole', ov), tip = $('.tour-tip', ov), pad = 8;
-      Object.assign(hole.style, { left: `${r.left - pad}px`, top: `${Math.max(4, r.top - pad)}px`, width: `${r.width + pad * 2}px`, height: `${Math.min(innerHeight - 8, r.height + pad * 2)}px` });
-      tip.innerHTML = `<span class="muted small">${i + 1} / ${steps.length}</span><b>${title}</b><p>${text}</p><div class="row"><button class="btn sm" data-tskip>Skip</button><button class="btn sm neon" data-tnext>${i < steps.length - 1 ? 'Next' : 'Got it'}</button></div>`;
-      const below = r.bottom + 200 < innerHeight; tip.style.top = below ? `${Math.min(innerHeight - 190, r.bottom + 16)}px` : `${Math.max(10, r.top - 200)}px`;
-      tip.style.left = `${Math.max(10, Math.min(innerWidth - Math.min(340, innerWidth - 20) - 10, r.left + r.width / 2 - 170))}px`;
-      $('[data-tnext]', tip).onclick = next; $('[data-tskip]', tip).onclick = close;
-    }, reduce() ? 0 : 350);
+    const tip = $('.tour-tip', ov);
+    tip.innerHTML = `<span class="muted small">${i + 1} / ${steps.length}</span><b>${title}</b><p>${text}</p><div class="row"><button class="btn sm" data-tskip>Skip</button><button class="btn sm neon" data-tnext>${i < steps.length - 1 ? 'Next' : 'Got it'}</button></div>`;
+    $('[data-tnext]', tip).onclick = next; $('[data-tskip]', tip).onclick = close;
+    cur = el; setTimeout(place, reduce() ? 0 : 350);
   };
+  // the highlight hugs what it points at (for the pack wheel, the packs themselves) and follows it when the page scrolls
+  let cur = null;
+  const rectOf = (el) => {
+    const r = el.getBoundingClientRect(); let { left, top, right, bottom } = r;
+    if (el.id === 'carousel') for (const p of $$('.cslot .pack', el)) { const q = p.getBoundingClientRect(); if (!q.width) continue; left = Math.min(left, q.left); top = Math.min(top, q.top); right = Math.max(right, q.right); bottom = Math.max(bottom, q.bottom); }
+    return { left: Math.max(4, left), top: Math.max(4, top), right: Math.min(innerWidth - 4, right), bottom: Math.min(innerHeight - 4, bottom) };
+  };
+  function place() {
+    if (!cur || !ov.isConnected) return;
+    const r = rectOf(cur), hole = $('.tour-hole', ov), tip = $('.tour-tip', ov), pad = 8;
+    Object.assign(hole.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.right - r.left + pad * 2}px`, height: `${r.bottom - r.top + pad * 2}px` });
+    const th = tip.offsetHeight || 190, below = r.bottom + th + 24 < innerHeight;
+    tip.style.top = below ? `${r.bottom + 16}px` : r.top - th - 16 > 0 ? `${r.top - th - 16}px` : `${Math.max(10, innerHeight - th - 10)}px`;
+    tip.style.left = `${Math.max(10, Math.min(innerWidth - Math.min(340, innerWidth - 20) - 10, (r.left + r.right) / 2 - 170))}px`;
+  }
+  addEventListener('scroll', place, { passive: true }); addEventListener('resize', place);
   const next = () => { i++; if (i >= steps.length) close(); else { sfx.tap(); show(); } };
-  const close = () => ov.remove();
+  const close = () => { ov.remove(); removeEventListener('scroll', place); removeEventListener('resize', place); };
   show();
 }
 // existing players already know their way around: no tours for them

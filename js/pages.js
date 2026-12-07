@@ -10,7 +10,7 @@ function heroHTML() {
       : `<span class="muted small" style="font-weight:800;letter-spacing:.12em">欠片 SHARDS</span><div class="inf sh">${fmt(S.shards)}</div><span class="muted small">A pack costs ${PACK_COST}. You earn ${EARN} every 10 minutes (up to ${fmt(CAP)}), plus more for duplicates.</span>`}</div>
     <div class="carousel" id="carousel" tabindex="0" role="listbox" aria-label="Pack type: drag or use arrow keys to spin, Enter to open"><div class="ring">${PACKS.map((p, i) => `<div class="cslot" data-i="${i}" style="--pg:${p.g}" role="option" aria-label="${esc(p.name)} pack"><div class="cspin">${packHTML(0, p)}</div></div>`).join('')}</div></div>
     <div class="pack-label" id="packLabel"></div>
-    <div class="open-row"><button class="btn neon" data-open="1">Open pack</button>${MULTI.map((k) => `<button class="btn cyan" data-open="${k}">Open ${fmt(k)}</button>`).join('')}</div><div class="pity" id="pityBar"></div></section>`;
+    <div class="open-row"><button class="btn neon" data-open="1">Open pack</button>${multiOpts().map((k) => `<button class="btn cyan" data-open="${k}">${multiLabel(k)}</button>`).join('')}</div><div class="pity" id="pityBar"></div></section>`;
 }
 // ---------- the pack carousel: a ring of packs seen from above; drag to spin, it coasts and snaps ----------
 function initCarousel(box) {
@@ -108,7 +108,7 @@ function pageHome() {
   tickShards();
 }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-open]'); if (b) return openPacks(+b.dataset.open);
+  const b = e.target.closest('[data-open]'); if (b) return openPacks(packN(b.dataset.open));
 });
 
 // collection

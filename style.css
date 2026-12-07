@@ -1014,7 +1014,7 @@ a.td, button.td { cursor: pointer; } a.td:hover, button.td:hover { border-color:
 
 /* tips tour */
 .tour { position: fixed; inset: 0; z-index: 90; }
-.tour-hole { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(3, 3, 10, 0.72), 0 0 0 2px var(--cyan), 0 0 24px rgba(34, 228, 255, 0.6); transition: all 0.3s; pointer-events: none; }
+.tour-hole { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(3, 3, 10, 0.72), 0 0 0 2px var(--cyan), 0 0 24px rgba(34, 228, 255, 0.6); pointer-events: none; }
 .tour-tip { position: fixed; width: min(340px, calc(100vw - 20px)); display: grid; gap: 6px; padding: 16px; border-radius: 16px; background: linear-gradient(160deg, #15132a, #0c0b18); border: 1px solid rgba(34, 228, 255, 0.5); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); animation: popin 0.3s both; }
 .tour-tip b { font: 400 20px/1.2 var(--display); } .tour-tip p { margin: 0; color: var(--ink); font-size: 14px; } .tour-tip .row { justify-content: flex-end; }
 /* training */

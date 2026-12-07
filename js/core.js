@@ -8,7 +8,12 @@ const TIERS = [
 ];
 const TIER_HEX = ['#a3abbd', '#3ee08f', '#3aa0ff', '#b66bff', '#ffc53d', '#ff3d6e', '#ffd84d'];
 const RAINBOW = ['#ff2e88', '#ffb02e', '#ffe14d', '#3ee08f', '#22e4ff', '#8a6bff'];
-const PER_PACK = 5, HOLO = 0.1, MULTI = [10, 100, 1000], PAGE = 60, MIN_SET = 3;
+const PER_PACK = 5, HOLO = 0.1, PAGE = 60, MIN_SET = 3;
+// bulk-open buttons: everyone gets 10 and "max" (as many as your shards cover, up to 100); 100 and 1,000 are dev-only
+const multiOpts = () => (unl() ? [10, 100, 1000] : [10, 'max']);
+const maxN = () => Math.min(100, Math.floor(S.shards / costOf(curPack())));
+const packN = (v) => (v === 'max' ? maxN() : +v);
+const multiLabel = (k, verb = 'Open') => (k === 'max' ? `${verb} max${maxN() > 1 ? ` (${fmt(maxN())})` : ''}` : `${verb} ${fmt(k)}`);
 const SAVE_KEY = 'shokan-save-v1';
 
 // ---------- data ----------
@@ -137,7 +142,7 @@ function tickShards() {
   if (k > 0) { S.shardT += k * EARN_MS; S.shards = Math.min(CAP, S.shards + k * EARN); persist(); }
   const chip = $('#packchip'), left = EARN_MS - (now - S.shardT), mm = Math.floor(left / 60000), ss = String(Math.floor(left / 1000) % 60).padStart(2, '0');
   if (chip) chip.innerHTML = unl() ? `<i>∞</i> packs <span class="sh">欠片 ${fmt(S.shards)}</span>` : `<span class="sh">欠片 ${fmt(S.shards)}</span><small>${S.shards >= CAP ? 'full' : `+${EARN} in ${mm}:${ss}`}</small>`;
-  $$('[data-open], [data-again]').forEach((b) => { const n = +(b.dataset.open || b.dataset.again); b.disabled = !canAfford(n); });
+  $$('[data-open], [data-again]').forEach((b) => { const v = b.dataset.open || b.dataset.again, n = packN(v); if (v === 'max') { b.disabled = n < 2; b.textContent = multiLabel('max'); } else b.disabled = !canAfford(n); });
   const pb = $('#pityBar'); if (pb) pityHTML(pb);
 }
 const curPack = () => PACK[S.packSel] || PACK.std;
