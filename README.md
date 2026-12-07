@@ -171,5 +171,11 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - Tower fights now start on Auto at 2× or faster, hits land harder and enemies have a bit less HP. An early floor takes about 10 seconds.
 - **Skip ⏭** in bot and Tower fights finishes the fight instantly on Auto. It isn't available in live friend battles.
 
+## Phase 16: simpler layout
+- **5 tabs:** Home, Collection, Play, Friends, Profile. Collection and Play have a row of sub-tabs (Cards, Binder, Sets, Trade-up, History · All modes, Battle, Tower, Draft, Arcade). New modes go inside a group, so the top bar stays the same size.
+- **Play hub:** every mode in one place, with what's left today (paid wins, Daily Draft, next Tower floor, Arcade pool).
+- **Modes unlock as you play:** Arcade at 3 packs, Draft at 10 packs, Battle and Tower at 25 characters. Each gets a "New mode unlocked" intro the first time, and locked modes show what's needed. Existing players keep everything they already qualify for, with no intros. Daily missions only use modes you've unlocked.
+- **Today panel on Home:** missions done, a live event, the Daily Draft, your next Tower floor, challenges from friends, and the next unlock.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

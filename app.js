@@ -761,7 +761,7 @@ document.addEventListener('click', (e) => {
 const main = () => $('#main');
 let refresh = () => {};
 function heroHTML() {
-  return `${eventHTML()}<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. Packs never run out.</p></div>
+  return `${eventHTML()}<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. You earn a free pack’s worth of shards every 10 minutes.</p></div>
 
     <div class="hero-r">${unl() ? `<span class="muted small" style="font-weight:800;letter-spacing:.12em">PACKS READY</span><div class="inf">∞</div><span class="muted small">Playtest mode: unlimited packs. Every pack holds 5 cards. Watch for Holo, Full Art, Alt Color and Signed finishes.</span>`
       : `<span class="muted small" style="font-weight:800;letter-spacing:.12em">欠片 SHARDS</span><div class="inf sh">${fmt(S.shards)}</div><span class="muted small">A pack costs ${PACK_COST}. You earn ${EARN} every 10 minutes (up to ${fmt(CAP)}), plus more for duplicates.</span>`}</div>
@@ -853,7 +853,7 @@ function pageHome() {
   const latest = [...stacks].sort((a, b) => b.last - a.last).slice(0, 16);
   const best = [...stacks].sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank).slice(0, 16);
   const near = SETS.map((s) => ({ s, got: setProgress(s) })).filter((x) => x.got && x.got < x.s.members.length).sort((a, b) => b.got / b.s.members.length - a.got / a.s.members.length || b.s.members.length - a.s.members.length).slice(0, 4);
-  main().innerHTML = `${heroHTML()}<div class="section">${statsHTML()}</div>
+  main().innerHTML = `${heroHTML()}${todayHTML()}<div class="section">${statsHTML()}</div>
     ${latest.length ? `<section class="section"><div class="sec-head"><h2>Latest pulls</h2><a href="#/collection?sort=recent">See all →</a></div><div class="scroller">${latest.map((x) => cardHTML(x.c, x)).join('')}</div></section>
     <section class="section"><div class="sec-head"><h2>Rarest in your binder</h2><a href="#/collection">Collection →</a></div><div class="scroller">${best.map((x) => cardHTML(x.c, x)).join('')}</div></section>` :
     `<section class="section empty">Your binder is empty. Tear open your first pack above.</section>`}
@@ -861,6 +861,7 @@ function pageHome() {
     ${bountyHTML()}
     ${near.length ? `<section class="section"><div class="sec-head"><h2>Almost complete</h2><a href="#/sets">All sets →</a></div><div class="sets">${near.map((x) => setTile(x.s)).join('')}</div></section>` : ''}`;
   initCarousel($('#carousel'));
+  $('[data-scroll]')?.addEventListener('click', (e) => $(e.currentTarget.dataset.scroll)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   tickShards();
 }
 document.addEventListener('click', (e) => {
@@ -1055,6 +1056,7 @@ const ACH = [
   ['daily', 'Busy day', 'Finish all 3 daily missions', 200, () => (S.dailyDone || 0) >= 1],
   ['streak7', 'Every day', 'Finish your daily missions 7 days in a row', 1000, () => (S.streak || 0) >= 7],
 ].map(([id, name, desc, reward, test]) => ({ id, name, desc, reward, test }));
+var unlReady = false;
 let achQueue = [];
 function checkAch() {
   S.ach ||= {};
@@ -1064,6 +1066,7 @@ function checkAch() {
     if (ok) { S.ach[a.id] = Date.now(); S.shards += a.reward; achQueue.push(a); }
   }
   if (achQueue.length) { persist(); if (!document.querySelector('.ov')) flushAch(); }
+  if (unlReady) checkUnlocks();
 }
 function flushAch() {
   const q = achQueue; achQueue = [];
@@ -1091,7 +1094,7 @@ const MISSION_KINDS = [
 function daily() {
   const key = dayKey();
   if (S.daily?.key === key) return S.daily;
-  const prev = S.daily, r = seeded('shokan' + key), kinds = MISSION_KINDS.map((f, i) => ({ f, o: r() })).sort((a, b) => a.o - b.o).slice(0, 3);
+  const prev = S.daily, r = seeded('shokan' + key), kinds = MISSION_KINDS.map((f, i) => ({ f, o: r() })).filter((x) => !x.f.req || !unlReady || isUnl(x.f.req)).sort((a, b) => a.o - b.o).slice(0, 3);
   // the streak continues only if yesterday's missions were all finished
   const y = new Date(); y.setDate(y.getDate() - 1);
   if (!(prev && prev.key === dayKey(y) && prev.bonus)) S.streak = prev?.key === key ? S.streak : 0;
@@ -1571,7 +1574,7 @@ function arcPay(game, base) {
   return amt;
 }
 const arcBest = (game, v, higher = true) => { const a = arc(), b = a.best[game]; if (b === undefined || (higher ? v > b : v < b)) { a.best[game] = v; persist(); return true; } return false; };
-MISSION_KINDS.push((r) => { const g = ['guess', 'hilo', 'memory', 'mines'][(r() * 4) | 0]; return { k: 'arc', p: g, goal: 2, text: `Finish 2 games of ${GAMES[g].name}`, reward: 150 }; });
+MISSION_KINDS.push(Object.assign((r) => { const g = ['guess', 'hilo', 'memory', 'mines'][(r() * 4) | 0]; return { k: 'arc', p: g, goal: 2, text: `Finish 2 games of ${GAMES[g].name}`, reward: 150 }; }, { req: 'arcade' }));
 ACH.push(
   { id: 'arc1', name: 'Break time', desc: 'Play an arcade game', reward: 50, test: () => Object.keys(arc().plays).length > 0 },
   { id: 'arc1k', name: 'Arcade regular', desc: 'Earn 1,000 shards in the Arcade', reward: 200, test: () => arc().total >= 1000 },
@@ -1820,7 +1823,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '15.1';
+const APP_VERSION = '16.0';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -1951,7 +1954,7 @@ function acctChip() {
   const n = inbox.req.length + inbox.tradesIn.filter((t) => t.status === 'pending').length;
   b.innerHTML = signedIn() ? `${avHTML(look(), prof.name)}<span class="an">${esc(prof.name)}</span>${n ? `<i>${n}</i>` : ''}` : '<span class="an">Sign in</span>';
   b.hidden = !cfgOK() || (!hosted && !EMU);
-  const nav = $('nav.main a[href="#/friends"]'); if (nav) nav.dataset.badge = n || '';
+  setBadge('#/friends', n);
 }
 
 // ----- cloud save -----
@@ -2324,7 +2327,7 @@ function drS() {
 }
 const draftPublic = () => { const d = drS(); return { elo: d.elo, w: d.w, l: d.l, dk: d.daily.k || '', ds: d.daily.k ? d.daily.score : 0 }; };
 function drPayWin(amt) { const d = drS(); if (d.day.paid >= DR_PAID) return 0; d.day.paid++; S.shards += amt; persist(); tickShards(); return amt; }
-MISSION_KINDS.push(() => ({ k: 'draft', goal: 2, text: 'Win 2 Draft Battles', reward: 150 }));
+MISSION_KINDS.push(Object.assign(() => ({ k: 'draft', goal: 2, text: 'Win 2 Draft Battles', reward: 150 }), { req: 'draft' }));
 ACH.push(
   { id: 'dr1', name: 'First pick', desc: 'Win a Draft Battle', reward: 100, test: () => (S.draft?.bw || []).some(Boolean) || (S.draft?.w || 0) > 0 },
   { id: 'drHard', name: 'Bot breaker', desc: 'Beat the Hard bot in a Draft Battle', reward: 300, test: () => (S.draft?.bw?.[2] || 0) > 0 },
@@ -2347,7 +2350,7 @@ var bat = { in: [], out: [] };
 function drListen() {
   bat = { in: [], out: [] };
   const sort = (q) => q.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.t - a.t).slice(0, 40);
-  const onChange = () => { bat.in.concat(bat.out).forEach(drSettle); if (location.hash.split('?')[0] === '#/draft') refresh(); else if (/^#\/draft\/(answer|r)\//.test(location.hash) && $('#main .empty')) route(); const n = bat.in.filter((b) => b.status === 'open').length, a = $('nav.main a[href="#/draft"]'); if (a) a.dataset.badge = n || ''; };
+  const onChange = () => { bat.in.concat(bat.out).forEach(drSettle); if (location.hash.split('?')[0] === '#/draft') refresh(); else if (/^#\/draft\/(answer|r)\//.test(location.hash) && $('#main .empty')) route(); setBadge('#/draft', bat.in.filter((b) => b.status === 'open').length); };
   unsub.push(db.collection('battles').where('to', '==', me.uid).onSnapshot((q) => { bat.in = sort(q); onChange(); }));
   unsub.push(db.collection('battles').where('from', '==', me.uid).onSnapshot((q) => { bat.out = sort(q); onChange(); }));
 }
@@ -2585,7 +2588,7 @@ ACH.push(
   { id: 'btHard', name: 'Boss fight', desc: 'Beat a Hard bot in a card battle', reward: 300, test: () => (S.btl?.bw?.[2] || 0) > 0 },
   { id: 'bt25', name: 'Veteran', desc: 'Win 25 card battles', reward: 500, test: () => (S.btl?.w || 0) >= 25 },
 );
-MISSION_KINDS.push(() => ({ k: 'battle', goal: 2, text: 'Win 2 card battles', reward: 150 }));
+MISSION_KINDS.push(Object.assign(() => ({ k: 'battle', goal: 2, text: 'Win 2 card battles', reward: 150 }), { req: 'battle' }));
 
 // ----- hub and decks -----
 function pageBattle(sub, arg, params) {
@@ -2810,7 +2813,7 @@ function duelListen() {
   const sort = (q) => q.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => x.status !== 'invite' || Date.now() - x.t < 864e5).sort((a, b) => b.t - a.t).slice(0, 30);
   const onChange = () => {
     duelAll().forEach(duelSettle);
-    const n = duels.in.filter((x) => x.status === 'invite').length, a = $('nav.main a[href="#/battle"]'); if (a) a.dataset.badge = n || '';
+    const n = duels.in.filter((x) => x.status === 'invite').length, x0 = setBadge('#/battle', n);
     const h = location.hash.split('?')[0];
     if (h === '#/battle') { const go = duels.out.find((x) => x.status === 'live' && !x.acts?.length && Date.now() - (x.lt || 0) < 60000); if (go) { location.hash = `#/battle/duel/${go.id}`; return; } refresh(); }
   };
@@ -3016,6 +3019,92 @@ function wireDevPanel() {
   }));
 }
 
+// ---------- navigation groups, unlocks and the Today panel (keeps the site simple as modes are added) ----------
+const NAV_GROUPS = [
+  { h: '#/', t: 'Home', keys: [''] },
+  { h: '#/collection', t: 'Collection', keys: ['collection', 'binder', 'sets', 'set', 'tradeup', 'history'], sub: [['#/collection', 'Cards'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/history', 'History']] },
+  { h: '#/play', t: 'Play', keys: ['play', 'battle', 'draft', 'arcade'], sub: [['#/play', 'All modes'], ['#/battle', 'Battle', 'battle'], ['#/battle/tower', 'Tower', 'battle'], ['#/draft', 'Draft', 'draft'], ['#/arcade', 'Arcade', 'arcade']] },
+  { h: '#/friends', t: 'Friends', keys: ['friends', 'u', 'trade'] },
+  { h: '#/profile', t: 'Profile', keys: ['profile'] },
+];
+// modes open up as you play, each with a short intro the first time
+const ownedCount = () => { let n = 0; for (const id in S.owned) if (tot(S.owned[id])) n++; return n; };
+const UNLOCKS = [
+  { k: 'arcade', name: 'Arcade', icon: '🎮', href: '#/arcade', need: 'Open 3 packs', prog: () => [S.packs || 0, 3], desc: 'Five quick mini-games that pay shards from a daily pool.' },
+  { k: 'draft', name: 'Draft Battle', icon: '🎲', href: '#/draft', need: 'Open 10 packs', prog: () => [S.packs || 0, 10], desc: 'Roll characters one at a time and place each in one of six categories. Highest total wins. Play bots, friends and a Daily Draft.' },
+  { k: 'battle', name: 'Battle & Tower', icon: '⚔', href: '#/battle', need: 'Collect 25 characters', prog: () => [ownedCount(), 25], desc: 'Build decks of 5 of your cards and fight turn-based battles against bots, friends and the 50-floor Tower.' },
+];
+const UNL = Object.fromEntries(UNLOCKS.map((u) => [u.k, u]));
+const isUnl = (k) => !!S.unl?.[k] || (() => { const [a, b] = UNL[k].prog(); return a >= b; })();
+// existing players keep everything they already qualify for, without a pile of intros
+if (!S.settings.unl1) { S.settings.unl1 = 1; S.unl ||= {}; for (const u of UNLOCKS) { const [a, b] = u.prog(); if (a >= b) S.unl[u.k] = 1; } persist(); }
+let unlockQ = [];
+function checkUnlocks() {
+  S.unl ||= {};
+  for (const u of UNLOCKS) if (!S.unl[u.k]) { const [a, b] = u.prog(); if (a >= b) { S.unl[u.k] = Date.now(); unlockQ.push(u); } }
+  if (unlockQ.length) { persist(); navRender(); showUnlock(); }
+}
+function showUnlock() {
+  if (!unlockQ.length || document.querySelector('.ov, .modal-bg, .unl-bg')) { if (unlockQ.length) setTimeout(showUnlock, 1500); return; }
+  const u = unlockQ.shift(), bg = document.createElement('div'); bg.className = 'modal-bg unl-bg';
+  bg.innerHTML = `<div class="modal unl" role="dialog" aria-modal="true"><span class="unl-tag">NEW MODE UNLOCKED</span><div class="unl-ic">${u.icon}</div><h2>${u.name}</h2><p>${u.desc}</p>
+    <div class="row" style="justify-content:center"><a class="btn neon" href="${u.href}" data-x>Try it</a><button class="btn" data-x>Later</button></div><p class="muted small">Find it any time under Play.</p></div>`;
+  document.body.append(bg); sfx.setDone();
+  $$('[data-x]', bg).forEach((x) => x.addEventListener('click', () => { bg.remove(); setTimeout(showUnlock, 400); }));
+}
+const BADGE = {};
+function setBadge(href, n) { BADGE[href] = n || 0; navBadges(); }
+function navBadges() {
+  for (const g of NAV_GROUPS) {
+    const own = (g.sub || []).reduce((a, s) => a + (BADGE[s[0]] || 0), BADGE[g.h] || 0), el = $(`nav.main a[href="${g.h}"]`); if (el) el.dataset.badge = own || '';
+    for (const s of g.sub || []) { const e = $(`#navSub a[href="${s[0]}"]`); if (e) e.dataset.badge = BADGE[s[0]] || ''; }
+  }
+}
+function navRender(parts = (location.hash.slice(1).split('?')[0] || '/').split('/').filter(Boolean)) {
+  const key = parts[0] || '', g = NAV_GROUPS.find((x) => x.keys.includes(key)), h = '#/' + parts.join('/');
+  $('#navMain').innerHTML = NAV_GROUPS.map((x) => `<a href="${x.h}"${x === g ? ' aria-current="page"' : ''}>${x.t}</a>`).join('');
+  let sub = $('#navSub'); if (!sub) { sub = document.createElement('nav'); sub.id = 'navSub'; sub.className = 'subnav'; sub.setAttribute('aria-label', 'Section'); $('header.top').after(sub); }
+  sub.hidden = !g?.sub;
+  if (g?.sub) {
+    const best = g.sub.filter((s) => h === s[0] || h.startsWith(s[0] + '/') || (key === 'set' && s[0] === '#/sets')).sort((a, b) => b[0].length - a[0].length)[0];
+    sub.innerHTML = g.sub.map((s) => `<a href="${s[0]}"${s === best ? ' aria-current="page"' : ''}${s[2] && !isUnl(s[2]) ? ' class="locked"' : ''}>${s[2] && !isUnl(s[2]) ? '🔒 ' : ''}${s[1]}</a>`).join('');
+  }
+  navBadges();
+}
+function pageLocked(k) {
+  const u = UNL[k], [a, b] = u.prog();
+  main().innerHTML = `<div class="arc-result locked-page"><div class="unl-ic">🔒</div><h2>${u.name}</h2><p class="muted">${u.desc}</p><p><b>Unlocks when you: ${u.need}</b></p>
+    <div class="pity" style="width:min(360px,90%)"><div class="meta"><span>${fmt(Math.min(a, b))} / ${fmt(b)}</span></div><div class="bar"><i style="width:${Math.min(100, (a / b) * 100)}%"></i></div></div><a class="btn neon" href="#/">Open packs</a></div>`;
+}
+// Play hub: every mode in one place, with what's waiting today
+function pagePlay() {
+  const tile = (k, icon, name, desc, href, extra = '') => { const lock = k && !isUnl(k), u = k && UNL[k], p = lock ? u.prog() : null;
+    return `<a class="play-tile${lock ? ' locked' : ''}" href="${href}"><span class="pt-ic">${lock ? '🔒' : icon}</span><b>${name}</b><span class="muted small">${desc}</span>${lock ? `<small class="pt-need">${u.need} · ${fmt(Math.min(p[0], p[1]))}/${fmt(p[1])}</small>` : extra ? `<small class="pt-x">${extra}</small>` : ''}</a>`; };
+  const dd = S.draft?.daily?.k === dayKey();
+  main().innerHTML = `<h1>Play</h1><p class="sub">Every way to use your cards. New modes unlock as your collection grows.</p>
+    <div class="play-grid section">
+      ${tile('battle', '⚔', 'Battle', 'Decks of 5, turn-based fights vs bots and friends.', '#/battle', isUnl('battle') ? `${BT_PAID - btS().day.paid} paid wins left today` : '')}
+      ${tile('battle', '🗼', 'Tower', '50 floors, a boss every 10, one-time rewards.', '#/battle/tower', isUnl('battle') ? `Next: floor ${Math.min(TOWER_N, towerS().best + 1)}` : '')}
+      ${tile('draft', '🎲', 'Draft Battle', 'Roll characters into six categories. Highest total wins.', '#/draft', isUnl('draft') ? `${DR_PAID - drS().day.paid} paid wins left today` : '')}
+      ${tile('draft', '📅', 'Daily Draft', 'Same rolls for everyone today. One try.', '#/draft/daily', isUnl('draft') ? (dd ? `Today: ${S.draft.daily.score}` : 'Not played yet today') : '')}
+      ${tile('arcade', '🎮', 'Arcade', 'Five quick mini-games that pay shards.', '#/arcade', isUnl('arcade') ? `${fmt(Math.max(0, arcCap() - arc().earned))} 欠片 left at full rate` : '')}
+    </div>`;
+}
+// Home: one panel with what's worth doing today
+function todayHTML() {
+  const items = [], d = daily(), done = d.list.filter((m) => m.claimed || m.prog >= m.goal).length;
+  items.push(['📋', `Daily missions <b>${done}/3</b>`, 'scroll']);
+  const e = eventAt(new Date()); if (e.active) items.push([e.icon, `<b>${e.name}</b> is live · ends in ${leftStr(e.end - new Date())}`, '']);
+  if (isUnl('draft')) items.push(['📅', S.draft?.daily?.k === dayKey() ? `Daily Draft done: <b>${S.draft.daily.score}</b>` : '<b>Daily Draft</b> is waiting', '#/draft/daily']);
+  if (isUnl('battle')) items.push(['🗼', `Tower: next is <b>floor ${Math.min(TOWER_N, towerS().best + 1)}</b>`, '#/battle/tower']);
+  const inv = (typeof duels !== 'undefined' ? duels.in.filter((x) => x.status === 'invite').length : 0) + (typeof bat !== 'undefined' ? bat.in.filter((x) => x.status === 'open').length : 0);
+  if (inv) items.push(['⚔', `<b>${inv}</b> challenge${inv > 1 ? 's' : ''} from friends`, '#/play']);
+  const next = UNLOCKS.find((u) => !isUnl(u.k)); if (next) { const [a, b] = next.prog(); items.push(['🔒', `Next unlock: <b>${next.name}</b> · ${next.need} (${fmt(Math.min(a, b))}/${fmt(b)})`, '']); }
+  return `<section class="section today"><h2>Today</h2><div class="today-list">${items.map(([i, t, h]) => (h === 'scroll' ? `<button class="td" data-scroll=".missions"><span>${i}</span><span>${t}</span><i>›</i></button>` : h ? `<a class="td" href="${h}"><span>${i}</span><span>${t}</span><i>›</i></a>` : `<div class="td"><span>${i}</span><span>${t}</span></div>`)).join('')}</div></section>`;
+}
+
+unlReady = true;
+
 // ---------- router ----------
 function pageHistory() {
   const H = S.hist || [], tn = S.tierN || TIERS.map(() => 0), te = S.tierExp || TIERS.map(() => 0), fn = S.finN || FINS.map(() => 0), total = tn.reduce((a, b) => a + b, 0);
@@ -3036,9 +3125,7 @@ function pageHistory() {
 const NAV = [['#/', 'Home'], ['#/collection', 'Collection'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/battle', 'Battle'], ['#/draft', 'Draft'], ['#/arcade', 'Arcade'], ['#/friends', 'Friends'], ['#/history', 'History'], ['#/profile', 'Profile']];
 function route() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?'), params = new URLSearchParams(qs || ''), parts = path.split('/').filter(Boolean);
-  $$('nav.main a').forEach((a) => a.toggleAttribute('aria-current', false));
-  const navKey = '#/' + (parts[0] === 'set' ? 'sets' : parts[0] || '');
-  $$('nav.main a').forEach((a) => { if (a.getAttribute('href') === navKey) { a.setAttribute('aria-current', 'page'); const n = a.parentElement; if (n.scrollWidth > n.clientWidth) n.scrollTo({ left: a.offsetLeft - n.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); } });
+  navRender(parts); checkUnlocks();
   refresh = () => {}; arcStop();
   if (!parts.length) pageHome();
   else if (parts[0] === 'collection') pageCollection(params);
@@ -3048,6 +3135,8 @@ function route() {
   else if (parts[0] === 'history') pageHistory();
   else if (parts[0] === 'binder') pageBinder();
   else if (parts[0] === 'tradeup') pageTradeup();
+  else if (parts[0] === 'play') pagePlay();
+  else if (['arcade', 'draft', 'battle'].includes(parts[0]) && !isUnl(parts[0])) pageLocked(parts[0]);
   else if (parts[0] === 'arcade') pageArcade(parts[1]);
   else if (parts[0] === 'draft') pageDraft(parts[1], parts[2]);
   else if (parts[0] === 'battle') pageBattle(parts[1], parts[2], params);
@@ -3057,13 +3146,12 @@ function route() {
   else main().innerHTML = '<div class="empty">Page not found. <a href="#/">Go home</a></div>';
   if (!parts.length) refresh = pageHome;
   else if (parts[0] === 'profile') refresh = pageProfile;
-  document.title = `SHŌKAN · ${NAV.find((n) => n[0] === navKey)?.[1] || 'Anime gacha'}`;
+  document.title = `SHŌKAN · ${NAV_GROUPS.find((g) => g.keys.includes(parts[0] || ''))?.t || 'Anime gacha'}`;
 }
 let lastPath = '';
 addEventListener('hashchange', () => { const p = location.hash.split('?')[0]; if (p !== lastPath) scrollTo(0, 0); lastPath = p; route(); });
 
 // ---------- start ----------
-$('#navMain').innerHTML = NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 route(); tickShards(); setInterval(tickShards, 1000); setTimeout(checkAch, 500);
 if (S.econGift) { delete S.econGift; persist(); setTimeout(() => toast('Packs now cost shards. Here’s 1,000 欠片 to start you off.'), 1200); }
 addEventListener('pointerdown', () => sfx.unlock(), { once: true });
