@@ -1258,7 +1258,7 @@ function pageBinder() {
     if (done) setTimeout(() => sfx.flip(), 120);
     await a.finished;
     if (done) bind.spread = L.ns;
-    L.leaf.remove(); render(); turning = false;
+    L.leaf.remove(); turning = false; if (book.isConnected) render(); // the page may have been left mid-turn
   }
   async function turn(dir) {
     if (turning || bind.spread + dir < 0 || bind.spread + dir > pages() - 1) return;
@@ -1823,7 +1823,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '17.0';
+const APP_VERSION = '17.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });

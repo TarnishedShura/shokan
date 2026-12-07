@@ -1,0 +1,23 @@
+# SHŌKAN roadmap
+
+## Quality phase (now)
+1. Bug sweep ✅ (automated check of every page at phone, tablet and desktop sizes, as a new player, a veteran and signed in)
+2. Phone and iPad layout pass
+3. Speed pass (faster startup, smoother heavy screens on phones)
+4. Visual upgrade pass
+5. Balance pass (economy, Strategize, Tower curve, rating review)
+6. Wording and consistency pass
+7. Code cleanup (split app.js by area)
+
+## Before going public
+- Cheat-proofing: shards and cards live in each player's browser. A real fix needs server-side checks (the paid Firebase plan).
+- Make dev tools owner-only on the server too (unlimited packs is already locked to the owner's account in the site).
+- Decide on numbered or limited cards.
+
+## Parked ideas for later updates
+- Limited-time event modes (boss raids, themed weeks)
+- Card upgrades beyond training (awakenings, evolved art frames)
+- Clans or groups with shared goals
+- Spectating friends' live battles
+- More Arcade games
+- Seasonal cosmetics (card backs and pack skins tied to seasons)
