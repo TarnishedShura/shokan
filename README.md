@@ -1,0 +1,83 @@
+# SHŌKAN: anime card gacha
+
+Open unlimited packs of the 4,987 most-favorited anime characters on AniList.
+
+## Run it
+
+Double-click `index.html`. No server or install needed.
+It needs an internet connection for the card art (from AniList) and the fonts.
+
+## How it works
+
+- **Packs:** 5 cards each, unlimited. Open 1, 10, 100 or 1,000 at a time.
+- **Rarity** comes from popularity (AniList favorites). Each card is one weighted draw:
+
+| Tier | Characters | Chance per card |
+|---|---|---|
+| 神 Divine | top 10 | 0.02% |
+| 神話 Mythic | #11–60 | 0.13% |
+| 伝説 Legendary | #61–250 | 0.65% |
+| 極 Epic | #251–800 | 2.2% |
+| 稀 Rare | #801–1,800 | 7% |
+| 良 Uncommon | #1,801–3,200 | 20% |
+| 並 Common | #3,201–5,000 | 70% |
+
+  Within a tier, more popular characters are a little rarer.
+- **Finishes (per card):** Holo 10% (3× points) · Full Art 2.5% (5×) · Alt Color 1.5%, Noir or Neon (8×) · Signed 0.3% (20×). Each finish is collected separately.
+- **Packs:** Standard (100 欠片), seven genre packs (150: Battle, Romance, Slice & Comedy, Fantasy, Dark, Sci-Fi, Sports & Music) with the same tier odds but only that genre's characters, and Premium (600: Rare or better, rare finishes 2× as likely).
+- **God packs:** 1 in 250 packs has all 5 cards Epic or better. **Pity:** 50 packs in a row without a Legendary+ guarantees one.
+- **History:** your last 500 pulls and a luck tracker (your pulls vs. the expected odds).
+- **Sets:** every series with 3+ characters is a set. Finish one to earn its 完全 seal.
+- **Cards:** click any card to spin it in 3D (drag, arrow keys, F to flip).
+- **Shards (欠片):** you earn 100 every 10 minutes (stored up to 1,800) plus more for duplicates. With *Unlimited packs (playtest)* off in Profile, a pack costs 100.
+- **Feel:** packs and revealed cards tilt toward your mouse (or your phone's tilt on Android), can be grabbed and tossed, and spring back. Tear the top off, then drag cards out of the pack (or turn *Pull cards out by hand* off).
+- **Save:** kept in this browser. Profile → *Your save* downloads it or loads it back.
+
+## Files
+
+`index.html` page · `style.css` look · `app.js` game · `sfx.js` sounds · `bg.js` night city · `data.js` the 5,000 characters (AniList, Dec 2026)
+
+Fan project for personal use. Character names and art come from AniList and belong to their creators.
+
+## Phase 4
+- Packs are now foil packs: puffy body, crimped zigzag seals, creases, side edges you can see when tilted, and a shine that bends over the bulge.
+- **Binder**: 9 pockets per page. Drag a page (or use the arrows or arrow keys) to turn it. Sort by number, anime, rarity, best finish, name or newest. Jump to any name, anime or #rank.
+- **Trade-up**: fuse 10 spare copies of one tier into a random card of the next tier. It only uses extra normal copies, so your first copy and every rare finish are always kept.
+- **Showcase**: pin up to 5 cards from a card's popup. They show on a shelf on your Profile.
+- **Achievements** (28, each with a shard reward) are listed on your Profile.
+- **Daily missions**: 3 new ones each day on Home, plus a bonus for finishing all 3, which also builds a streak.
+
+## Phase 5
+- Pack seals are now clean and flush: no crimp stripes.
+- **Music**: an optional lo-fi city loop, generated live. Turn it on with the ♪ button in the header, or in Profile settings, which also has a volume slider.
+- **Montage**: opening 10 or more packs streams every card onto a wall while the rarity tally counts up, before the big reveals. You can turn it off in settings.
+- **Cosmetics** (Profile): 6 card backs and 6 pack finishes, bought with shards and equipped with a tap.
+
+## Phase 6
+- **Skip** now works during the big reveals, too.
+- **Featured pack** (second in the carousel): a different anime every Monday. Its characters are 3× as likely, and the pack has its own pity counter.
+- **Crafting**: open any card you don't own and press ⚒ Craft to make it for shards. Prices go from 300 (Common) to 25,000 (Divine).
+- **Trading**:
+  - Your player ID is on your Profile.
+  - To send a copy, open the card, press 🎁 Send to a friend and enter their ID. The site makes a code.
+  - The friend pastes the code under Trading on their Profile. Each code works once, and only for them.
+- **Inspect** (⛶ in a card's popup): the card fills the screen and tilts with your mouse or phone so the foil catches the light. Drag to spin it; it settles on the front or back. Press F or use the Flip button.
+
+## Phase 7: Arcade
+Five mini-games that pay shards:
+- **Guess the Character**: 10 rounds. Faster answers and streaks pay more, up to 150.
+- **Higher or Lower**: pick who has more AniList fans. Pays 8 per streak, up to 150.
+- **Memory Match**: 8 pairs. Fewer moves pay more, from 30 to 140.
+- **Minesweeper**: Easy, Medium or Hard, paying 40, 90 or 160. Clearing under par time adds 25%. On phones, long-press or use Flag mode to flag.
+- **Shard Clicker**: click the crystal for sparks and buy upgrades that mine sparks on their own while the site is open. Every 100 sparks refines into 1 shard.
+
+All five share a daily pool: the first 1,500 shards each day pay in full, then games pay 10% until midnight. The Arcade also adds 8 achievements and a new kind of daily mission.
+
+## Phase 8
+- **Card levels**: every copy you've ever pulled of a character counts toward its level, from 1★ up to 5★ (at 1, 3, 6, 12 and 25 copies). Trading or fusing copies away never lowers a level. Each ★ above 1 adds 10% to the card's points, and 3★ and up get a glowing border (5★ is rainbow).
+- **Luck stats** (History page): cards since your last Legendary+, Mythic+ and Divine, your longest waits, your average gap between Legendary+ pulls against what's expected, and the last 14 days with your luckiest day.
+- **New Season pack**: 109 new characters from Fall 2026 anime, plus the existing characters from this season's top 30 shows.
+- **App**: install it from your browser (Profile → App). It works offline, keeps character art cached, and shows a "new version" bar when the site updates.
+
+## Hosting
+The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

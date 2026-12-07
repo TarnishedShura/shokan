@@ -1,0 +1,1873 @@
+/* SHŌKAN — anime card gacha. Plain script (no modules), so index.html also opens straight from disk. */
+(function () {
+'use strict';
+const D = window.SHOKAN_DATA;
+const TIERS = [
+  { name: 'Common', kanji: '並', pts: 10 }, { name: 'Uncommon', kanji: '良', pts: 30 }, { name: 'Rare', kanji: '稀', pts: 100 },
+  { name: 'Epic', kanji: '極', pts: 300 }, { name: 'Legendary', kanji: '伝説', pts: 1000 }, { name: 'Mythic', kanji: '神話', pts: 3000 },
+  { name: 'Divine', kanji: '神', pts: 10000 },
+];
+const TIER_HEX = ['#a3abbd', '#3ee08f', '#3aa0ff', '#b66bff', '#ffc53d', '#ff3d6e', '#ffd84d'];
+const RAINBOW = ['#ff2e88', '#ffb02e', '#ffe14d', '#3ee08f', '#22e4ff', '#8a6bff'];
+const PER_PACK = 5, HOLO = 0.1, MULTI = [10, 100, 1000], PAGE = 60, MIN_SET = 3;
+const SAVE_KEY = 'shokan-save-v1';
+
+// ---------- data ----------
+const SERIES = D.series.map(([id, title, english, type, format, g = 0], i) => ({ i, id, title, english, type, format, g, members: [] }));
+const CHARS = D.chars.map(([id, name, native, fav, img, s, t, p], i) => ({ i, id, name, native, fav, img: D.imgBase + img, s, t, p, rank: i + 1 }));
+const BY_ID = new Map(CHARS.map((c) => [c.id, c]));
+for (const c of CHARS) if (c.s >= 0) SERIES[c.s].members.push(c);
+const SETS = SERIES.filter((s) => s.members.length >= MIN_SET);
+const seriesOf = (c) => (c.s >= 0 ? SERIES[c.s] : null);
+const seriesName = (s) => (s ? s.english || s.title : 'Original');
+const CUM = []; let TOTAL = 0;
+for (const c of CHARS) { TOTAL += c.p; CUM.push(TOTAL); }
+const TIER_COUNT = TIERS.map((_, t) => CHARS.filter((c) => c.t === t).length);
+const TIER_P = TIERS.map((_, t) => CHARS.reduce((a, c) => a + (c.t === t ? c.p : 0), 0));
+const GENRES = D.genres || [];
+const gbit = (names) => names.reduce((m, g) => m | (GENRES.indexOf(g) >= 0 ? 1 << GENRES.indexOf(g) : 0), 0);
+const PACKS = [
+  { k: 'std', name: 'Standard', kanji: '召喚', sub: 'SHŌKAN', cost: 100, a: '#2a0b30', b: '#07101f', g: '#ff2e88', desc: 'Every character in the pool.' },
+  { k: 'battle', name: 'Battle', kanji: '戦', sub: 'BATTLE', cost: 150, a: '#3a0a06', b: '#120404', g: '#ff6b3d', genres: ['Action', 'Adventure'], desc: 'Action and adventure series.' },
+  { k: 'romance', name: 'Romance', kanji: '恋', sub: 'ROMANCE', cost: 150, a: '#3a0a26', b: '#14050f', g: '#ff7ab8', genres: ['Romance', 'Drama'], desc: 'Romance and drama series.' },
+  { k: 'comedy', name: 'Slice & Comedy', kanji: '笑', sub: 'COMEDY', cost: 150, a: '#2f2a06', b: '#0f0d03', g: '#ffe14d', genres: ['Comedy', 'Slice of Life'], desc: 'Comedy and slice-of-life series.' },
+  { k: 'fantasy', name: 'Fantasy', kanji: '幻', sub: 'FANTASY', cost: 150, a: '#1e0b3a', b: '#090416', g: '#b66bff', genres: ['Fantasy', 'Supernatural', 'Mahou Shoujo'], desc: 'Fantasy, isekai and supernatural series.' },
+  { k: 'dark', name: 'Dark', kanji: '闇', sub: 'DARK', cost: 150, a: '#170708', b: '#050203', g: '#e0233b', genres: ['Horror', 'Thriller', 'Mystery', 'Psychological'], desc: 'Horror, thriller and mystery series.' },
+  { k: 'scifi', name: 'Sci-Fi', kanji: '機', sub: 'SCI-FI', cost: 150, a: '#061f2e', b: '#030b12', g: '#22e4ff', genres: ['Sci-Fi', 'Mecha'], desc: 'Sci-fi and mecha series.' },
+  { k: 'sports', name: 'Sports & Music', kanji: '競', sub: 'SPORTS', cost: 150, a: '#062a14', b: '#020d06', g: '#3ee08f', genres: ['Sports', 'Music'], desc: 'Sports and music series.' },
+  { k: 'prem', name: 'Premium', kanji: '極', sub: 'PREMIUM', cost: 600, a: '#3a2a06', b: '#120c02', g: '#ffd84d', minTier: 2, boost: 2, desc: 'Every card Rare or better, and rare finishes are twice as likely.' },
+];
+// a featured anime each week (changes Monday): its characters are 3x as likely, tier odds unchanged
+const WEEK0 = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; })();
+const FEAT_POOL = SERIES.filter((s) => s.members.length >= 8).sort((a, b) => a.id - b.id);
+const FEAT_S = FEAT_POOL[(((Math.round((WEEK0 - new Date(2026, 0, 5)) / 6048e5) * 7919) % FEAT_POOL.length) + FEAT_POOL.length) % FEAT_POOL.length];
+const FEAT_DAYS = Math.ceil((+WEEK0 + 6048e5 - Date.now()) / 864e5);
+PACKS.splice(1, 0, { k: 'feat', name: 'Featured', kanji: '旬', sub: 'FEATURED', cost: 200, a: '#08252a', b: '#03090c', g: '#5effd8', feat: FEAT_S.i, face: FEAT_S.members[0].img,
+  desc: `This week: <b>${seriesName(FEAT_S).replace(/[<>&]/g, '')}</b>. Its characters are 3× as likely. A new anime in ${FEAT_DAYS} day${FEAT_DAYS === 1 ? '' : 's'}.` });
+if (D.season?.ids?.length) {
+  const ids = new Set(D.season.ids), top = CHARS.filter((c) => ids.has(c.id)).sort((a, b) => b.fav - a.fav)[0];
+  PACKS.splice(2, 0, { k: 'season', name: 'New Season', kanji: '新', sub: D.season.name.toUpperCase(), cost: 150, a: '#2e1604', b: '#0e0602', g: '#ff9a3d', ids, face: top?.img,
+    desc: `Characters from ${D.season.name}’s most popular anime, including ones just added.` });
+}
+const PACK = Object.fromEntries(PACKS.map((p, i) => [p.k, Object.assign(p, { i })]));
+const GOD_CHANCE = 1 / 250, PITY = 50;
+for (const p of PACKS) {
+  const mask = p.genres ? gbit(p.genres) : 0;
+  p.pool = CHARS.filter((c) => (!p.ids || p.ids.has(c.id)) && (!p.minTier || c.t >= p.minTier) && (!mask || (c.s >= 0 && (SERIES[c.s].g & mask))));
+  // same tier odds as Standard in every pack: weights are rescaled per tier within the pack's pool
+  const base = (c) => c.p * (p.feat !== undefined && c.s === p.feat ? 3 : 1);
+  const inTier = TIERS.map((_, t) => p.pool.reduce((a, c) => a + (c.t === t ? base(c) : 0), 0));
+  p.w = p.pool.map((c) => base(c) * TIER_P[c.t] / inTier[c.t]);
+  p.total = p.w.reduce((a, b) => a + b, 0);
+  p.tierP = TIERS.map((_, t) => p.pool.reduce((a, c, i) => a + (c.t === t ? p.w[i] : 0), 0) / p.total);
+  p.sub_ = {}; // pools restricted to a minimum tier, built when needed
+}
+function poolFor(p, minT) {
+  if (!minT || minT <= (p.minTier || 0)) return p;
+  if (!p.sub_[minT]) { let pool = p.pool.filter((c) => c.t >= minT), w = p.w.filter((_, i) => p.pool[i].t >= minT); if (!pool.length) { pool = CHARS.filter((c) => c.t >= minT); w = pool.map((c) => c.p); } p.sub_[minT] = { pool, w, total: w.reduce((a, b) => a + b, 0) }; }
+  return p.sub_[minT];
+}
+function drawFrom(p, minT = 0) {
+  const q = poolFor(p, minT);
+  if (!q.cum) { let t = 0; q.cum = q.w.map((x) => (t += x)); }
+  const r = Math.random() * q.total; let a = 0, b = q.cum.length - 1;
+  while (a < b) { const m = (a + b) >> 1; if (q.cum[m] < r) a = m + 1; else b = m; }
+  return q.pool[a];
+}
+const draw = () => drawFrom(PACK.std);
+
+// ---------- save ----------
+const blank = () => ({ v: 1, owned: {}, packs: 0, cards: 0, best: [], setsDone: {}, seq: 0, shards: 300, shardT: 0, settings: { sound: true, volume: 0.6, tear: true, handpull: true, autoflip: false, motion: false, unlimited: true, music: false, musicVol: 0.35, montage: true } });
+let S;
+try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch { S = blank(); }
+S.settings = Object.assign(blank().settings, S.settings);
+let saveT = 0;
+const persist = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { toast('Couldn’t save: browser storage is full', true); } }, 120); };
+addEventListener('pagehide', () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } });
+const own = (c) => S.owned[c.id];
+// finishes, rarest last. Each card rolls one finish; chances are per card.
+const FINS = [
+  { k: 'n', name: 'Normal', p: 0, mult: 1 }, { k: 'h', name: 'Holo', p: 0.1, mult: 3 }, { k: 'fa', name: 'Full Art', p: 0.025, mult: 5 },
+  { k: 'alt', name: 'Alt Color', p: 0.015, mult: 8 }, { k: 'sig', name: 'Signed', p: 0.003, mult: 20 },
+];
+const FIN = Object.fromEntries(FINS.map((f, i) => [f.k, { ...f, i }]));
+FIN.n.p = 1 - FINS.reduce((a, f) => a + f.p, 0);
+const rollFin = (boost = 1) => { let r = Math.random(); for (let i = FINS.length - 1; i > 0; i--) { if (r < FINS[i].p * boost) return FINS[i].k; r -= FINS[i].p * boost; } return 'n'; };
+const tot = (o) => (o ? o.n + o.h + o.fa + o.alt + o.sig : 0);
+const bestFin = (o) => { for (let i = FINS.length - 1; i > 0; i--) if (o?.[FINS[i].k]) return FINS[i].k; return 'n'; };
+const anyFav = (o) => !!o && Object.values(o.fav || {}).some(Boolean);
+const altStyle = (c) => (c.id % 2 ? 'noir' : 'neon');
+// older saves only had normal/holo
+const migrate = () => { for (const id in S.owned) { const o = S.owned[id]; o.got = Math.max(o.got || 0, (o.n || 0) + (o.h || 0) + (o.fa || 0) + (o.alt || 0) + (o.sig || 0)); o.fa ||= 0; o.alt ||= 0; o.sig ||= 0; o.fav ||= { n: !!o.fn, h: !!o.fh }; delete o.fn; delete o.fh; } };
+migrate();
+const have = (c) => tot(own(c));
+const applyMotion = () => document.documentElement.classList.toggle('rm', !!S.settings.motion);
+const reduce = () => S.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+sfx.config({ on: S.settings.sound, volume: S.settings.volume });
+applyMotion();
+
+// ---------- helpers ----------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const fmt = (n) => Number(n).toLocaleString();
+const pct = (p) => (p >= 0.01 ? (p * 100).toFixed(2) : p >= 0.0001 ? (p * 100).toFixed(4) : (p * 100).toPrecision(2)) + '%';
+const oneIn = (p) => '1 in ' + fmt(Math.round(1 / p));
+const perPack = (p) => 1 - (1 - p) ** PER_PACK;
+const wait = (ms) => new Promise((r) => setTimeout(r, reduce() ? Math.min(ms, 60) : ms));
+const dateStr = (t) => new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+function toast(msg, err = false) {
+  const el = document.createElement('div'); el.className = 'toast' + (err ? ' err' : ''); el.textContent = msg;
+  $('#toasts').append(el); setTimeout(() => el.remove(), 3200);
+}
+// ---------- shards (欠片): earned over time and from duplicates; packs cost them when unlimited is off ----------
+const PACK_COST = 100, EARN = 100, EARN_MS = 600000, CAP = 1800, DUPE = [1, 2, 5, 15, 50, 150, 500];
+function tickShards() {
+  const now = Date.now(); if (!S.shardT) S.shardT = now;
+  if (S.shards >= CAP) S.shardT = now;
+  const k = Math.floor((now - S.shardT) / EARN_MS);
+  if (k > 0) { S.shardT += k * EARN_MS; S.shards = Math.min(CAP, S.shards + k * EARN); persist(); }
+  const chip = $('#packchip'), left = EARN_MS - (now - S.shardT), mm = Math.floor(left / 60000), ss = String(Math.floor(left / 1000) % 60).padStart(2, '0');
+  if (chip) chip.innerHTML = S.settings.unlimited ? `<i>∞</i> packs <span class="sh">欠片 ${fmt(S.shards)}</span>` : `<span class="sh">欠片 ${fmt(S.shards)}</span><small>${S.shards >= CAP ? 'full' : `+${EARN} in ${mm}:${ss}`}</small>`;
+  $$('[data-open], [data-again]').forEach((b) => { const n = +(b.dataset.open || b.dataset.again); b.disabled = !canAfford(n); });
+  const pb = $('#pityBar'); if (pb) pityHTML(pb);
+}
+const curPack = () => PACK[S.packSel] || PACK.std;
+const canAfford = (n, p = curPack()) => S.settings.unlimited || S.shards >= n * p.cost;
+const pityOf = (p) => { if (typeof S.pity !== 'object' || !S.pity) S.pity = { std: +S.pity || 0 }; return S.pity[p.k] || 0; };
+const pityHTML = (el) => { const p = curPack(), v = pityOf(p); el.innerHTML = `<div class="meta"><span>${esc(p.name)} pity: Legendary+ guaranteed within <b>${PITY - v}</b> pack${PITY - v === 1 ? '' : 's'}</span><span>${v} / ${PITY}</span></div><div class="bar"><i style="width:${v / PITY * 100}%"></i></div>`; };
+
+// ---------- spring physics: packs and cards lean, follow the pointer, and wobble back ----------
+const bodies = new Set(); let physRaf = 0, physLast = 0;
+const spring = (x, v, to, k, c, dt) => { v += ((to - x) * k - v * c) * dt; return [x + v * dt, v]; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function physTick(now) {
+  physRaf = 0; const dt = Math.min(0.04, (now - (physLast || now)) / 1000); physLast = now;
+  for (const b of bodies) { if (!b.el.isConnected) { bodies.delete(b); continue; } if (b.step(dt) && !b.drag) bodies.delete(b); }
+  if (bodies.size) physRaf = requestAnimationFrame(physTick); else physLast = 0;
+}
+const wake = (b) => { bodies.add(b); if (!physRaf) physRaf = requestAnimationFrame(physTick); };
+const tiltables = new Set();
+addEventListener('deviceorientation', (e) => {
+  if (e.gamma == null || reduce()) return;
+  for (const b of tiltables) { if (!b.el.isConnected) { tiltables.delete(b); continue; } if (b.drag || b.hover) continue; b.ttx = clamp(e.gamma, -30, 30) * 0.7; b.tty = -clamp(e.beta - 45, -30, 30) * 0.6; wake(b); }
+});
+// a free body: tilt toward a point, drag/toss with momentum, then spring home
+function physBody(el, render) {
+  const b = { el, tx: 0, vtx: 0, ttx: 0, ty: 0, vty: 0, tty: 0, x: 0, vx: 0, y: 0, vy: 0, rz: 0, vrz: 0, drag: null, dvx: 0, dvy: 0, hover: false };
+  b.step = (dt) => {
+    [b.tx, b.vtx] = spring(b.tx, b.vtx, b.ttx, 170, 14, dt); [b.ty, b.vty] = spring(b.ty, b.vty, b.tty, 170, 14, dt);
+    if (!b.drag) { [b.x, b.vx] = spring(b.x, b.vx, 0, 65, 8, dt); [b.y, b.vy] = spring(b.y, b.vy, 0, 65, 8, dt); }
+    [b.rz, b.vrz] = spring(b.rz, b.vrz, b.drag ? clamp(b.dvx * 0.025, -28, 28) : 0, 110, 9, dt);
+    if (b.tf !== undefined) [b.f, b.vf] = spring(b.f, b.vf, b.tf, 120, 11, dt);
+    render(b);
+    return (b.tf !== undefined ? Math.abs(b.f - b.tf) + Math.abs(b.vf) : 0) + Math.abs(b.tx - b.ttx) + Math.abs(b.ty - b.tty) + Math.abs(b.x) + Math.abs(b.y) + Math.abs(b.rz) + Math.abs(b.vx) + Math.abs(b.vy) + Math.abs(b.vtx) + Math.abs(b.vty) + Math.abs(b.vrz) < 0.04;
+  };
+  b.aim = (cx, cy, k = 1) => { if (reduce()) return; const r = el.getBoundingClientRect(); b.ttx = clamp((cx - r.left) / r.width - 0.5, -0.8, 0.8) * 34 * k; b.tty = -clamp((cy - r.top) / r.height - 0.5, -0.8, 0.8) * 30 * k; b.hover = true; wake(b); };
+  b.rest = () => { b.ttx = b.tty = 0; b.hover = false; wake(b); };
+  b.grab = (e) => { b.drag = { px: e.clientX, py: e.clientY, x0: b.x, y0: b.y, lx: e.clientX, ly: e.clientY, lt: performance.now(), moved: 0 }; b.dvx = b.dvy = 0; wake(b); };
+  b.move = (e) => {
+    const d = b.drag; if (!d) return;
+    const now = performance.now(), dt = Math.max(8, now - d.lt), mix = Math.min(1, dt / 50);
+    b.dvx += ((e.clientX - d.lx) / dt * 1000 - b.dvx) * mix; b.dvy += ((e.clientY - d.ly) / dt * 1000 - b.dvy) * mix;
+    d.moved += Math.abs(e.clientX - d.lx) + Math.abs(e.clientY - d.ly);
+    b.x = d.x0 + e.clientX - d.px; b.y = d.y0 + e.clientY - d.py; d.lx = e.clientX; d.ly = e.clientY; d.lt = now;
+    b.ttx = clamp(b.dvx * 0.02, -30, 30); b.tty = clamp(-b.dvy * 0.02, -30, 30); wake(b);
+  };
+  b.drop = () => { const d = b.drag; if (!d) return 0; const age = performance.now() - d.lt, k = age < 80 ? 1 : 0; b.vx = clamp(b.dvx, -3000, 3000) * k; b.vy = clamp(b.dvy, -3000, 3000) * k; b.drag = null; b.ttx = b.tty = 0; wake(b); return d.moved; };
+  tiltables.add(b);
+  return b;
+}
+const packRender = (b) => {
+  b.el.style.transform = `translate(${b.x}px, ${b.y}px) rotate(${b.rz}deg) perspective(900px) rotateX(${b.ty}deg) rotateY(${b.tx}deg)`;
+  b.el.style.setProperty('--gx', `${50 + b.tx * 2.2}%`); b.el.style.setProperty('--gy', `${40 - b.ty * 2.2}%`);
+  b.el.style.setProperty('--go', Math.min(1, 0.25 + (Math.abs(b.tx) + Math.abs(b.ty)) / 30).toFixed(2));
+};
+// card level: lifetime copies ever pulled (trading or fusing copies away never lowers it)
+const LV = [1, 3, 6, 12, 25];
+const gotOf = (o) => (o ? Math.max(o.got || 0, tot(o)) : 0);
+const lvlOf = (o) => LV.reduce((a, n) => a + (gotOf(o) >= n ? 1 : 0), 0);
+const points = (c, o = own(c)) => { if (!o) return 0; let s = 0, k = 1; const v = TIERS[c.t].pts; for (let i = FINS.length - 1; i >= 0; i--) for (let j = 0; j < o[FINS[i].k]; j++) s += (v * FINS[i].mult) / k++; return s * (1 + 0.1 * (lvlOf(o) - 1)); };
+function stats() {
+  let unique = 0, holos = 0, score = 0;
+  for (const id in S.owned) { const c = BY_ID.get(+id); if (!c) continue; const o = S.owned[id]; if (tot(o)) unique++; if (bestFin(o) !== 'n') holos++; score += points(c, o); }
+  return { unique, holos, score: Math.round(score), sets: Object.keys(S.setsDone).length };
+}
+const setProgress = (s) => s.members.reduce((a, c) => a + (have(c) ? 1 : 0), 0);
+
+// ---------- the card ----------
+function cardHTML(c, o = {}) {
+  const tag = o.tag || 'button', k = TIERS[c.t].kanji, cls = ['card', 't-' + c.t], fin = o.fin || (o.holo ? 'h' : 'n');
+  if (fin === 'h') cls.push('holo'); else if (fin === 'fa') cls.push('fullart'); else if (fin === 'alt') cls.push('alt', 'alt-' + altStyle(c)); else if (fin === 'sig') cls.push('fullart', 'signed');
+  if (o.missing) cls.push('missing');
+  const lvl = o.missing ? 0 : o.lv ?? lvlOf(own(c)); if (lvl >= 2) cls.push('lv-' + lvl);
+  const attrs = tag === 'button' ? ` type="button" data-char="${c.id}"${fin !== 'n' ? ` data-fin="${fin}"` : ''} aria-label="${esc(c.name)}, ${TIERS[c.t].name}${fin !== 'n' ? ', ' + FIN[fin].name : ''}${o.missing ? ', not collected' : ''}"` : '';
+  return `<${tag} class="${cls.join(' ')}"${attrs}>
+    <span class="c-frame"><span class="c-art"><img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" draggable="false"><span class="c-tone"></span></span>
+    <span class="c-text"><span class="c-name">${esc(c.name)}</span><span class="c-rank">#${c.rank}</span><span class="c-series">${esc(seriesName(seriesOf(c)))}</span></span></span>
+    <span class="c-stamp${k.length > 1 ? ' two' : ''}">${k}</span>${c.native ? `<span class="c-native">${esc(c.native)}</span>` : ''}
+    <span class="c-count">${o.count > 1 ? '×' + fmt(o.count) : ''}</span>${lvl >= 2 ? `<span class="c-lv">${'★'.repeat(lvl)}</span>` : ''}${o.fav ? '<span class="c-fav">★</span>' : ''}
+    ${fin === 'sig' ? `<span class="c-sig" style="--n:${[...(c.native || c.name)].length}">${esc(c.native || c.name)}</span><span class="c-seal">印</span>` : ''}${fin !== 'n' && fin !== 'h' ? `<span class="c-fin">${FIN[fin].name.toUpperCase()}</span>` : ''}
+    <span class="c-foil"></span><span class="c-glare"></span></${tag}>`;
+}
+const backHTML = () => '<div class="card-back"></div>';
+
+// hover tilt: the hovered card leans toward the pointer and its shine follows
+let tiltEl = null;
+document.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const card = e.target.closest?.('.card');
+  if (tiltEl && tiltEl !== card) untilt();
+  if (!card || card.closest('.v-face, .flip, .special') || reduce()) return;
+  const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  tiltEl = card; card.classList.add('tilting');
+  card.style.setProperty('--rx', `${(x - 0.5) * 18}deg`); card.style.setProperty('--ry', `${(0.5 - y) * 18}deg`);
+  card.style.setProperty('--mx', `${x * 100}%`); card.style.setProperty('--my', `${y * 100}%`);
+  card.style.setProperty('--fx', `${x * 100}%`); card.style.setProperty('--fy', `${y * 100}%`);
+});
+function untilt() { if (!tiltEl) return; tiltEl.classList.remove('tilting'); for (const p of ['--rx', '--ry']) tiltEl.style.removeProperty(p); tiltEl = null; }
+document.addEventListener('pointerleave', untilt);
+
+// ---------- pulling ----------
+function roll(n, pk) {
+  const out = [], touched = new Set(); let gained = 0, gods = 0, pities = 0;
+  S.hist ||= []; S.tierN ||= TIERS.map(() => 0); S.tierExp ||= TIERS.map(() => 0); S.finN ||= FINS.map(() => 0);
+  for (let k = 0; k < n * PER_PACK; k++) {
+    const slot = k % PER_PACK;
+    if (slot === 0) { pk.god = Math.random() < GOD_CHANCE; pk.hit = false; if (pk.god) gods++; }
+    const forced = !pk.god && !pk.hit && slot === PER_PACK - 1 && pityOf(pk) >= PITY - 1;
+    if (forced) pities++;
+    const c = pk.god ? drawFrom(pk, 3) : forced ? drawFrom(pk, 4) : drawFrom(pk), fin = rollFin(pk.boost || 1), holo = fin === 'h';
+    if (c.t >= 4) pk.hit = true;
+    if (slot === PER_PACK - 1) S.pity[pk.k] = pk.hit ? 0 : pityOf(pk) + 1;
+    S.tierN[c.t]++; S.finN[FIN[fin].i]++; pk.tierP.forEach((q, t) => (S.tierExp[t] += q));
+    const L = (S.luck ||= { since: [0, 0, 0], worst: [0, 0, 0], days: {} });
+    for (let j = 0; j < 3; j++) { if (c.t >= 4 + j) L.since[j] = 0; else if (++L.since[j] > L.worst[j]) L.worst[j] = L.since[j]; }
+    const dd = (L.days[dayKey()] ||= [0, 0, 0]); dd[0]++; if (c.t >= 4) dd[1]++; dd[2] += TIERS[c.t].pts * FIN[fin].mult;
+    S.hist.push([c.id, FIN[fin].i, pk.i, Date.now(), pk.god ? 1 : forced ? 2 : 0]);
+    const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fav: {}, first: 0, last: 0 });
+    const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
+    if (tot(o)) { S.shards += DUPE[c.t]; gained += DUPE[c.t]; }
+    const t = Date.now() * 1000 + (S.seq++ % 1000);
+    const lv0 = lvlOf(o); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= t; o.last = t; (o.lastF ||= {})[fin] = t; const lv1 = lvlOf(o);
+    if (c.s >= 0) touched.add(c.s);
+    out.push({ c, fin, holo, isNew, lvUp: lv0 && lv1 > lv0 ? lv1 : 0 });
+    if (c.t >= 4 || FIN[fin].i >= 3) S.best.unshift({ id: c.id, f: fin, t: Date.now() });
+  }
+  S.best.length = Math.min(S.best.length, 60);
+  if (S.luck) { const ks = Object.keys(S.luck.days); if (ks.length > 60) ks.sort((a, b) => dayMs(a) - dayMs(b)).slice(0, ks.length - 60).forEach((k) => delete S.luck.days[k]); }
+  if (S.hist.length > 600) S.hist.splice(0, S.hist.length - 500);
+  S.packs += n; S.cards += n * PER_PACK;
+  const completed = [];
+  for (const si of touched) { const s = SERIES[si]; if (s.members.length >= MIN_SET && !S.setsDone[s.id] && setProgress(s) === s.members.length) { S.setsDone[s.id] = Date.now(); completed.push(s); } }
+  onPulls(out, pk, n, gods);
+  persist();
+  return { cards: out, completed, gained, gods, pities };
+}
+
+// ---------- particles ----------
+function fxCanvas(host) {
+  const cv = document.createElement('canvas'); cv.className = 'fx'; host.append(cv);
+  const g = cv.getContext('2d'); let parts = [], raf = 0, alive = true;
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  size(); addEventListener('resize', size);
+  const loop = () => {
+    raf = 0; if (!alive) return;
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter((p) => p.life-- > 0);
+    for (const p of parts) {
+      p.vx *= 0.985; p.vy = p.vy * 0.985 + p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      g.globalAlpha = Math.min(1, p.life / 40); g.fillStyle = p.color;
+      if (p.rect) { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillRect(-p.s, -p.s * 0.45, p.s * 2, p.s * 0.9); g.restore(); }
+      else { g.beginPath(); g.arc(p.x, p.y, p.s, 0, 6.3); g.fill(); }
+    }
+    g.globalAlpha = 1;
+    if (parts.length) raf = requestAnimationFrame(loop);
+  };
+  return {
+    burst(x, y, colors, n = 60, confetti = false) {
+      if (reduce() || parts.length > 1400) return;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * 6.283, s = (confetti ? 4 : 2) + Math.random() * (confetti ? 9 : 6);
+        parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (confetti ? 5 : 0), g: confetti ? 0.16 : 0.03, life: 70 + Math.random() * 70, s: confetti ? 4 + Math.random() * 3 : 1.5 + Math.random() * 2.2, rect: confetti, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, color: colors[i % colors.length] });
+      }
+      if (!raf) raf = requestAnimationFrame(loop);
+    },
+    spray(x, y, dir = 1, n = 3) {
+      if (reduce() || parts.length > 1400) return;
+      for (let i = 0; i < n; i++) parts.push({ x, y, vx: dir * (1 + Math.random() * 3) + (Math.random() - 0.5) * 2, vy: -1 - Math.random() * 3, g: 0.2, life: 40 + Math.random() * 30, s: 1.5 + Math.random() * 2, rect: true, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.6, color: ['#ece9ff', '#ff2e88', '#22e4ff', '#c9c4ff', '#ffffff'][(Math.random() * 5) | 0] });
+      if (!raf) raf = requestAnimationFrame(loop);
+    },
+    stop() { alive = false; removeEventListener('resize', size); },
+  };
+}
+const centerOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const tierColors = (t) => (t >= 6 ? RAINBOW : [TIER_HEX[t], '#ffffff', TIER_HEX[t]]);
+
+// ---------- the pack ----------
+{ // zigzag (crimped) edges for the pack's seals
+  const T = 26, top = [], bot = [];
+  for (let i = 0; i <= T; i++) top.push(`${(i / T * 100).toFixed(2)}% ${i % 2 ? 0 : 9}%`);
+  for (let i = T; i >= 0; i--) bot.push(`${(i / T * 100).toFixed(2)}% ${i % 2 ? 100 : 97.6}%`);
+  document.documentElement.style.setProperty('--zz-top', `polygon(${top.join(',')}, 100% 100%, 0% 100%)`);
+  document.documentElement.style.setProperty('--zz-bot', `polygon(0% 0%, 100% 0%, ${bot.join(',')})`);
+}
+const packHTML = (stack = 0, p = PACK.std, god = false) => `<div class="pack${god ? ' god' : ''}" style="--pa:${p.a};--pb:${p.b};--pg:${p.g}">${stack ? `<div class="pack-stack">${Array.from({ length: stack }, (_, i) => `<span style="transform:translate(${(i + 1) * 5}px,${(i + 1) * -4}px) rotate(${(i + 1) * 2.2}deg);opacity:${0.85 - i * 0.12}"></span>`).join('')}</div>` : ''}
+  <div class="p-side l"></div><div class="p-side r"></div>
+  <div class="p-body"><div class="p-skin"></div>${p.face ? `<div class="p-face" style="background-image:url('${p.face}')"></div>` : ''}<div class="p-wrinkle"></div><div class="p-puff"></div><div class="p-glare"></div><div class="p-art"><div class="p-kanji${p.kanji.length < 2 ? ' one' : ''}">${god ? '神' : p.kanji}</div><div class="p-name">${god ? 'GOD PACK' : p.sub}</div><div class="p-tag">5 CARDS</div></div><div class="p-crimp"></div></div>
+  <div class="p-top"><div class="p-skin"></div><div class="p-wrinkle"></div><div class="p-puff"></div><div class="p-glare"></div><div class="p-crimp"></div><div class="p-tearhint"></div></div><div class="p-cut"></div></div>`;
+
+// Tear the top off: swipe across the top edge (either way), or tap the pack and it tears itself.
+function tearOpen(stage, ov, skip, fx, body) {
+  const pack = $('.pack', stage), top = $('.p-top', pack), cut = $('.p-cut', pack);
+  let p = 0, dir = 0, track = null, done = false, grain = 0, autoing = false, resolve;
+  const finished = new Promise((r) => (resolve = r));
+  const band = () => { const r = pack.getBoundingClientRect(); return { l: r.left - 20, r: r.right + 20, t: r.top - r.height * 0.18, b: r.top + r.height * 0.34, w: r.width }; };
+  const show = () => {
+    const d = dir || 1;
+    cut.style.clipPath = d > 0 ? `inset(0 ${(1 - p) * 100}% 0 0)` : `inset(0 0 0 ${(1 - p) * 100}%)`;
+    top.style.transformOrigin = d > 0 ? '100% 100%' : '0% 100%';
+    top.style.transform = `translateY(${-p * 7}px) perspective(300px) rotateX(${p * 34}deg) rotate(${d * p * p * 11}deg)`;
+  };
+  const finish = () => {
+    if (done) return; done = true; cleanup(); p = 1; show();
+    sfx.tear(); navigator.vibrate?.([10, 30, 16]);
+    const d = dir || 1, w = pack.offsetWidth;
+    if (!reduce()) {
+      top.animate([{ transform: top.style.transform, opacity: 1 }, { transform: `translate(${d * w * 0.5}px, ${-w * 0.45}px) rotate(${d * 38}deg)`, opacity: 1, offset: 0.4 },
+        { transform: `translate(${d * w * 1.3}px, ${w * 0.9}px) rotate(${d * 120}deg)`, opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+      pack.animate([{ scale: 1 }, { scale: 1.07, offset: 0.25 }, { scale: 0.97, offset: 0.6 }, { scale: 1 }], { duration: 460 });
+      $('.ov-stage', ov).animate([{ transform: 'none' }, { transform: 'translate(-7px, 5px)' }, { transform: 'translate(6px, -4px)' }, { transform: 'translate(-3px, 2px)' }, { transform: 'none' }], { duration: 320 });
+      const r = pack.getBoundingClientRect(); for (let i = 0; i < 12; i++) fx.spray(r.left + (i / 11) * r.width, r.top + r.height * 0.15, d, 3);
+    } else top.style.opacity = '0';
+    cut.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
+    resolve();
+  };
+  const advance = (dp, speed) => {
+    p = Math.min(1, p + dp); grain += dp * 30;
+    while (grain >= 1) { grain -= 1; sfx.grain(Math.min(1, speed)); const r = pack.getBoundingClientRect(), d = dir || 1; fx.spray(d > 0 ? r.left + p * r.width : r.right - p * r.width, r.top + r.height * 0.15, d, 2); }
+    show(); if (p >= 1) finish();
+  };
+  const auto = async () => {
+    if (autoing || done) return; autoing = true; if (!dir) dir = 1;
+    const from = p, t0 = performance.now(), ms = reduce() ? 1 : 180 + 420 * (1 - p);
+    while (!done) {
+      const k = Math.min(1, (performance.now() - t0) / ms), next = from + (1 - from) * (1 - (1 - k) ** 2);
+      advance(next - p, 0.6); if (k >= 1) { finish(); break; }
+      await new Promise(requestAnimationFrame);
+    }
+  };
+  const down = (e) => {
+    if (e.target.closest('button')) return;
+    sfx.unlock(); ov.setPointerCapture?.(e.pointerId);
+    const B = band(), inBand = e.clientX >= B.l && e.clientX <= B.r && e.clientY >= B.t && e.clientY <= B.b;
+    track = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), inBand, onPack: pack.contains(e.target), moved: 0, grab: !inBand && pack.contains(e.target) && !autoing };
+    if (track.grab) body.grab(e);
+  };
+  const move = (e) => {
+    if (!track) { if (!done && e.pointerType === 'mouse') body.aim(e.clientX, e.clientY, 0.7); return; }
+    if (done) return;
+    if (track.grab) { track.moved += Math.abs(e.clientX - track.x) + Math.abs(e.clientY - track.y); track.x = e.clientX; track.y = e.clientY; body.move(e); return; }
+    const B = band(), dx = e.clientX - track.x, now = performance.now(), dt = Math.max(1, now - track.t);
+    track.moved += Math.abs(dx) + Math.abs(e.clientY - track.y);
+    const inBand = e.clientY >= B.t && e.clientY <= B.b && e.clientX >= B.l && e.clientX <= B.r;
+    if (inBand || (dir && track.inBand)) {
+      track.inBand = true;
+      if (!dir && Math.abs(e.clientX - track.sx) > 8) dir = Math.sign(e.clientX - track.sx);
+      if (dir && dir * dx > 0) advance((dir * dx) / (B.w * 0.75), Math.abs(dx) / dt);
+    }
+    track.x = e.clientX; track.y = e.clientY; track.t = now;
+  };
+  const up = () => {
+    if (!track) return;
+    if (track.grab) body.drop();
+    const wasTap = track.moved < 12 && track.onPack; track = null;
+    if (done) return;
+    if (wasTap || p >= 0.45) auto();
+  };
+  const key = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auto(); } };
+  ov.addEventListener('pointerdown', down); ov.addEventListener('pointermove', move); ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
+  document.addEventListener('keydown', key);
+  const cleanup = () => { ov.removeEventListener('pointerdown', down); ov.removeEventListener('pointermove', move); ov.removeEventListener('pointerup', up); ov.removeEventListener('pointercancel', up); document.removeEventListener('keydown', key); };
+  skip.then(() => { if (!done) { done = true; cleanup(); resolve(); } });
+  if (!S.settings.tear) setTimeout(auto, reduce() ? 0 : 450);
+  return finished;
+}
+
+// ---------- the opening ----------
+let opening = false;
+async function openPacks(n) {
+  if (opening) return;
+  const pk = curPack();
+  if (!canAfford(n, pk)) { toast(`Not enough shards: ${fmt(n)} ${pk.name} pack${n > 1 ? 's' : ''} cost ${fmt(n * pk.cost)} 欠片`, true); return; }
+  opening = true; sfx.unlock(); untilt();
+  if (!S.settings.unlimited) S.shards -= n * pk.cost;
+  const { cards, completed, gained, gods, pities } = roll(n, pk), god = n === 1 && gods > 0;
+  const best = cards.reduce((a, x) => Math.max(a, x.c.t), 0);
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening ${n} pack${n > 1 ? 's' : ''}`);
+  ov.innerHTML = `<div class="ov-top"><span class="ov-title">${god ? '神 GOD PACK' : `${n > 1 ? fmt(n) + ' ' : ''}${pk.name.toUpperCase()} PACK${n > 1 ? 'S' : ''}`}</span><button class="btn sm" id="skipBtn">Skip ⏭</button></div>
+    <div class="ov-stage"><div class="stage-pack" style="--tc:${TIER_HEX[best]}"><div class="rays"></div>${packHTML(n > 1 ? Math.min(4, n - 1) : 0, pk, god)}</div></div>
+    <div class="ov-bottom"><div class="hint">${S.settings.tear ? '<b>Swipe across the top</b> to tear it open, or tap the pack' : 'Opening…'}</div></div>`;
+  document.body.append(ov); document.body.style.overflow = 'hidden';
+  const fx = fxCanvas(ov);
+  let skipNow; const skip = new Promise((r) => (skipNow = r)); let skipped = false;
+  skip.then(() => (skipped = true));
+  const pause = (ms) => Promise.race([wait(ms), skip]);
+  $('#skipBtn', ov).onclick = () => { sfx.tap(); skipNow(); };
+  const close = () => { fx.stop(); ov.remove(); document.body.style.overflow = ''; opening = false; route(); SCENE.wake(); if (achQueue.length) flushAch(); const ups = cards.filter((x) => x.lvUp), maxed = ups.filter((x) => x.lvUp === 5).length; if (ups.length) setTimeout(() => toast(`★ ${fmt(ups.length)} card${ups.length > 1 ? 's' : ''} leveled up${maxed ? ` · ${maxed} hit 5★!` : ''}`), 400); };
+  const stage = $('.stage-pack', ov), packBody = physBody($('.pack', stage), packRender);
+  ov.addEventListener('pointerleave', () => packBody.rest());
+
+  if (god) { stage.classList.add('lit'); sfx.special(6); fx.burst(...centerOf(stage), RAINBOW, 120, true); toast('神 GOD PACK: every card is Epic or better!'); }
+  await tearOpen(stage, ov, skip, fx, packBody);
+  $('.hint', ov).textContent = '';
+  // anticipation: the rarer the best card, the longer it glows and shakes
+  if (!skipped && best >= 3) {
+    stage.classList.add('lit', 'shake' + Math.min(3, best - 2)); sfx.rumble(best - 2);
+    await pause(350 + (best - 3) * 320);
+    stage.classList.remove('shake1', 'shake2', 'shake3');
+  } else await pause(220);
+
+  if (n === 1 && !skipped) {
+    await revealRow(ov, stage, cards, fx, skip, pause, () => skipped);
+    if (!skipped) { showActions(ov, close, completed, gained); return; }
+  } else if (!skipped) {
+    stage.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-30px) scale(1.15)', opacity: 0 }], { duration: 420, fill: 'forwards' });
+    fx.burst(...centerOf(stage), tierColors(best), 90);
+    sfx.whoosh(); await pause(350);
+    const big = cards.filter((x) => isSpecial(x, n)).sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank);
+    if (n >= 10 && S.settings.montage && !skipped) await montage(ov, cards, fx, skip);
+    for (const x of big) { if (skipped) break; await specialReveal(ov, x, fx, skip); }
+  }
+  showSummary(ov, cards, n, completed, close, gained, gods, pities);
+}
+
+async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped) {
+  const order = cards.map((x, i) => ({ ...x, i })).sort((a, b) => a.c.t - b.c.t || FIN[a.fin].i - FIN[b.fin].i || b.c.rank - a.c.rank); // rarest last
+  const row = document.createElement('div'); row.className = 'reveal';
+  row.innerHTML = order.map((x) => `<div class="slot"><div class="flip pre-${x.c.t}" style="--tc:${TIER_HEX[x.c.t]}" tabindex="0" role="button" aria-label="Reveal card"><div class="face">${backHTML()}</div><div class="face front">${cardHTML(x.c, { fin: x.fin, tag: 'div' })}</div></div>
+    <div class="tagline">${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}${(x.fin !== 'n' ? `<span class="tag fin-${x.fin}${x.fin === 'h' ? ' holo' : ''}">${FIN[x.fin].name.toUpperCase()}</span>` : '')}${setTag(x.c)}</div></div>`).join('');
+  const slots = $$('.slot', row);
+  slots.forEach((s) => (s.style.visibility = 'hidden'));
+  if (S.settings.handpull && !isSkipped()) {
+    const ovs = $('.ov-stage', ov); ovs.classList.add('pulling'); ovs.prepend(row);
+    await pullByHand(ov, stage, slots, skip);
+    stage.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(50px) scale(0.9)' }], { duration: 380, fill: 'forwards' });
+    setTimeout(() => { stage.remove(); ovs.classList.remove('pulling'); }, 380);
+  } else {
+    // the cards fly out of the pack into their slots
+    const from = stage.getBoundingClientRect();
+    stage.replaceWith(row);
+    const ghost = stage; ghost.style.cssText += `;position:fixed;left:${from.left}px;top:${from.top}px;width:${from.width}px;margin:0;z-index:4`; ov.append(ghost);
+    ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(60px) scale(0.92)' }], { duration: 600, delay: 250, fill: 'forwards' });
+    await Promise.all(slots.map((s, i) => {
+      const to = $('.flip', s).getBoundingClientRect(), f = document.createElement('div');
+      f.className = 'flying'; f.innerHTML = backHTML();
+      Object.assign(f.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px' });
+      const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height * 0.25 - (to.top + to.height / 2), k = (from.width * 0.8) / to.width;
+      ov.append(f); setTimeout(() => sfx.whoosh(), i * 90);
+      const a = f.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 0 }, { transform: `translate(${dx * 0.5}px, ${dy - 140}px) scale(${(k + 1) / 2}) rotate(${(i - 2) * 8}deg)`, opacity: 1, offset: 0.45 }, { transform: 'none', opacity: 1 }],
+        { duration: reduce() ? 1 : 650, delay: reduce() ? 0 : i * 90, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'both' });
+      skip.then(() => a.finish());
+      return a.finished.then(() => { s.style.visibility = ''; f.remove(); });
+    }));
+    ghost.remove();
+  }
+  slots.forEach((s) => (s.style.visibility = ''));
+  const bottom = $('.ov-bottom', ov);
+  bottom.innerHTML = `<div class="hint">Tap or flick the cards to flip them · drag them around</div><button class="btn cyan" id="flipAll">Reveal all</button>`;
+  let left = order.length, chain = Promise.resolve(), allDone;
+  const finished = new Promise((r) => (allDone = r));
+  const bodiesRow = slots.map((s) => {
+    const el = $('.flip', s);
+    const body = physBody(el, (b) => {
+      el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0) rotate(${b.rz}deg) rotateX(${b.ty}deg) rotateY(${b.f + b.tx}deg)`;
+      const c = $('.face.front .card', el), sx = Math.sin((b.f + b.tx) * Math.PI / 180), sy = Math.sin(b.ty * Math.PI / 180);
+      if (c) { c.style.setProperty('--mx', `${50 + sx * 80}%`); c.style.setProperty('--my', `${40 - sy * 80}%`); c.style.setProperty('--fx', `${50 + sx * 60}%`); c.style.setProperty('--fy', `${50 - sy * 60}%`); }
+    });
+    body.f = body.vf = body.tf = 0;
+    return body;
+  });
+  const flipOne = (idx, dir = 1) => (chain = chain.then(async () => {
+    const s = slots[idx], el = $('.flip', s), x = order[idx], b = bodiesRow[idx];
+    if (el.classList.contains('up')) return;
+    el.classList.add('up');
+    if (isSpecial(x, 1) && !isSkipped()) await specialReveal(ov, x, fx, skip);
+    b.tf = 180 * dir; b.vf += 300 * dir; wake(b); s.classList.add('shown'); sfx.flip();
+    setTimeout(() => { sfx.reveal(x.c.t); if (x.fin !== 'n') sfx.holo(); if (x.c.t >= 2 || x.fin !== 'n') fx.burst(...centerOf(el), x.fin !== 'n' ? RAINBOW : tierColors(x.c.t), 24 + x.c.t * 14 + FIN[x.fin].i * 20); }, reduce() ? 0 : 220);
+    if (--left === 0) { bottom.innerHTML = ''; allDone(); }
+  }));
+  slots.forEach((s, i) => {
+    const el = $('.flip', s), b = bodiesRow[i];
+    el.addEventListener('pointermove', (e) => { if (b.drag) b.move(e); else if (e.pointerType === 'mouse') b.aim(e.clientX, e.clientY, el.classList.contains('up') ? -1 : 1); });
+    el.addEventListener('pointerleave', () => { if (!b.drag) b.rest(); });
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); s.style.zIndex = 3; b.grab(e); });
+    const up = () => {
+      if (!b.drag) return;
+      const d = b.drag, dx = d.lx - d.px, vx = b.dvx, moved = b.drop(); setTimeout(() => (s.style.zIndex = ''), 600);
+      if (el.classList.contains('up')) return;
+      if (moved < 10) flipOne(i, 1); else if (Math.abs(vx) > 700 || Math.abs(dx) > 90) flipOne(i, Math.sign(vx || dx));
+    };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipOne(i); } };
+  });
+  const flipAll = async () => { $('#flipAll', ov)?.remove(); for (let i = 0; i < slots.length; i++) { flipOne(i); await chain; await pause(170); } };
+  $('#flipAll', ov).onclick = flipAll;
+  if (S.settings.autoflip) flipAll();
+  skip.then(() => { slots.forEach((s, i) => { const b = bodiesRow[i]; $('.flip', s).classList.add('up'); b.tf = b.f = 180; wake(b); s.classList.add('shown'); }); allDone(); });
+  await finished;
+}
+function pullByHand(ov, stage, slots, skip) {
+  return new Promise((resolve) => {
+    const pack = $('.pack', stage), stack = document.createElement('div'); stack.className = 'pull-stack';
+    stack.innerHTML = slots.map((_, i) => `<div class="pull-card" style="--i:${i}">${backHTML()}</div>`).join('');
+    pack.append(stack);
+    const bottom = $('.ov-bottom', ov);
+    bottom.innerHTML = `<div class="hint"><b>Drag a card up</b> to pull it out, or tap the pack</div><button class="btn cyan" id="pullAll">Pull all</button>`;
+    let next = 0, drag = null, finished = false, busy = 0;
+    const top = () => $$('.pull-card:not([data-out])', stack).at(-1);
+    const finish = () => { if (finished) return; finished = true; ov.removeEventListener('pointerdown', down); ov.removeEventListener('pointermove', move); ov.removeEventListener('pointerup', up); bottom.innerHTML = ''; resolve(); };
+    const fly = (el, rot = 0) => {
+      const i = next++, slot = slots[i], to = $('.flip', slot).getBoundingClientRect(), r = el.getBoundingClientRect();
+      const f = document.createElement('div'); f.className = 'flying'; f.innerHTML = backHTML();
+      Object.assign(f.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px' });
+      const dx = r.left - to.left, dy = r.top - to.top, k = r.width / to.width;
+      el.classList.add('gone'); el.style.visibility = 'hidden'; ov.append(f); sfx.whoosh(); busy++;
+      const a = f.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k}) rotate(${rot}deg)` }, { transform: `translate(${dx * 0.4}px, ${dy * 0.6 - 60}px) scale(${(k + 1) / 2}) rotate(${rot / 2}deg)`, offset: 0.4 }, { transform: 'none' }],
+        { duration: reduce() ? 1 : 520, easing: 'cubic-bezier(.25,.9,.3,1.1)', fill: 'both' });
+      a.finished.then(() => { slot.style.visibility = ''; f.remove(); busy--; if (next >= slots.length && !busy) finish(); });
+    };
+    const auto = (el) => { if (!el || el.dataset.out) return; el.dataset.out = 1; el.animate([{ transform: getComputedStyle(el).transform }, { transform: 'translateY(-55%)' }], { duration: reduce() ? 1 : 170, easing: 'ease-out', fill: 'forwards' }).finished.then(() => fly(el)); };
+    const down = (e) => {
+      if (e.target.closest('button') || finished) return;
+      const el = top(); if (!el || !pack.contains(e.target)) return;
+      ov.setPointerCapture?.(e.pointerId);
+      drag = { el, sx: e.clientX, sy: e.clientY, x: 0, y: 0, lt: performance.now(), vy: 0, moved: 0 };
+    };
+    const move = (e) => {
+      if (!drag) return;
+      const now = performance.now(), dt = Math.max(8, now - drag.lt), dx = e.clientX - drag.sx, dy = Math.min(0, e.clientY - drag.sy);
+      drag.vy = (dy - drag.y) / dt; drag.moved += Math.abs(dy - drag.y) + Math.abs(dx - drag.x); drag.x = dx; drag.y = dy; drag.lt = now;
+      drag.el.style.transform = `translate(${dx * 0.5}px, ${dy}px) rotate(${dx * 0.06}deg)`;
+      if (dy < -pack.offsetHeight * 0.4) { const el = drag.el; drag = null; el.dataset.out = 1; fly(el, dx * 0.06); }
+    };
+    const up = () => {
+      if (!drag) return; const d = drag; drag = null;
+      if (d.moved < 8) return auto(d.el);
+      if (d.y < -45 || d.vy < -0.7) { d.el.dataset.out = 1; return fly(d.el, d.x * 0.06); }
+      d.el.animate([{ transform: d.el.style.transform }, { transform: 'translateY(6px)' }, { transform: '' }], { duration: 320, easing: 'ease-out' }); d.el.style.transform = '';
+    };
+    ov.addEventListener('pointerdown', down); ov.addEventListener('pointermove', move); ov.addEventListener('pointerup', up);
+    $('#pullAll', ov).onclick = async () => { $('#pullAll', ov)?.remove(); for (let k = 0; k < slots.length; k++) { auto(top()); await wait(150); } };
+    skip.then(() => { stack.remove(); slots.forEach((s) => (s.style.visibility = '')); finish(); });
+  });
+}
+const isSpecial = (x, n) => x.c.t >= (n <= 10 ? 4 : 5) || x.fin === 'sig' || (n <= 10 && x.fin === 'alt');
+const setList = (l) => l.slice(0, 4).map((s) => esc(seriesName(s))).join(', ') + (l.length > 4 ? ` and ${fmt(l.length - 4)} more` : '');
+const setTag = (c) => { const s = seriesOf(c); if (!s || s.members.length < MIN_SET) return ''; return `<span class="tag setp">${setProgress(s)}/${s.members.length}</span>`; };
+
+function specialReveal(ov, x, fx, skip) {
+  return new Promise((resolve) => {
+    const c = x.c, sp = document.createElement('div');
+    sp.className = `special t-${c.t}`; sp.style.setProperty('--tc', TIER_HEX[c.t]);
+    sp.innerHTML = `<div class="lines"></div><div class="big-kanji">${TIERS[c.t].kanji}</div>
+      <div class="sp-tier">${x.fin !== 'n' ? FIN[x.fin].name.toUpperCase() + ' ' : ''}${TIERS[c.t].name.toUpperCase()}</div>
+      <div class="sp-card">${cardHTML(c, { fin: x.fin, tag: 'div' })}</div>
+      <div class="sp-name">${esc(c.name)}<small>${esc(seriesName(seriesOf(c)))} · ${oneIn(c.p * FIN[x.fin].p)} per card</small></div>
+      <div class="sp-tap">Tap to continue</div>`;
+    ov.append(sp); sfx.special(c.t);
+    const colors = x.fin !== 'n' || c.t >= 6 ? RAINBOW : tierColors(c.t);
+    setTimeout(() => { fx.burst(innerWidth / 2, innerHeight / 2, colors, 120, true); navigator.vibrate?.([30, 40, 60]); }, reduce() ? 0 : 520);
+    if (c.t >= 6) setTimeout(() => fx.burst(innerWidth / 2, innerHeight / 2, RAINBOW, 160, true), 1100);
+    const done = () => { sp.remove(); resolve(); };
+    let ready = false; setTimeout(() => (ready = true), reduce() ? 0 : 700);
+    sp.onclick = () => { if (ready) { sfx.tap(); done(); } };
+    skip.then(done);
+  });
+}
+
+function actionsHTML() {
+  return `<button class="btn neon" data-again="1">Open another</button>${MULTI.map((k) => `<button class="btn" data-again="${k}">Open ${fmt(k)}</button>`).join('')}<a class="btn" href="#/collection" data-closeov>Collection</a><button class="btn cyan" data-closeov>Done</button>`;
+}
+function wireActions(box, close) {
+  $$('[data-again]', box).forEach((b) => (b.onclick = () => { sfx.tap(); const k = +b.dataset.again; close(); setTimeout(() => openPacks(k), 60); }));
+  $$('[data-closeov]', box).forEach((b) => (b.onclick = () => { sfx.tap(); close(); }));
+}
+function showActions(ov, close, completed, gained) {
+  const b = $('.ov-bottom', ov);
+  b.innerHTML = `${gained ? `<div class="muted small">+${fmt(gained)} 欠片 from duplicates</div>` : ''}${completed.length ? `<div class="hint">🏮 Set${completed.length > 1 ? 's' : ''} complete: <b>${setList(completed)}</b></div>` : ''}<div class="row" style="justify-content:center">${actionsHTML()}</div>`;
+  wireActions(b, close); tickShards(); sfx.done();
+  if (completed.length) { sfx.setDone(); toast(`Set complete: ${seriesName(completed[0])}${completed.length > 1 ? ` +${completed.length - 1} more` : ''}`); }
+}
+
+function showSummary(ov, cards, n, completed, close, gained = 0, gods = 0, pities = 0) {
+  $('.ov-stage', ov).innerHTML = ''; $('.ov-bottom', ov).innerHTML = ''; $('#skipBtn', ov)?.remove();
+  const counts = TIERS.map(() => 0), fins = {}; let news = 0;
+  const stacks = new Map();
+  for (const x of cards) {
+    counts[x.c.t]++; if (x.fin !== 'n') fins[x.fin] = (fins[x.fin] || 0) + 1; if (x.isNew) news++;
+    const key = x.c.id + x.fin;
+    const st = stacks.get(key) || { ...x, count: 0 }; st.count++; if (x.isNew) st.isNew = st.isNew || x.isNew; st.lvUp = Math.max(st.lvUp || 0, x.lvUp || 0); stacks.set(key, st);
+  }
+  const list = [...stacks.values()].sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank);
+  const bestX = list[0];
+  const cell = (x, i) => `<div class="cell" style="animation-delay:${Math.min(i, 30) * 25}ms">${cardHTML(x.c, { fin: x.fin, count: x.count })}<div class="tagline" style="opacity:1">${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}</div></div>`;
+  const FIRST = 40;
+  const sum = document.createElement('div'); sum.className = 'summary';
+  sum.innerHTML = `<div class="summary-head"><h2>Opened ${fmt(n)} ${curPack().name} pack${n > 1 ? 's' : ''}</h2>${gods ? `<div class="godline">神 ${gods > 1 ? fmt(gods) + ' GOD PACKS' : 'GOD PACK'}!</div>` : ''}${pities ? `<div class="muted small">Pity kicked in ${pities}×</div>` : ''}
+    <div class="muted">Best pull: <b style="color:${TIER_HEX[bestX.c.t]}">${TIERS[bestX.c.t].name}</b> ${esc(bestX.c.name)} · ${fmt(cards.length)} cards saved</div>
+    ${news ? `<div style="color:var(--yellow);font-weight:900">✦ ${fmt(news)} new for your collection</div>` : ''}${gained ? `<div class="muted">+${fmt(gained)} 欠片 from duplicates</div>` : ''}
+    ${completed.length ? `<div class="hint">🏮 Set${completed.length > 1 ? 's' : ''} complete: <b>${setList(completed)}</b></div>` : ''}
+    <div class="counts">${TIERS.map((t, i) => counts[i] ? `<span class="count" style="--tc:${TIER_HEX[i]}">${t.name} ×${fmt(counts[i])}</span>` : '').reverse().join('')}${FINS.slice(1).reverse().map((f) => fins[f.k] ? `<span class="count tag fin-${f.k}${f.k === 'h' ? ' holo' : ''}" style="padding:7px 11px">${f.name.toUpperCase()} ×${fmt(fins[f.k])}</span>` : '').join('')}</div></div>
+    <div class="grid small">${list.slice(0, FIRST).map(cell).join('')}</div>
+    ${list.length > FIRST ? `<div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="showRest">Show the other ${fmt(list.length - FIRST)}</button></div>` : ''}
+    <div class="sum-actions">${actionsHTML()}</div>`;
+  $('.ov-stage', ov).append(sum);
+  wireActions(sum, close); tickShards();
+  $('#showRest', sum)?.addEventListener('click', (e) => { $('.grid', sum).insertAdjacentHTML('beforeend', list.slice(FIRST).map((x) => cell(x, 0)).join('')); e.target.closest('.row').remove(); });
+  sum.addEventListener('click', (e) => { const c = e.target.closest('[data-char]'); if (c) openChar(+c.dataset.char, c.dataset.fin); });
+  sfx.done(); if (completed.length) sfx.setDone();
+}
+
+// ---------- 3D viewer ----------
+function viewerHTML(c, fin) {
+  return `<div class="viewer" tabindex="0" aria-label="3D view: drag or use arrow keys to turn, F to flip, R to reset">
+    <div class="v-stage"><div class="v-card"><div class="v-face front">${cardHTML(c, { fin, tag: 'div' })}<div class="v-shade"></div></div><div class="v-face back">${backHTML()}<div class="v-shade"></div></div></div></div>
+    <div class="v-floor" style="--tc:${TIER_HEX[c.t]}"></div>
+    <div class="row"><button class="btn sm" data-v="flip">Flip</button><button class="btn sm" data-v="reset">Reset</button><span class="muted small">Drag to spin</span></div></div>`;
+}
+function wireViewer(box) {
+  const stage = $('.v-stage', box), body = $('.v-card', box), front = $('.v-face.front', box), back = $('.v-face.back', box), card = $('.card', front);
+  const R = Math.PI / 180, IDLE = reduce() ? 0 : 0.014;
+  let rx = -6, ry = -20, vx = 0, vy = 0, drag = null, target = null, raf = 0, last = 0, touched = -1e9, samples = [];
+  const paint = () => {
+    body.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    const facing = Math.cos(rx * R) * Math.cos(ry * R);
+    front.style.visibility = facing > 0 ? 'visible' : 'hidden'; back.style.visibility = facing < 0 ? 'visible' : 'hidden';
+    $('.v-shade', front).style.setProperty('--shade', (0.5 * (1 - Math.max(0, facing))).toFixed(3));
+    $('.v-shade', back).style.setProperty('--shade', (0.5 * (1 - Math.max(0, -facing))).toFixed(3));
+    const sx = Math.sin(ry * R), sy = Math.sin(rx * R);
+    card.style.setProperty('--mx', `${50 - sx * 90}%`); card.style.setProperty('--my', `${45 + sy * 90}%`);
+    card.style.setProperty('--fx', `${50 - sx * 60}%`); card.style.setProperty('--fy', `${50 + sy * 60}%`);
+  };
+  const tick = (now) => {
+    raf = 0; if (!box.isConnected) return;
+    const dt = Math.min(50, now - (last || now)); last = now;
+    if (target) { const k = 1 - Math.exp(-dt / 90); rx += (target.rx - rx) * k; ry += (target.ry - ry) * k; if (Math.abs(target.rx - rx) + Math.abs(target.ry - ry) < 0.05) { rx = target.rx; ry = target.ry; target = null; } }
+    else if (!drag && (vx || vy)) { rx += vx * dt; ry += vy * dt; const f = Math.exp(-dt / 400); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 0.004) vx = vy = 0; }
+    else if (!drag && IDLE && now - touched > 2500) ry += IDLE * dt;
+    paint();
+    if (target || drag || vx || vy || IDLE) raf = requestAnimationFrame(tick); else last = 0;
+  };
+  const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const turn = (x, y) => { vx = vy = 0; target = { rx: x, ry: y }; touched = performance.now(); go(); };
+  stage.addEventListener('pointerdown', (e) => { e.preventDefault(); if (drag) return; stage.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; target = null; vx = vy = 0; samples = []; touched = performance.now(); go(); });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const upside = Math.cos(rx * R) < 0 ? -1 : 1;
+    ry += (e.clientX - drag.x) * 0.5 * upside; rx -= (e.clientY - drag.y) * 0.5;
+    drag.x = e.clientX; drag.y = e.clientY;
+    const now = performance.now(); samples.push({ t: now, rx, ry }); samples = samples.filter((s) => now - s.t < 90);
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return; drag = null; touched = performance.now();
+    const a = samples[0], b = samples[samples.length - 1];
+    if (a && b.t > a.t && performance.now() - b.t < 60) { const cap = 1.5; vx = Math.max(-cap, Math.min(cap, (b.rx - a.rx) / (b.t - a.t))); vy = Math.max(-cap, Math.min(cap, (b.ry - a.ry) / (b.t - a.t))); if (Math.hypot(vx, vy) > 0.3) sfx.whoosh(); }
+    go();
+  };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  const flip = () => { sfx.flip(); turn(Math.round(rx / 360) * 360, Math.round((ry + 180) / 180) * 180); };
+  const reset = () => turn(Math.round(rx / 360) * 360 - 6, Math.round(ry / 360) * 360 - 20);
+  box.addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v === 'flip') flip(); else if (v === 'reset') reset(); });
+  box.addEventListener('keydown', (e) => {
+    const k = { ArrowLeft: [0, -25], ArrowRight: [0, 25], ArrowUp: [25, 0], ArrowDown: [-25, 0] }[e.key];
+    if (k) { e.preventDefault(); turn((target?.rx ?? rx) + k[0], (target?.ry ?? ry) + k[1]); } else if (e.key === 'f' || e.key === 'F') flip(); else if (e.key === 'r' || e.key === 'R') reset();
+  });
+  paint(); go();
+}
+
+// ---------- character popup ----------
+function openChar(id, preferFin) {
+  const c = BY_ID.get(id); if (!c) return;
+  sfx.unlock(); sfx.tap();
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  const render = () => {
+    const o = own(c), s = seriesOf(c), fin = preferFin && o?.[preferFin] ? preferFin : bestFin(o), setOk = s && s.members.length >= MIN_SET;
+    bg.innerHTML = `<div class="modal t-${c.t}" role="dialog" aria-modal="true" aria-labelledby="mName" style="--tc:${TIER_HEX[c.t]}"><button class="close" aria-label="Close">✕</button>
+      <div>${have(c) ? viewerHTML(c, fin) : `<div class="viewer"><div class="v-stage" style="cursor:default">${cardHTML(c, { tag: 'div', missing: true })}</div><p class="muted small">Not collected yet</p></div>`}</div>
+      <div class="details"><h2 id="mName">${esc(c.name)}</h2>${c.native ? `<div class="native">${esc(c.native)}</div>` : ''}
+        <div class="tier-pill t-${c.t}">${TIERS[c.t].kanji} ${TIERS[c.t].name.toUpperCase()}</div>
+        <dl class="kv"><dt>Series</dt><dd>${setOk ? `<a href="#/set/${s.id}" data-closemodal>${esc(seriesName(s))}</a>` : esc(seriesName(s))}${s && s.english && s.title !== s.english ? `<div class="muted small">${esc(s.title)}</div>` : ''}</dd>
+        ${tot(o) ? `<dt>Level</dt><dd><span class="lv-stars">${'★'.repeat(lvlOf(o))}<i>${'★'.repeat(5 - lvlOf(o))}</i></span>${lvlOf(o) < 5 ? `<div class="muted small">${fmt(gotOf(o))} copies pulled · ${fmt(LV[lvlOf(o)] - gotOf(o))} more for ${lvlOf(o) + 1}★</div>` : '<div class="muted small">Max level · +40% points</div>'}</dd>` : ''}
+        <dt>Popularity</dt><dd>#${fmt(c.rank)} of ${fmt(CHARS.length)} · ${fmt(c.fav)} favorites on AniList</dd>
+        <dt>Drop chance</dt><dd>${pct(c.p)} per card (${oneIn(c.p)})<div class="muted small">${pct(perPack(c.p))} per pack</div></dd>
+        <dt>Finishes</dt><dd><table class="fins"><tr><th></th><th>Chance per card</th><th>Value</th><th>Owned</th></tr>${FINS.map((f) => `<tr><td class="fin-${f.k}">${f.name}</td><td>${oneIn(c.p * FIN[f.k].p)}</td><td>${fmt(TIERS[c.t].pts * f.mult)}</td><td>${fmt(o?.[f.k] || 0)}</td></tr>`).join('')}</table></dd>
+        <dt>You own</dt><dd>${tot(o) ? `${fmt(tot(o))} ${tot(o) > 1 ? 'copies' : 'copy'}<div class="muted small">${fmt(Math.round(points(c)))} pts · first pulled ${dateStr(o.first / 1000)}</div>` : 'None yet'}</dd>
+        ${setOk ? `<dt>Set</dt><dd>${setProgress(s)} / ${s.members.length} collected${S.setsDone[s.id] ? ' · <span style="color:var(--yellow)">complete</span>' : ''}</dd>` : ''}</dl>
+        ${tot(o) ? `<div class="owned-row">${FINS.filter((f) => o[f.k]).map((f) => `<button class="btn sm${f.k === fin ? ' cyan' : ''}" data-show="${f.k}" aria-pressed="${f.k === fin}">${f.name}${o[f.k] > 1 ? ' ×' + o[f.k] : ''}</button>`).join('')}</div>` : ''}
+        <div class="owned-row">${tot(o) ? `<button class="btn sm" data-fav="${fin}" aria-pressed="${!!o.fav[fin]}">${o.fav[fin] ? '★' : '☆'} Favorite this ${FIN[fin].name.toLowerCase()}</button>` : ''}
+          ${tot(o) ? `<button class="btn sm" data-pin aria-pressed="${pinned(c.id, fin)}">${pinned(c.id, fin) ? '📌 On your shelf' : '📌 Add to showcase'}</button>` : ''}
+          ${tot(o) ? '<button class="btn sm" data-inspect>⛶ Inspect</button><button class="btn sm" data-gift>🎁 Send to a friend</button>' : `<button class="btn sm neon" data-craft>⚒ Craft for ${fmt(CRAFT[c.t])} 欠片</button>`}
+          <a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div></div></div>`;
+    $('.close', bg).onclick = closeM;
+    $$('[data-closemodal]', bg).forEach((a) => (a.onclick = closeM));
+    $$('[data-fav]', bg).forEach((b) => (b.onclick = () => { const k = b.dataset.fav; o.fav[k] = !o.fav[k]; persist(); sfx.tap(); render(); }));
+    $$('[data-show]', bg).forEach((b) => (b.onclick = () => { preferFin = b.dataset.show; sfx.flip(); render(); }));
+    $$('[data-pin]', bg).forEach((b) => (b.onclick = () => { togglePin(c.id, fin); sfx.tap(); render(); }));
+    $('[data-inspect]', bg)?.addEventListener('click', () => inspect(c, fin));
+    $('[data-craft]', bg)?.addEventListener('click', () => { if (craft(c)) render(); });
+    $('[data-gift]', bg)?.addEventListener('click', () => giftPanel(c, fin, $('.giftbox', bg), render));
+    const v = $('.viewer[tabindex]', bg); if (v) wireViewer(v);
+  };
+  const closeM = () => { bg.remove(); document.removeEventListener('keydown', onKey); if (!document.querySelector('.ov')) document.body.style.overflow = ''; refresh(); };
+  const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.inspect')) closeM(); };
+  bg.addEventListener('click', (e) => { if (e.target === bg) closeM(); });
+  document.addEventListener('keydown', onKey);
+  render(); document.body.append(bg); document.body.style.overflow = 'hidden';
+  $('.close', bg).focus({ preventScroll: true });
+}
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-char]');
+  if (c && !c.closest('.summary, .modal')) openChar(+c.dataset.char, c.dataset.fin);
+});
+
+// ---------- pages ----------
+const main = () => $('#main');
+let refresh = () => {};
+function heroHTML() {
+  return `<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. Packs never run out.</p></div>
+
+    <div class="hero-r">${S.settings.unlimited ? `<span class="muted small" style="font-weight:800;letter-spacing:.12em">PACKS READY</span><div class="inf">∞</div><span class="muted small">Playtest mode: unlimited packs. Every pack holds 5 cards. Watch for Holo, Full Art, Alt Color and Signed finishes.</span>`
+      : `<span class="muted small" style="font-weight:800;letter-spacing:.12em">欠片 SHARDS</span><div class="inf sh">${fmt(S.shards)}</div><span class="muted small">A pack costs ${PACK_COST}. You earn ${EARN} every 10 minutes (up to ${fmt(CAP)}), plus more for duplicates.</span>`}</div>
+    <div class="carousel" id="carousel" tabindex="0" role="listbox" aria-label="Pack type: drag or use arrow keys to spin, Enter to open"><div class="ring">${PACKS.map((p, i) => `<div class="cslot" data-i="${i}" role="option" aria-label="${esc(p.name)} pack"><div class="cspin">${packHTML(0, p)}</div></div>`).join('')}</div></div>
+    <div class="pack-label" id="packLabel"></div>
+    <div class="open-row"><button class="btn neon" data-open="1">Open pack</button>${MULTI.map((k) => `<button class="btn cyan" data-open="${k}">Open ${fmt(k)}</button>`).join('')}</div><div class="pity" id="pityBar"></div></section>`;
+}
+// ---------- the pack carousel: a ring of packs seen from above; drag to spin, it coasts and snaps ----------
+function initCarousel(box) {
+  const ring = $('.ring', box), slots = $$('.cslot', ring), N = slots.length, STEP = 360 / N, R = () => Math.min(600, Math.max(150, box.clientWidth * 0.4)), TILT = 24;
+  const packs = slots.map((sl) => physBody($('.pack', sl), packRender));
+  let a = -curPack().i * STEP, v = 0, target = a, drag = null, raf = 0, last = 0, shown = -1, lastTick = Math.round(-a / STEP);
+  const idx = () => ((Math.round(-a / STEP) % N) + N) % N;
+  const label = () => {
+    const p = PACKS[idx()]; if (shown === p.i) return; shown = p.i;
+    if (S.packSel !== p.k) { S.packSel = p.k; persist(); }
+    $('#packLabel').innerHTML = `<b style="--pg:${p.g}">${p.kanji} ${esc(p.name)}</b><span>${p.desc}${p.pool.length < CHARS.length ? ` ${fmt(p.pool.length)} characters.` : ''}</span><span class="pc">${S.settings.unlimited ? 'Free while unlimited is on' : `${fmt(p.cost)} 欠片 per pack`}</span>`;
+    slots.forEach((sl, i) => sl.setAttribute('aria-selected', i === p.i));
+    tickShards();
+  };
+  const paint = () => {
+    const r = R();
+    ring.style.transform = `translateZ(${-r * 0.95}px) rotateX(${-TILT}deg) rotateY(${a}deg)`;
+    slots.forEach((sl, i) => {
+      const rel = ((i * STEP + a) % 360 + 540) % 360 - 180, f = Math.cos(rel * Math.PI / 180);
+      sl.style.transform = `rotateY(${i * STEP}deg) translateZ(${r}px) rotateY(${-(i * STEP + a)}deg) rotateX(${TILT}deg)`; // stays upright and faces you
+      sl.style.filter = `brightness(${(0.42 + 0.58 * (f + 1) / 2 ** 1).toFixed(3)}) saturate(${(0.55 + 0.45 * (f + 1) / 2).toFixed(3)})`; sl.style.opacity = (0.55 + 0.45 * (f + 1) / 2).toFixed(3);
+      sl.style.zIndex = Math.round(f * 100) + 100;
+      sl.classList.toggle('front', Math.abs(rel) < STEP / 2);
+      packs[i].el.style.setProperty('--gx', `${50 - rel * 1.4}%`); // the foil shine sweeps as the ring turns
+    });
+    const n = Math.round(-a / STEP); if (n !== lastTick) { lastTick = n; sfx.tap(); }
+    label();
+  };
+  const tick = (now) => {
+    raf = 0; if (!box.isConnected) return;
+    const dt = Math.min(40, now - (last || now)); last = now;
+    if (!drag) {
+      if (Math.abs(v) > 0.04) { a += v * dt; v *= Math.exp(-dt / 420); target = Math.round(a / STEP) * STEP; }
+      else { v = 0; const k = 1 - Math.exp(-dt / 110); a += (target - a) * k; if (Math.abs(target - a) < 0.02) { a = target; twirl(); } }
+    }
+    paint();
+    if (drag || v || a !== target) raf = requestAnimationFrame(tick); else last = 0;
+  };
+  let spun = idx();
+  const twirl = () => { const i = idx(); if (i === spun || reduce()) { spun = i; return; } spun = i; const w = $('.cspin', slots[i]); w.getAnimations().forEach((x) => x.cancel()); w.animate([{ transform: 'rotateY(0) translateY(0)' }, { transform: 'rotateY(200deg) translateY(-18px)', offset: 0.55 }, { transform: 'rotateY(360deg) translateY(0)' }], { duration: 750, easing: 'cubic-bezier(.3,.7,.3,1)' }); sfx.whoosh(); };
+  const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const spinTo = (i) => { const cur = Math.round(-a / STEP), d = ((i - ((cur % N) + N) % N) % N + N + N / 2) % N - N / 2; target = -(cur + Math.round(d)) * STEP; v = 0; go(); };
+  box.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); sfx.unlock(); box.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, sx: e.clientX, t: performance.now(), moved: 0, slot: e.target.closest('.cslot') }; v = 0; go();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag) { const f = e.target.closest('.cslot.front'); if (f && e.pointerType === 'mouse') packs[+f.dataset.i].aim(e.clientX, e.clientY, 0.8); else packs.forEach((p) => p.hover && p.rest()); return; }
+    const now = performance.now(), dx = e.clientX - drag.x, dt = Math.max(8, now - drag.t), da = dx * 0.32;
+    a += da; v = v * 0.5 + (da / dt) * 0.5; drag.x = e.clientX; drag.t = now; drag.moved += Math.abs(dx);
+    packs.forEach((p) => p.hover && p.rest());
+  });
+  const up = () => {
+    if (!drag) return; const d = drag; drag = null;
+    if (performance.now() - d.t > 80) v = 0;
+    if (d.moved < 6 && d.slot) { const i = +d.slot.dataset.i; if (i === idx() && Math.abs(target - a) < 1) openPacks(1); else spinTo(i); }
+    go();
+  };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('pointerleave', () => packs.forEach((p) => p.rest()));
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); spinTo((idx() + (e.key === 'ArrowRight' ? 1 : -1) + N) % N); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPacks(1); }
+  });
+  addEventListener('resize', () => { if (box.isConnected) paint(); });
+  paint();
+}
+function statsHTML() {
+  const st = stats();
+  return `<div class="stats"><div class="stat"><b>${(st.unique / CHARS.length * 100).toFixed(1)}%</b><span>Collected (${fmt(st.unique)} / ${fmt(CHARS.length)})</span><div class="bar" style="margin-top:8px"><i style="width:${st.unique / CHARS.length * 100}%"></i></div></div>
+    <div class="stat"><b>${fmt(st.holos)}</b><span>With a rare finish</span></div><div class="stat"><b>${fmt(st.score)}</b><span>Collection points</span></div>
+    <div class="stat"><b>${fmt(st.sets)} / ${fmt(SETS.length)}</b><span>Sets complete</span></div><div class="stat"><b>${fmt(S.packs)}</b><span>Packs opened</span></div></div>`;
+}
+function ownedStacks() {
+  const out = [];
+  for (const id in S.owned) { const c = BY_ID.get(+id), o = S.owned[id]; if (!c) continue; for (const f of FINS) if (o[f.k]) out.push({ c, fin: f.k, count: o[f.k], fav: !!o.fav[f.k], last: o.lastF?.[f.k] || o.last }); }
+  return out;
+}
+function pageHome() {
+  const stacks = ownedStacks();
+  const latest = [...stacks].sort((a, b) => b.last - a.last).slice(0, 16);
+  const best = [...stacks].sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank).slice(0, 16);
+  const near = SETS.map((s) => ({ s, got: setProgress(s) })).filter((x) => x.got && x.got < x.s.members.length).sort((a, b) => b.got / b.s.members.length - a.got / a.s.members.length || b.s.members.length - a.s.members.length).slice(0, 4);
+  main().innerHTML = `${heroHTML()}<div class="section">${statsHTML()}</div>
+    ${latest.length ? `<section class="section"><div class="sec-head"><h2>Latest pulls</h2><a href="#/collection?sort=recent">See all →</a></div><div class="scroller">${latest.map((x) => cardHTML(x.c, x)).join('')}</div></section>
+    <section class="section"><div class="sec-head"><h2>Rarest in your binder</h2><a href="#/collection">Collection →</a></div><div class="scroller">${best.map((x) => cardHTML(x.c, x)).join('')}</div></section>` :
+    `<section class="section empty">Your binder is empty. Tear open your first pack above.</section>`}
+    ${missionsHTML()}
+    ${near.length ? `<section class="section"><div class="sec-head"><h2>Almost complete</h2><a href="#/sets">All sets →</a></div><div class="sets">${near.map((x) => setTile(x.s)).join('')}</div></section>` : ''}`;
+  initCarousel($('#carousel'));
+  tickShards();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-open]'); if (b) return openPacks(+b.dataset.open);
+});
+
+// collection
+const col = { q: '', tiers: new Set(), show: 'owned', sort: 'rarity', fin: '', dupes: false, fav: false, page: 1 };
+function colItems() {
+  const q = col.q.trim().toLowerCase(), out = [];
+  for (const c of CHARS) {
+    if (col.tiers.size && !col.tiers.has(c.t)) continue;
+    if (q && !(c.name.toLowerCase().includes(q) || (c.native || '').includes(q) || seriesName(seriesOf(c)).toLowerCase().includes(q) || (seriesOf(c)?.title || '').toLowerCase().includes(q) || `#${c.rank}` === q)) continue;
+    const o = own(c), n = tot(o);
+    if (!n) { if (col.show === 'owned' || col.fin || col.dupes || col.fav) continue; out.push({ c, missing: true }); continue; }
+    if (col.show === 'missing') continue;
+    const fin = col.fin === 'any' ? bestFin(o) : col.fin || bestFin(o);
+    if (col.fin === 'any' && fin === 'n') continue;
+    if (col.fin && col.fin !== 'any' && !o[col.fin]) continue;
+    const count = col.fin && col.fin !== 'any' ? o[col.fin] : n;
+    if (col.dupes && count < 2) continue;
+    if (col.fav && !anyFav(o)) continue;
+    out.push({ c, fin, count, fav: anyFav(o), last: o.last });
+  }
+  const s = { rarity: (a, b) => b.c.t - a.c.t || a.c.rank - b.c.rank, rank: (a, b) => a.c.rank - b.c.rank, recent: (a, b) => (b.last || 0) - (a.last || 0) || a.c.rank - b.c.rank,
+    copies: (a, b) => (b.count || 0) - (a.count || 0) || a.c.rank - b.c.rank, name: (a, b) => a.c.name.localeCompare(b.c.name) }[col.sort];
+  return out.sort(s);
+}
+function pageCollection(params) {
+  if (params.get('sort')) col.sort = params.get('sort');
+  main().innerHTML = `<h1>Collection</h1><p class="sub">${fmt(stats().unique)} of ${fmt(CHARS.length)} characters · ${fmt(S.cards)} cards pulled</p>
+    <div class="toolbar"><div class="row"><input class="field" id="cq" type="search" placeholder="Search a name, series or #rank" value="${esc(col.q)}" aria-label="Search">
+      <select class="select" id="cshow" aria-label="Show"><option value="owned">Owned</option><option value="missing">Missing</option><option value="all">All characters</option></select>
+      <select class="select" id="csort" aria-label="Sort"><option value="rarity">Rarest first</option><option value="rank">Most popular first</option><option value="recent">Newest pulls</option><option value="copies">Most copies</option><option value="name">A–Z</option></select></div>
+      <div class="row">${TIERS.map((t, i) => `<button class="chip" style="--tc:${TIER_HEX[i]}" data-tier="${i}" aria-pressed="${col.tiers.has(i)}">${t.kanji} ${t.name}</button>`).join('')}
+      <select class="select" id="cfin" aria-label="Finish" style="min-height:36px"><option value="">All finishes</option><option value="any">Any rare finish</option>${FINS.slice(1).map((f) => `<option value="${f.k}">${f.name}</option>`).join('')}</select><button class="chip" data-flag="dupes" aria-pressed="${col.dupes}">Duplicates</button><button class="chip" data-flag="fav" aria-pressed="${col.fav}">★ Favorites</button></div></div>
+    <div class="found" id="cfound"></div><div class="grid" id="cgrid"></div><div class="pager" id="cpager"></div>`;
+  $('#cshow').value = col.show; $('#csort').value = col.sort; $('#cfin').value = col.fin;
+  $('#cfin').onchange = (e) => { col.fin = e.target.value; col.page = 1; draw(); };
+  const draw = () => {
+    const items = colItems(), pages = Math.max(1, Math.ceil(items.length / PAGE)); col.page = Math.min(col.page, pages);
+    $('#cfound').textContent = `${fmt(items.length)} ${items.length === 1 ? 'card' : 'cards'}`;
+    $('#cgrid').innerHTML = items.length ? items.slice((col.page - 1) * PAGE, col.page * PAGE).map((x) => cardHTML(x.c, x)).join('') : `<div class="empty" style="grid-column:1/-1">${S.cards ? 'No cards match these filters.' : 'No cards yet. Go open a pack!'}</div>`;
+    $('#cpager').innerHTML = pages > 1 ? `<button class="btn sm" data-pg="-1" ${col.page === 1 ? 'disabled' : ''}>← Prev</button><span class="muted">Page ${col.page} of ${pages}</span><button class="btn sm" data-pg="1" ${col.page === pages ? 'disabled' : ''}>Next →</button>` : '';
+  };
+  let qt; $('#cq').oninput = (e) => { clearTimeout(qt); qt = setTimeout(() => { col.q = e.target.value; col.page = 1; draw(); }, 140); };
+  $('#cshow').onchange = (e) => { col.show = e.target.value; col.page = 1; draw(); };
+  $('#csort').onchange = (e) => { col.sort = e.target.value; col.page = 1; draw(); };
+  $$('[data-tier]').forEach((b) => (b.onclick = () => { const t = +b.dataset.tier; col.tiers.has(t) ? col.tiers.delete(t) : col.tiers.add(t); b.setAttribute('aria-pressed', col.tiers.has(t)); col.page = 1; draw(); }));
+  $$('[data-flag]').forEach((b) => (b.onclick = () => { const k = b.dataset.flag; col[k] = !col[k]; b.setAttribute('aria-pressed', col[k]); col.page = 1; draw(); }));
+  $('#cpager').onclick = (e) => { const b = e.target.closest('[data-pg]'); if (!b) return; col.page += +b.dataset.pg; draw(); scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' }); };
+  draw(); refresh = draw;
+}
+
+// sets
+function setTile(s) {
+  const got = setProgress(s), total = s.members.length, done = !!S.setsDone[s.id];
+  const faces = s.members.filter((c) => have(c)).sort((a, b) => b.t - a.t || a.rank - b.rank).slice(0, 5);
+  return `<a class="set${done ? ' done' : ''}" href="#/set/${s.id}">${done ? '<span class="hanko">完全</span>' : ''}<h3>${esc(seriesName(s))}</h3>
+    <div class="faces">${faces.length ? faces.map((c) => `<img src="${esc(c.img)}" alt="" loading="lazy">`).join('') : '<span class="none"></span>'}</div>
+    <div class="bar"><i style="width:${got / total * 100}%"></i></div><div class="meta"><span>${got} / ${total}</span><span>${(s.format || s.type || '').replace(/_/g, ' ')}</span></div></a>`;
+}
+const setsState = { q: '', sort: 'progress', started: false };
+function pageSets() {
+  main().innerHTML = `<h1>Sets</h1><p class="sub">Every anime with ${MIN_SET}+ characters in the pool is a set. Collect them all for the 完全 seal.</p>
+    <div class="toolbar"><div class="row"><input class="field" id="sq" type="search" placeholder="Search a series" value="${esc(setsState.q)}" aria-label="Search sets">
+      <select class="select" id="ssort" aria-label="Sort sets"><option value="progress">Most complete</option><option value="size">Biggest</option><option value="name">A–Z</option></select>
+      <button class="chip" id="sstarted" aria-pressed="${setsState.started}">Started only</button></div></div><div class="found" id="sfound"></div><div class="sets" id="slist"></div>`;
+  $('#ssort').value = setsState.sort;
+  const draw = () => {
+    const q = setsState.q.trim().toLowerCase();
+    let list = SETS.filter((s) => !q || seriesName(s).toLowerCase().includes(q) || s.title.toLowerCase().includes(q)).map((s) => ({ s, got: setProgress(s) }));
+    if (setsState.started) list = list.filter((x) => x.got);
+    list.sort({ progress: (a, b) => b.got / b.s.members.length - a.got / a.s.members.length || b.s.members.length - a.s.members.length, size: (a, b) => b.s.members.length - a.s.members.length, name: (a, b) => seriesName(a.s).localeCompare(seriesName(b.s)) }[setsState.sort]);
+    $('#sfound').textContent = `${fmt(list.length)} sets · ${fmt(Object.keys(S.setsDone).length)} complete`;
+    $('#slist').innerHTML = list.slice(0, 150).map((x) => setTile(x.s)).join('') || '<div class="empty" style="grid-column:1/-1">No sets match.</div>';
+  };
+  let qt; $('#sq').oninput = (e) => { clearTimeout(qt); qt = setTimeout(() => { setsState.q = e.target.value; draw(); }, 140); };
+  $('#ssort').onchange = (e) => { setsState.sort = e.target.value; draw(); };
+  $('#sstarted').onclick = (e) => { setsState.started = !setsState.started; e.target.setAttribute('aria-pressed', setsState.started); draw(); };
+  draw(); refresh = draw;
+}
+function pageSet(id) {
+  const s = SERIES.find((x) => x.id === id);
+  if (!s) { main().innerHTML = '<div class="empty">That set doesn’t exist. <a href="#/sets">All sets</a></div>'; return; }
+  const draw = () => {
+    const got = setProgress(s), total = s.members.length, done = S.setsDone[s.id];
+    main().innerHTML = `<div class="set-hero"><a href="#/sets" class="muted">← All sets</a><h1>${esc(seriesName(s))}</h1>${s.english && s.english !== s.title ? `<p class="sub">${esc(s.title)}</p>` : ''}
+      <div class="bar"><i style="width:${got / total * 100}%${done ? ';background:linear-gradient(90deg,#ffe14d,#ffb02e)' : ''}"></i></div>
+      <div class="row" style="justify-content:space-between"><b>${got} / ${total} collected${done ? ` · <span style="color:var(--yellow)">complete since ${dateStr(done)}</span>` : ''}</b><span class="muted small">Silhouettes are the ones you still need</span></div></div>
+      <div class="grid">${s.members.map((c) => { const o = own(c); return cardHTML(c, tot(o) ? { fin: bestFin(o), count: tot(o), fav: anyFav(o) } : { missing: true }); }).join('')}</div>`;
+  };
+  draw(); refresh = draw;
+}
+
+// profile & settings
+function pageProfile() {
+  const st = stats();
+  const tierOwned = TIERS.map((_, t) => CHARS.filter((c) => c.t === t && have(c)).length);
+  main().innerHTML = `<h1>Your profile</h1><p class="sub">Everything is saved in this browser.</p><div class="section">${statsHTML()}</div>
+    <section class="section"><div class="sec-head"><h2>Showcase</h2><span class="muted small">Pin up to 5 cards from their popup</span></div>${shelfHTML()}</section>
+    ${tradeHTML()}
+    <section class="section"><div class="sec-head"><h2>Achievements</h2><span class="muted small">${fmt(Object.keys(S.ach || {}).length)} / ${ACH.length} unlocked</span></div>${achHTML()}</section>
+    ${cosHTML()}
+    <section class="section panel"><h2 style="margin-bottom:14px">Rarity breakdown</h2><div class="tiers">${TIERS.map((t, i) => `<div class="tier-row" style="--tc:${TIER_HEX[i]}"><b>${t.kanji} ${t.name}</b><div class="bar"><i style="width:${tierOwned[i] / TIER_COUNT[i] * 100}%"></i></div><span>${fmt(tierOwned[i])} / ${fmt(TIER_COUNT[i])}</span></div>`).join('')}</div>
+      <p class="muted small" style="margin:14px 0 0">Odds per card: ${TIERS.map((t, i) => `${t.name} ${pct(TIER_P[i])}`).join(' · ')}.<br>Finishes per card: ${FINS.slice(1).map((f) => `${f.name} ${pct(f.p)}`).join(' · ')}.</p></section>
+    ${S.best.length ? `<section class="section"><div class="sec-head"><h2>Big pulls</h2><span class="muted small">Legendary and up, or Alt Color and Signed, newest first</span></div><div class="scroller">${S.best.slice(0, 20).map((b) => { const c = BY_ID.get(b.id); return c ? cardHTML(c, { fin: b.f || (b.h ? 'h' : 'n') }) : ''; }).join('')}</div></section>` : ''}
+    <div class="section settings-grid"><section class="panel"><h2>Settings</h2>
+      <label class="toggle">Sound effects<input type="checkbox" id="setSound" ${S.settings.sound ? 'checked' : ''}></label>
+      <label class="toggle">Volume<input type="range" id="setVol" min="0" max="1" step="0.05" value="${S.settings.volume}"></label>
+      <label class="toggle">Music<input type="checkbox" id="setMusic" ${S.settings.music ? 'checked' : ''}></label>
+      <label class="toggle">Music volume<input type="range" id="setMVol" min="0" max="1" step="0.05" value="${S.settings.musicVol}"></label>
+      <label class="toggle">Montage for 10+ packs<input type="checkbox" id="setMont" ${S.settings.montage ? 'checked' : ''}></label>
+      <label class="toggle">Unlimited packs (playtest)<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
+      <label class="toggle">Tear packs open by hand<input type="checkbox" id="setTear" ${S.settings.tear ? 'checked' : ''}></label>
+      <label class="toggle">Pull cards out by hand<input type="checkbox" id="setPull" ${S.settings.handpull ? 'checked' : ''}></label>
+      <label class="toggle">Flip all cards automatically<input type="checkbox" id="setFlip" ${S.settings.autoflip ? 'checked' : ''}></label>
+      <label class="toggle">Reduce animations<input type="checkbox" id="setMotion" ${S.settings.motion ? 'checked' : ''}></label></section>
+    <section class="panel" id="appPanel">${appHTML()}</section>
+    <section class="panel"><h2>Your save</h2><p class="muted">Download your collection as a file, or load one back (for another browser or computer).</p>
+      <div class="row"><button class="btn" id="exp">Download save</button><label class="btn">Load save<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+      <p class="muted small" style="margin-top:18px">Start over: wipes every card in this browser.</p><button class="btn" id="wipe" style="border-color:rgba(255,46,136,.5);color:var(--pink)">Reset collection</button></section></div>`;
+  const set = (k, v) => { S.settings[k] = v; persist(); sfx.config({ on: S.settings.sound, volume: S.settings.volume }); applyMotion(); };
+  $('#setSound').onchange = (e) => { set('sound', e.target.checked); sfx.unlock(); sfx.tap(); };
+  $('#setVol').oninput = (e) => set('volume', +e.target.value);
+  $('#setVol').onchange = () => { sfx.unlock(); sfx.reveal(3); };
+  $('#setTear').onchange = (e) => set('tear', e.target.checked);
+  $('#setPull').onchange = (e) => set('handpull', e.target.checked);
+  $('#setUnl').onchange = (e) => { set('unlimited', e.target.checked); tickShards(); };
+  wireTrade(); wireApp();
+  $('#setMusic').onchange = (e) => { set('music', e.target.checked); musicSync(); };
+  $('#setMVol').oninput = (e) => { set('musicVol', +e.target.value); musicSync(); };
+  $('#setMont').onchange = (e) => set('montage', e.target.checked);
+  $('#setFlip').onchange = (e) => set('autoflip', e.target.checked);
+  $('#setMotion').onchange = (e) => { set('motion', e.target.checked); SCENE.refresh(); };
+  $('#exp').onclick = () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
+    a.download = `shokan-save-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  $('#imp').onchange = async (e) => {
+    try { const d = JSON.parse(await e.target.files[0].text()); if (!d || typeof d.owned !== 'object') throw new Error(); S = Object.assign(blank(), d); S.settings = Object.assign(blank().settings, d.settings); migrate(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); toast('Save loaded'); route(); }
+    catch { toast('That file isn’t a SHŌKAN save', true); }
+  };
+  let armed = 0;
+  $('#wipe').onclick = (e) => {
+    if (Date.now() - armed > 4000) { armed = Date.now(); e.target.textContent = 'Click again to wipe everything'; return; }
+    const keep = S.settings; S = blank(); S.settings = keep; persist(); toast('Collection reset'); route();
+  };
+  refresh = () => {};
+}
+
+// ---------- showcase shelf ----------
+const pinned = (id, f) => (S.showcase || []).some((x) => x.id === id && x.f === f);
+function togglePin(id, f) {
+  S.showcase ||= [];
+  const i = S.showcase.findIndex((x) => x.id === id && x.f === f);
+  if (i >= 0) S.showcase.splice(i, 1);
+  else { if (S.showcase.length >= 5) { toast('Your shelf holds 5 cards: unpin one first', true); return; } S.showcase.push({ id, f }); }
+  persist(); checkAch();
+}
+function shelfHTML() {
+  const list = (S.showcase || []).map((x) => ({ c: BY_ID.get(x.id), f: x.f })).filter((x) => x.c);
+  return `<div class="shelf">${list.length ? list.map((x, i) => `<div class="shelf-slot" style="--d:${i}">${cardHTML(x.c, { fin: x.f })}</div>`).join('') : '<p class="muted" style="grid-column:1/-1;text-align:center;margin:30px 0">Open a card you own and press <b>📌 Add to showcase</b>.</p>'}</div>`;
+}
+
+// ---------- achievements ----------
+const ownedInTier = (t) => CHARS.reduce((a, c) => a + (c.t === t && have(c) ? 1 : 0), 0);
+const ACH = [
+  ['first', 'First rip', 'Open your first pack', 50, () => S.packs >= 1],
+  ['p100', 'Pack rat', 'Open 100 packs', 200, () => S.packs >= 100],
+  ['p1k', 'Pack hoarder', 'Open 1,000 packs', 500, () => S.packs >= 1000],
+  ['p10k', 'Pack legend', 'Open 10,000 packs', 1500, () => S.packs >= 10000],
+  ['u100', 'Starting a binder', 'Collect 100 characters', 150, () => stats().unique >= 100],
+  ['u500', 'Serious collector', 'Collect 500 characters', 400, () => stats().unique >= 500],
+  ['u1k', 'Archivist', 'Collect 1,000 characters', 800, () => stats().unique >= 1000],
+  ['u2500', 'Curator', 'Collect 2,500 characters', 1500, () => stats().unique >= 2500],
+  ['uall', 'Completionist', 'Collect every character', 5000, () => stats().unique >= CHARS.length],
+  ['fh', 'Shiny!', 'Pull a Holo', 50, () => (S.finN?.[1] || 0) > 0],
+  ['ffa', 'Edge to edge', 'Pull a Full Art', 100, () => (S.finN?.[2] || 0) > 0],
+  ['falt', 'Remix', 'Pull an Alt Color', 200, () => (S.finN?.[3] || 0) > 0],
+  ['fsig', 'Autograph', 'Pull a Signed card', 500, () => (S.finN?.[4] || 0) > 0],
+  ['t4', 'Legend', 'Pull a Legendary', 150, () => (S.tierN?.[4] || 0) > 0],
+  ['t5', 'Myth made real', 'Pull a Mythic', 400, () => (S.tierN?.[5] || 0) > 0],
+  ['t6', 'Touched by a god', 'Pull a Divine', 1000, () => (S.tierN?.[6] || 0) > 0],
+  ['all6', 'Pantheon', 'Own every Divine character', 3000, () => ownedInTier(6) === TIER_COUNT[6]],
+  ['god', '神', 'Open a god pack', 500, () => (S.gods || 0) > 0],
+  ['s1', 'Full set', 'Complete a set', 150, () => Object.keys(S.setsDone).length >= 1],
+  ['s10', 'Set hunter', 'Complete 10 sets', 500, () => Object.keys(S.setsDone).length >= 10],
+  ['s50', 'Set master', 'Complete 50 sets', 1500, () => Object.keys(S.setsDone).length >= 50],
+  ['op', 'King of the Pirates', 'Complete the ONE PIECE set', 1000, () => SETS.some((s) => s.title === 'ONE PIECE' && S.setsDone[s.id])],
+  ['holoset', 'Shining set', 'Own a whole set (3+) in Holo or better', 800, () => SETS.some((s) => s.members.every((c) => bestFin(own(c)) !== 'n' && have(c)))],
+  ['fuse1', 'Alchemist', 'Trade up once', 100, () => (S.fuses || 0) >= 1],
+  ['fuse100', 'Grand alchemist', 'Trade up 100 times', 1000, () => (S.fuses || 0) >= 100],
+  ['shelf', 'On display', 'Fill your showcase shelf', 100, () => (S.showcase || []).length >= 5],
+  ['daily', 'Busy day', 'Finish all 3 daily missions', 200, () => (S.dailyDone || 0) >= 1],
+  ['streak7', 'Every day', 'Finish your daily missions 7 days in a row', 1000, () => (S.streak || 0) >= 7],
+].map(([id, name, desc, reward, test]) => ({ id, name, desc, reward, test }));
+let achQueue = [];
+function checkAch() {
+  S.ach ||= {};
+  for (const a of ACH) {
+    if (S.ach[a.id]) continue;
+    let ok = false; try { ok = a.test(); } catch { ok = false; }
+    if (ok) { S.ach[a.id] = Date.now(); S.shards += a.reward; achQueue.push(a); }
+  }
+  if (achQueue.length) { persist(); if (!document.querySelector('.ov')) flushAch(); }
+}
+function flushAch() {
+  const q = achQueue; achQueue = [];
+  q.slice(0, 3).forEach((a, i) => setTimeout(() => { toast(`🏆 ${a.name}: +${fmt(a.reward)} 欠片`); sfx.setDone(); }, i * 700));
+  if (q.length > 3) setTimeout(() => toast(`🏆 +${q.length - 3} more achievements`), 2200);
+  tickShards();
+}
+function achHTML() {
+  S.ach ||= {};
+  return `<div class="achs">${ACH.map((a) => { const t = S.ach[a.id]; return `<div class="ach${t ? ' got' : ''}"><span class="ai">${t ? '🏆' : '🔒'}</span><b>${esc(a.name)}</b><span>${esc(a.desc)}</span><small>${t ? `Unlocked ${dateStr(t)}` : `+${fmt(a.reward)} 欠片`}</small></div>`; }).join('')}</div>`;
+}
+
+// ---------- daily missions (3 a day, reset at local midnight) ----------
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+function seeded(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
+const GENRE_PACKS = PACKS.filter((p) => p.genres);
+const MISSION_KINDS = [
+  (r) => { const g = [10, 25, 50][(r() * 3) | 0]; return { k: 'packs', goal: g, text: `Open ${g} packs`, reward: g === 10 ? 100 : g === 25 ? 200 : 300 }; },
+  (r) => { const t = [2, 3, 4][(r() * 3) | 0], g = { 2: 5, 3: 2, 4: 1 }[t]; return { k: 'tier', p: t, goal: g, text: `Pull ${g} ${TIERS[t].name}-or-better card${g > 1 ? 's' : ''}`, reward: { 2: 150, 3: 250, 4: 400 }[t] }; },
+  (r) => { const f = r() < 0.6 ? 1 : 2, g = f === 1 ? 3 : 1; return { k: 'fin', p: f, goal: g, text: `Pull ${g} ${FINS[f].name}-or-better finish${g > 1 ? 'es' : ''}`, reward: f === 1 ? 150 : 300 }; },
+  (r) => { const p = GENRE_PACKS[(r() * GENRE_PACKS.length) | 0], g = r() < 0.5 ? 3 : 5; return { k: 'genre', p: p.k, goal: g, text: `Open ${g} ${p.name} packs`, reward: g === 3 ? 150 : 250 }; },
+  (r) => { const g = r() < 0.5 ? 10 : 25; return { k: 'new', goal: g, text: `Collect ${g} new characters`, reward: g === 10 ? 150 : 300 }; },
+  (r) => { const g = r() < 0.6 ? 1 : 3; return { k: 'fuse', goal: g, text: `Trade up ${g} time${g > 1 ? 's' : ''}`, reward: g === 1 ? 200 : 400 }; },
+];
+function daily() {
+  const key = dayKey();
+  if (S.daily?.key === key) return S.daily;
+  const prev = S.daily, r = seeded('shokan' + key), kinds = MISSION_KINDS.map((f, i) => ({ f, o: r() })).sort((a, b) => a.o - b.o).slice(0, 3);
+  // the streak continues only if yesterday's missions were all finished
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (!(prev && prev.key === dayKey(y) && prev.bonus)) S.streak = prev?.key === key ? S.streak : 0;
+  S.daily = { key, list: kinds.map((x) => ({ ...x.f(r), prog: 0, claimed: false })), bonus: false };
+  persist();
+  return S.daily;
+}
+function bumpMission(k, amt, test = () => true) {
+  const d = daily(); let changed = false;
+  for (const m of d.list) if (m.k === k && !m.claimed && m.prog < m.goal && test(m)) { m.prog = Math.min(m.goal, m.prog + amt(m)); changed = true; }
+  return changed;
+}
+function onPulls(out, pk, n, gods) {
+  S.gods = (S.gods || 0) + gods; if (pk.k === 'feat') S.featN = (S.featN || 0) + n;
+  bumpMission('packs', () => n);
+  bumpMission('genre', () => n, (m) => m.p === pk.k);
+  bumpMission('tier', (m) => out.filter((x) => x.c.t >= m.p).length);
+  bumpMission('fin', (m) => out.filter((x) => FIN[x.fin].i >= m.p).length);
+  bumpMission('new', () => out.filter((x) => x.isNew === 'new').length);
+  setTimeout(checkAch, 0);
+}
+function missionsHTML() {
+  const d = daily(), all = d.list.every((m) => m.claimed), now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  const left = mid - now, hh = Math.floor(left / 3600000), mm = Math.floor(left / 60000) % 60;
+  return `<section class="section panel missions"><div class="sec-head"><h2>Daily missions</h2><span class="muted small">New missions in ${hh}h ${mm}m · streak ${S.streak || 0} 🔥</span></div>
+    ${d.list.map((m, i) => `<div class="mission${m.claimed ? ' done' : ''}"><div><b>${esc(m.text)}</b><div class="bar"><i style="width:${m.prog / m.goal * 100}%"></i></div></div><span class="mp">${fmt(m.prog)} / ${fmt(m.goal)}</span>
+      ${m.claimed ? '<span class="mc">✓</span>' : `<button class="btn sm${m.prog >= m.goal ? ' neon' : ''}" data-claim="${i}" ${m.prog >= m.goal ? '' : 'disabled'}>+${fmt(m.reward)} 欠片</button>`}</div>`).join('')}
+    <div class="mission bonus${d.bonus ? ' done' : ''}"><div><b>Finish all three</b><span class="muted small"> · bonus + streak</span></div><span></span>${d.bonus ? '<span class="mc">✓</span>' : `<button class="btn sm${all ? ' neon' : ''}" data-claim="bonus" ${all ? '' : 'disabled'}>+300 欠片</button>`}</div></section>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-claim]'); if (!b) return;
+  const d = daily();
+  if (b.dataset.claim === 'bonus') { if (d.bonus || !d.list.every((m) => m.claimed)) return; d.bonus = true; S.shards += 300; S.streak = (S.streak || 0) + 1; S.dailyDone = (S.dailyDone || 0) + 1; }
+  else { const m = d.list[+b.dataset.claim]; if (!m || m.claimed || m.prog < m.goal) return; m.claimed = true; S.shards += m.reward; }
+  sfx.done(); persist(); checkAch(); tickShards(); refresh();
+});
+
+// ---------- trade-up: 10 spare copies of one tier become 1 card of the next ----------
+const FUSE_N = 10;
+// spare copies: normal-finish duplicates only (your first copy and every rare finish are kept)
+const spareN = (o) => (o ? (o.h + o.fa + o.alt + o.sig > 0 ? o.n : Math.max(0, o.n - 1)) : 0);
+function spares(t) {
+  const out = [];
+  for (const c of CHARS) if (c.t === t) { const k = spareN(own(c)); if (k) out.push({ c, k }); }
+  return out.sort((a, b) => b.k - a.k || b.c.rank - a.c.rank); // use the most-duplicated, least popular first
+}
+const tu = { t: 0 };
+function pageTradeup() {
+  const draw = () => {
+    const rows = TIERS.slice(0, 6).map((t, i) => ({ i, n: spares(i).reduce((a, x) => a + x.k, 0) }));
+    if (!rows[tu.t]) tu.t = 0;
+    const pick = [], sp = spares(tu.t); for (const x of sp) for (let j = 0; j < x.k && pick.length < FUSE_N; j++) pick.push(x.c);
+    const ready = pick.length >= FUSE_N;
+    main().innerHTML = `<h1>Trade-up</h1><p class="sub">Fuse ${FUSE_N} spare copies of one tier into 1 random card of the next tier. Only extra normal copies are used: you always keep your first copy and every rare finish.</p>
+      <div class="row section">${rows.map((r) => `<button class="chip" style="--tc:${TIER_HEX[r.i]}" data-tu="${r.i}" aria-pressed="${r.i === tu.t}">${TIERS[r.i].kanji} ${TIERS[r.i].name} → ${TIERS[r.i + 1].name} · ${fmt(r.n)} spare</button>`).join('')}</div>
+      <section class="section panel fuse"><div class="fuse-ring">${pick.map((c, i) => `<div class="fuse-card" style="--a:${i * 36}deg">${cardHTML(c, { tag: 'div' })}</div>`).join('')}${Array.from({ length: FUSE_N - pick.length }, (_, i) => `<div class="fuse-card empty" style="--a:${(pick.length + i) * 36}deg"></div>`).join('')}
+        <div class="fuse-core" style="--tc:${TIER_HEX[tu.t + 1]}">${TIERS[tu.t + 1].kanji}</div></div>
+        <div class="row" style="justify-content:center"><button class="btn neon" id="fuseBtn" ${ready ? '' : 'disabled'}>Fuse into a ${TIERS[tu.t + 1].name}</button>${ready && spares(tu.t).reduce((a, x) => a + x.k, 0) >= FUSE_N * 2 ? '<button class="btn cyan" id="fuseAll">Fuse all</button>' : ''}</div>
+        <p class="muted small" style="text-align:center">${ready ? `Uses: ${[...new Set(pick.map((c) => c.name))].slice(0, 6).map(esc).join(', ')}${new Set(pick).size > 6 ? '…' : ''}` : `You need ${FUSE_N - pick.length} more spare ${TIERS[tu.t].name} copies.`} · Trade-ups so far: ${fmt(S.fuses || 0)}</p></section>`;
+    $$('[data-tu]').forEach((b) => (b.onclick = () => { tu.t = +b.dataset.tu; sfx.tap(); draw(); }));
+    $('#fuseBtn')?.addEventListener('click', () => fuse(pick, tu.t));
+    $('#fuseAll')?.addEventListener('click', () => fuseAll(tu.t));
+  };
+  draw(); refresh = draw;
+}
+function consume(list) { for (const c of list) { const o = own(c); o.n--; } }
+function fuseResult(t) {
+  const c = drawFrom(PACK.std, t + 1); const pool = c.t === t + 1 ? c : CHARS.find((x) => x.t === t + 1);
+  const fin = rollFin(), o = (S.owned[pool.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fav: {}, first: 0, last: 0 });
+  const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
+  const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
+  S.fuses = (S.fuses || 0) + 1; bumpMission('fuse', () => 1);
+  if (pool.s >= 0) { const s = SERIES[pool.s]; if (s.members.length >= MIN_SET && !S.setsDone[s.id] && setProgress(s) === s.members.length) { S.setsDone[s.id] = Date.now(); toast(`🏮 Set complete: ${seriesName(s)}`); } }
+  return { c: pool, fin, isNew };
+}
+async function fuse(pick, t) {
+  if (pick.length < FUSE_N || opening) return;
+  opening = true; sfx.unlock();
+  const ring = $('.fuse-ring'), cards = $$('.fuse-card:not(.empty)', ring), core = $('.fuse-core', ring), [cx, cy] = centerOf(core);
+  consume(pick); const x = fuseResult(t); persist();
+  sfx.rumble(2);
+  await Promise.all(cards.map((el, i) => { const [ex, ey] = centerOf(el); return el.animate([{ transform: getComputedStyle(el).transform, opacity: 1 }, { transform: `translate(${cx - ex}px, ${cy - ey}px) rotate(${360 + i * 20}deg) scale(0.2)`, opacity: 0.2 }], { duration: reduce() ? 1 : 700 + i * 40, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }).finished; }));
+  core.animate([{ scale: 1, filter: 'brightness(1)' }, { scale: 1.6, filter: 'brightness(3)' }, { scale: 1, filter: 'brightness(1)' }], { duration: 400 });
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="ov-top"></div><div class="ov-stage"></div><div class="ov-bottom"></div>'; document.body.append(ov);
+  const fx = fxCanvas(ov); fx.burst(innerWidth / 2, innerHeight / 2, tierColors(x.c.t), 140, true);
+  await specialReveal(ov, x, fx, new Promise(() => {}));
+  fx.stop(); ov.remove(); opening = false; checkAch(); flushAch(); refresh();
+}
+function fuseAll(t) {
+  if (opening) return;
+  const got = [];
+  for (let guard = 0; guard < 500; guard++) {
+    const pick = [], sp = spares(t); for (const x of sp) for (let j = 0; j < x.k && pick.length < FUSE_N; j++) pick.push(x.c);
+    if (pick.length < FUSE_N) break; consume(pick); got.push(fuseResult(t));
+  }
+  persist(); checkAch(); flushAch();
+  if (!got.length) return;
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="ov-top"></div><div class="ov-stage"></div><div class="ov-bottom"></div>'; document.body.append(ov);
+  opening = true;
+  showSummary(ov, got, 0, [], () => { ov.remove(); document.body.style.overflow = ''; opening = false; refresh(); }, 0, 0, 0);
+  $('.summary-head h2', ov).textContent = `Fused ${fmt(got.length)} times`;
+  $('.sum-actions', ov).innerHTML = '<button class="btn cyan" data-closeov>Done</button>';
+  $('[data-closeov]', ov).onclick = () => { ov.remove(); document.body.style.overflow = ''; opening = false; refresh(); };
+}
+
+// ---------- binder: a real book; drag a page to turn it ----------
+const bind = { sort: 'rank', show: 'all', spread: 0 };
+function binderItems() {
+  let list = bind.show === 'owned' ? CHARS.filter((c) => have(c)) : CHARS.slice();
+  const by = {
+    rank: (a, b) => a.rank - b.rank,
+    anime: (a, b) => seriesName(seriesOf(a)).localeCompare(seriesName(seriesOf(b))) || a.rank - b.rank,
+    rarity: (a, b) => b.t - a.t || a.rank - b.rank,
+    name: (a, b) => a.name.localeCompare(b.name),
+    newest: (a, b) => (own(b)?.last || 0) - (own(a)?.last || 0) || a.rank - b.rank,
+    fin: (a, b) => FIN[bestFin(own(b))].i - FIN[bestFin(own(a))].i || (have(b) ? 1 : 0) - (have(a) ? 1 : 0) || a.rank - b.rank,
+  }[bind.sort];
+  return list.sort(by);
+}
+function pageBinder() {
+  const single = () => innerWidth < 760, per = () => (single() ? 9 : 18);
+  let items = binderItems(), turning = false;
+  const pages = () => Math.max(1, Math.ceil(items.length / per()));
+  const pocket = (c) => (c ? `<div class="pocket">${have(c) ? cardHTML(c, { fin: bestFin(own(c)), count: tot(own(c)), fav: anyFav(own(c)) }) : cardHTML(c, { missing: true })}</div>` : '<div class="pocket empty"></div>');
+  const pageHTML = (pi) => { const a = pi * 9; return `<div class="pgrid">${Array.from({ length: 9 }, (_, i) => pocket(items[a + i])).join('')}</div><span class="pnum">${pi + 1}</span>`; };
+  main().innerHTML = `<div class="sec-head"><div><h1>Binder</h1><p class="sub">${fmt(stats().unique)} of ${fmt(CHARS.length)} pockets filled</p></div></div>
+    <div class="toolbar"><div class="row"><select class="select" id="bsort" aria-label="Sort"><option value="rank">Number (1–${fmt(CHARS.length)})</option><option value="anime">Anime A–Z</option><option value="rarity">Rarity</option><option value="fin">Best finish</option><option value="name">Name A–Z</option><option value="newest">Newest pulls</option></select>
+      <select class="select" id="bshow" aria-label="Show"><option value="all">Every pocket (missing shown)</option><option value="owned">Only cards I own</option></select>
+      <input class="field" id="bjump" type="search" placeholder="Jump to a name, anime or #rank" aria-label="Jump to" style="flex:1 1 220px"></div></div>
+    <div class="book-wrap"><div class="book${single() ? ' single' : ''}" id="book"><div class="page left" id="pl"></div>${single() ? '' : '<div class="page right" id="pr"></div>'}<div class="spine"></div></div></div>
+    <div class="pager"><button class="btn sm" id="bprev">← Prev</button><span class="muted" id="bpi"></span><button class="btn sm" id="bnext">Next →</button></div>
+    <p class="muted small" style="text-align:center">Drag a page to turn it · arrow keys work too</p>`;
+  $('#bsort').value = bind.sort; $('#bshow').value = bind.show;
+  const book = $('#book');
+  const render = () => {
+    bind.spread = Math.max(0, Math.min(bind.spread, pages() - 1));
+    const s = bind.spread;
+    if (single()) $('#pl').innerHTML = pageHTML(s);
+    else { $('#pl').innerHTML = pageHTML(s * 2); $('#pr').innerHTML = pageHTML(s * 2 + 1); }
+    $('#bpi').textContent = single() ? `Page ${s + 1} of ${fmt(pages())}` : `Pages ${s * 2 + 1}–${s * 2 + 2} of ${fmt(pages() * 2)}`;
+    $('#bprev').disabled = s === 0; $('#bnext').disabled = s >= pages() - 1;
+  };
+  // a page leaf turns around the spine: forward from the right page, back from the left
+  function makeLeaf(dir) {
+    const s = bind.spread, ns = s + dir, leaf = document.createElement('div');
+    leaf.className = `leaf ${dir > 0 ? 'fwd' : 'back'}${single() ? ' single' : ''}`;
+    let front, back, under;
+    if (single()) { front = pageHTML(dir > 0 ? s : ns); back = ''; under = pageHTML(dir > 0 ? ns : s); }
+    else if (dir > 0) { front = pageHTML(s * 2 + 1); back = pageHTML(ns * 2); under = pageHTML(ns * 2 + 1); }
+    else { front = pageHTML(s * 2); back = pageHTML(ns * 2 + 1); under = pageHTML(ns * 2); }
+    leaf.innerHTML = `<div class="lf front page">${front}</div><div class="lf backf page">${back}</div><div class="lshade"></div>`;
+    if (single()) { if (dir > 0) $('#pl').innerHTML = under; else { leaf.style.transform = 'rotateY(-180deg)'; } }
+    else (dir > 0 ? $('#pr') : $('#pl')).innerHTML = under;
+    book.append(leaf);
+    return { leaf, ns, sign: single() || dir > 0 ? -1 : 1, from: single() && dir < 0 ? -180 : 0 };
+  }
+  const setAng = (L, deg) => { L.leaf.style.transform = `rotateY(${deg}deg)`; $('.lshade', L.leaf).style.opacity = (Math.sin(Math.abs(deg) * Math.PI / 180) * 0.45).toFixed(3); };
+  async function finishTurn(L, cur, done) {
+    const end = done ? (L.from === -180 ? 0 : L.sign * 180) : L.from;
+    const a = L.leaf.animate([{ transform: `rotateY(${cur}deg)` }, { transform: `rotateY(${end}deg)` }], { duration: reduce() ? 1 : 260 + Math.abs(end - cur) * 2.2, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'forwards' });
+    if (done) setTimeout(() => sfx.flip(), 120);
+    await a.finished;
+    if (done) bind.spread = L.ns;
+    L.leaf.remove(); render(); turning = false;
+  }
+  async function turn(dir) {
+    if (turning || bind.spread + dir < 0 || bind.spread + dir > pages() - 1) return;
+    turning = true; const L = makeLeaf(dir); setAng(L, L.from); sfx.whoosh(); await finishTurn(L, L.from, true);
+  }
+  let drag = null;
+  book.addEventListener('pointerdown', (e) => {
+    if (turning || e.button > 0) return;
+    const r = book.getBoundingClientRect(), x = e.clientX - r.left, onRight = single() ? x > r.width * 0.5 : x > r.width / 2;
+    drag = { x0: e.clientX, y0: e.clientY, dir: onRight ? 1 : -1, L: null, w: single() ? r.width : r.width / 2, ang: 0, v: 0, t: performance.now(), target: e.target };
+  });
+  book.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.L) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - drag.y0)) return;
+      const dir = dx < 0 ? 1 : -1;
+      if (bind.spread + dir < 0 || bind.spread + dir > pages() - 1) { drag = null; return; }
+      drag.dir = dir; turning = true; drag.L = makeLeaf(dir); book.setPointerCapture(e.pointerId); sfx.whoosh();
+    }
+    const L = drag.L, p = Math.max(0, Math.min(1, (L.from === -180 ? dx : -dx * drag.dir) / (drag.w * 1.6)));
+    const ang = L.from === -180 ? -180 + p * 180 : L.sign * 180 * p;
+    const now = performance.now(); drag.v = (ang - drag.ang) / Math.max(8, now - drag.t); drag.ang = ang; drag.t = now; setAng(L, ang);
+  });
+  const up = () => {
+    if (!drag) return; const d = drag; drag = null;
+    if (!d.L) return;
+    const prog = Math.abs(d.ang - d.L.from) / 180, flick = Math.abs(d.v) > 0.25 && Math.sign(d.v) === Math.sign((d.L.from === -180 ? 0 : d.L.sign * 180) - d.L.from);
+    finishTurn(d.L, d.ang, prog > 0.4 || flick);
+  };
+  book.addEventListener('pointerup', up); book.addEventListener('pointercancel', up);
+  book.addEventListener('click', (e) => { if (turning) e.stopPropagation(); }, true);
+  $('#bprev').onclick = () => turn(-1); $('#bnext').onclick = () => turn(1);
+  const key = (e) => { if (!book.isConnected) return removeEventListener('keydown', key); if (document.querySelector('.modal-bg, .ov') || e.target.matches('input, select')) return; if (e.key === 'ArrowRight') turn(1); else if (e.key === 'ArrowLeft') turn(-1); };
+  addEventListener('keydown', key);
+  $('#bsort').onchange = (e) => { bind.sort = e.target.value; items = binderItems(); bind.spread = 0; render(); };
+  $('#bshow').onchange = (e) => { bind.show = e.target.value; items = binderItems(); bind.spread = 0; render(); };
+  let jt; $('#bjump').oninput = (e) => { clearTimeout(jt); jt = setTimeout(() => {
+    const q = e.target.value.trim().toLowerCase(); if (!q) return;
+    const i = items.findIndex((c) => `#${c.rank}` === q || String(c.rank) === q || c.name.toLowerCase().includes(q) || seriesName(seriesOf(c)).toLowerCase().includes(q));
+    if (i >= 0) { bind.spread = Math.floor(i / per()); render(); const el = $$('.pocket', book)[i % per()]; el?.classList.add('found'); setTimeout(() => el?.classList.remove('found'), 1600); }
+  }, 250); };
+  render(); refresh = () => { items = binderItems(); render(); };
+}
+
+// ---------- cosmetics: card backs and pack finishes ----------
+const BACKS = [['neon', 'Neon', 0], ['ink', 'Manga ink', 800], ['sakura', 'Sakura', 1500], ['gold', 'Gold foil', 3000], ['void', 'Starfield', 5000], ['prism', 'Prism', 10000]];
+const PSKINS = [['std', 'Original', 0], ['matte', 'Matte black', 800], ['manga', 'Manga print', 1500], ['chrome', 'Chrome', 3000], ['gold', 'Gold foil', 5000], ['prism', 'Prism', 10000]];
+function cos() { S.cos ||= { back: 'neon', pack: 'std', own: { back: { neon: 1 }, pack: { std: 1 } } }; return S.cos; }
+function applyCos() { const c = cos(); document.documentElement.dataset.bk = c.back; document.documentElement.dataset.pk = c.pack; }
+function cosHTML() {
+  const c = cos(), tile = (kind, [k, name, price]) => {
+    const got = c.own[kind][k], on = c[kind] === k;
+    const prev = kind === 'back' ? `<div class="cos-prev" data-bk="${k}">${backHTML()}</div>` : `<div class="cos-prev" data-pk="${k}">${packHTML(0, PACK.std)}</div>`;
+    return `<button class="cos${on ? ' on' : ''}${got ? '' : ' locked'}" data-cos="${kind}:${k}">${prev}<b>${name}</b><small>${on ? 'Equipped' : got ? 'Owned · tap to equip' : `${fmt(price)} 欠片`}</small></button>`;
+  };
+  return `<div id="cosbox"><section class="section"><div class="sec-head"><h2>Card backs</h2><span class="muted small">Buy with shards, then tap to equip</span></div><div class="cos-row">${BACKS.map((b) => tile('back', b)).join('')}</div></section>
+    <section class="section"><div class="sec-head"><h2>Pack finish</h2><span class="muted small">Changes how every pack looks</span></div><div class="cos-row">${PSKINS.map((b) => tile('pack', b)).join('')}</div></section></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cos]'); if (!b) return;
+  const [kind, k] = b.dataset.cos.split(':'), c = cos(), item = (kind === 'back' ? BACKS : PSKINS).find((x) => x[0] === k);
+  if (!c.own[kind][k]) {
+    if (S.shards < item[2]) { toast(`${item[1]} costs ${fmt(item[2])} 欠片`, true); return; }
+    S.shards -= item[2]; c.own[kind][k] = 1; toast(`Unlocked ${item[1]}`); sfx.setDone();
+  } else sfx.tap();
+  c[kind] = k; applyCos(); persist(); tickShards(); const box = $('#cosbox'); if (box) box.outerHTML = cosHTML();
+});
+
+// ---------- bulk-open montage: every card streams onto a wall while the tally climbs ----------
+async function montage(ov, cards, fx, skip) {
+  const stg = $('.ov-stage', ov), N = cards.length, TILES = innerWidth < 700 ? 24 : 48;
+  const order = cards.slice(); for (let i = N - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+  const box = document.createElement('div'); box.className = 'montage';
+  box.innerHTML = `<div class="mt-head"><b class="mt-n">0</b><span class="muted"> / ${fmt(N)} cards</span></div>
+    <div class="mt-wall">${'<div class="mt-tile"></div>'.repeat(TILES)}</div>
+    <div class="mt-tally">${TIERS.map((t, i) => `<span class="count" style="--tc:${TIER_HEX[i]}" data-t="${i}">${t.name} <b>0</b></span>`).reverse().join('')}</div>`;
+  stg.append(box); const sp = $('.stage-pack', ov); if (sp) sp.style.visibility = 'hidden';
+  const tiles = $$('.mt-tile', box), nEl = $('.mt-n', box), tEl = $$('[data-t]', box).reduce((a, el) => ((a[+el.dataset.t] = $('b', el)), a), {});
+  const counts = TIERS.map(() => 0), D = reduce() ? 300 : Math.min(7000, 1600 + N * 9);
+  let shown = 0, done = false, lastTick = 0, lastHot = 0; skip.then(() => (done = true));
+  order.slice(0, 30).forEach((x) => (new Image().src = x.c.img));
+  await wait(reduce() ? 0 : 250);
+  const t0 = performance.now();
+  await new Promise((res) => {
+    const frame = (now) => {
+      const p = done ? 1 : Math.min(1, (now - t0) / D), target = Math.floor(N * (1 - (1 - p) ** 2));
+      const from = shown;
+      for (; shown < target; shown++) counts[order[shown].c.t]++;
+      for (let k = Math.max(from, target - 6); k < target; k++) {
+        const x = order[k], el = tiles[(k * 7) % TILES], hot = x.c.t >= 4 || x.fin === 'alt' || x.fin === 'sig';
+        el.style.cssText = `--tc:${TIER_HEX[x.c.t]};background-image:url("${x.c.img}")`;
+        const ahead = order[k + 30]; if (ahead) new Image().src = ahead.c.img;
+        el.className = `mt-tile t${x.c.t}${x.fin !== 'n' ? ' f-' + x.fin : ''}${hot ? ' hot' : ''}`;
+        if (!done) el.animate([{ transform: 'scale(1.35) rotate(-6deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.3)' });
+        if (hot && !done && now - lastHot > 160) { lastHot = now; sfx.reveal(Math.min(6, x.c.t)); fx.burst(...centerOf(el), tierColors(x.c.t), 24); }
+      }
+      if (!done && now - lastTick > 55 && target > from) { lastTick = now; sfx.grain(0.4 + p * 0.5); }
+      nEl.textContent = fmt(shown); counts.forEach((v, i) => (tEl[i].textContent = fmt(v)));
+      if (p >= 1) res(); else requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  sfx.done();
+  await Promise.race([wait(done ? 0 : 900), skip]);
+  await box.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: done ? 1 : 300, fill: 'forwards' }).finished;
+  box.remove();
+}
+
+// ---------- music button in the header ----------
+function musicSync() { sfx.music({ on: !!S.settings.music, volume: S.settings.musicVol }); const b = $('#musBtn'); if (b) { b.setAttribute('aria-pressed', !!S.settings.music); b.title = S.settings.music ? 'Music on' : 'Music off'; } }
+(() => {
+  const chip = $('#packchip'), b = document.createElement('button');
+  b.id = 'musBtn'; b.className = 'mus-btn'; b.setAttribute('aria-label', 'Music'); b.innerHTML = '<span>♪</span><i></i><i></i><i></i>';
+  chip.before(b);
+  b.onclick = () => { S.settings.music = !S.settings.music; persist(); musicSync(); if ($('#setMusic')) $('#setMusic').checked = S.settings.music; };
+  addEventListener('pointerdown', () => { if (S.settings.music) musicSync(); }, { once: true });
+  applyCos(); musicSync();
+})();
+
+// ---------- adding a card to the collection (crafting, trades) ----------
+function addCard(c, fin) {
+  const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fav: {}, first: 0, last: 0 });
+  const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
+  const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
+  const s = seriesOf(c);
+  if (s && s.members.length >= MIN_SET && !S.setsDone[s.id] && setProgress(s) === s.members.length) { S.setsDone[s.id] = Date.now(); setTimeout(() => { toast(`🏮 Set complete: ${seriesName(s)}`); sfx.setDone(); }, 600); }
+  return isNew;
+}
+
+// ---------- crafting: make a missing card for shards ----------
+const CRAFT = [300, 600, 1500, 4000, 9000, 16000, 25000];
+function craft(c) {
+  const price = CRAFT[c.t];
+  if (have(c)) return false;
+  if (S.shards < price) { toast(`Crafting ${c.name} costs ${fmt(price)} 欠片. You have ${fmt(S.shards)}.`, true); return false; }
+  S.shards -= price; addCard(c, 'n'); S.crafts = (S.crafts || 0) + 1;
+  persist(); tickShards(); sfx.reveal(c.t); toast(`⚒ Crafted ${c.name}`); checkAch();
+  return true;
+}
+
+// ---------- trade codes ----------
+const PID_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+if (!S.pid) { S.pid = Array.from({ length: 6 }, () => PID_ABC[(Math.random() * 32) | 0]).join(''); persist(); }
+const pidFmt = (p) => `${p.slice(0, 3)}-${p.slice(3)}`;
+const pidClean = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+const chk = (s) => { let h = 2166136261; for (const ch of 'shokan-trade:' + s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36).toUpperCase().padStart(7, '0').slice(-5); };
+const b64u = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+function makeTrade(c, fin, to) {
+  to = pidClean(to);
+  if (to.length !== 6) return { err: 'Friend IDs look like ABC-123' };
+  if (to === S.pid) return { err: 'That’s your own ID' };
+  const o = own(c); if (!o?.[fin]) return { err: `You don’t own a ${FIN[fin].name} copy` };
+  const nonce = Math.random().toString(36).slice(2, 8), body = [1, S.pid, to, c.id.toString(36), fin, nonce].join('.');
+  o[fin]--;
+  if (!o[fin] && pinned(c.id, fin)) togglePin(c.id, fin);
+  const code = `SK-${b64u(body)}-${chk(body)}`;
+  (S.trades ||= []).unshift({ dir: 'out', who: to, id: c.id, fin, ts: Date.now() }); S.trades.length = Math.min(S.trades.length, 30);
+  S.gifts = (S.gifts || 0) + 1;
+  persist(); checkAch();
+  return { code };
+}
+function redeemTrade(raw) {
+  const m = String(raw).trim().match(/^SK-([A-Za-z0-9_-]+)-([A-Z0-9]{5})$/);
+  if (!m) return { err: 'That doesn’t look like a trade code' };
+  let body; try { body = unb64u(m[1]); } catch { return { err: 'That code is damaged' }; }
+  if (chk(body) !== m[2]) return { err: 'That code is damaged: check you copied all of it' };
+  const [v, from, to, id36, fin, nonce] = body.split('.'), c = BY_ID.get(parseInt(id36, 36));
+  if (v !== '1' || !c || !FIN[fin]) return { err: 'That code is damaged' };
+  if (to !== S.pid) return { err: `That code was made for player ${pidFmt(to)}, not you` };
+  S.redeemed ||= {};
+  if (S.redeemed[from + nonce]) return { err: 'You already redeemed this code' };
+  S.redeemed[from + nonce] = Date.now();
+  addCard(c, fin);
+  (S.trades ||= []).unshift({ dir: 'in', who: from, id: c.id, fin, ts: Date.now() }); S.trades.length = Math.min(S.trades.length, 30);
+  persist(); checkAch();
+  return { c, fin, from };
+}
+function giftPanel(c, fin, box, done) {
+  const o = own(c), fins = FINS.filter((f) => o?.[f.k]);
+  box.innerHTML = `<div class="gift"><b>Send a copy to a friend</b><span class="muted small">They’ll need to give you their player ID (it’s on their Profile page). The copy leaves your collection as soon as the code is made.</span>
+    <div class="row"><input class="field" id="gTo" placeholder="Friend ID, e.g. K7Q-2MX" maxlength="8" autocomplete="off" style="flex:1 1 140px"><select class="select" id="gFin">${fins.map((f) => `<option value="${f.k}"${f.k === fin ? ' selected' : ''}>${f.name} (you have ${o[f.k]})</option>`).join('')}</select></div>
+    <div class="row"><button class="btn neon sm" id="gMake">Make trade code</button><button class="btn sm" id="gCancel">Cancel</button></div><div id="gOut"></div></div>`;
+  $('#gCancel', box).onclick = () => { box.innerHTML = ''; };
+  $('#gMake', box).onclick = () => {
+    const k = $('#gFin', box).value;
+    if (tot(o) === 1 && !confirmLast(box)) return;
+    const r = makeTrade(c, k, $('#gTo', box).value);
+    if (r.err) { toast(r.err, true); return; }
+    sfx.done();
+    box.innerHTML = `<div class="gift"><b>Code ready for ${pidFmt(pidClean($('#gTo', box)?.value || ''))}</b><span class="muted small">Send this to your friend. They paste it on their Profile page under Trading. It works once, and only for them.</span>
+      <textarea class="field code" readonly rows="2">${r.code}</textarea><div class="row"><button class="btn cyan sm" id="gCopy">Copy code</button><button class="btn sm" id="gDone">Done</button></div></div>`;
+    const ta = $('textarea', box); ta.select();
+    $('#gCopy', box).onclick = () => { navigator.clipboard?.writeText(r.code).then(() => toast('Code copied'), () => { ta.select(); document.execCommand('copy'); toast('Code copied'); }); };
+    $('#gDone', box).onclick = done;
+  };
+  // the last copy needs a second press
+  function confirmLast(b) { const btn = $('#gMake', b); if (btn.dataset.sure) return true; btn.dataset.sure = 1; btn.textContent = 'This is your last copy: press again to send'; return false; }
+}
+function tradeHTML() {
+  const list = (S.trades || []).slice(0, 8);
+  return `<section class="section panel trade"><div class="sec-head"><h2>Trading</h2></div>
+    <div class="trade-grid"><div><span class="muted small">Your player ID</span><div class="pid"><b>${pidFmt(S.pid)}</b><button class="btn sm" id="pidCopy">Copy</button></div>
+      <p class="muted small">Friends need this to send you cards. To send one, open any card you own and press <b>🎁 Send to a friend</b>.</p></div>
+      <div><span class="muted small">Got a code from a friend?</span><textarea class="field code" id="redeemIn" rows="2" placeholder="Paste a trade code (SK-…)"></textarea><button class="btn neon sm" id="redeemBtn" style="margin-top:8px">Redeem</button></div></div>
+    ${list.length ? `<div class="trade-log">${list.map((t) => { const c = BY_ID.get(t.id); return c ? `<div><span class="${t.dir}">${t.dir === 'in' ? '⬇ From' : '⬆ To'} ${pidFmt(t.who)}</span> <a href="#" data-char="${c.id}" data-fin="${t.fin}">${esc(c.name)}</a>${t.fin !== 'n' ? ` <span class="tag fin-${t.fin}${t.fin === 'h' ? ' holo' : ''}">${FIN[t.fin].name.toUpperCase()}</span>` : ''} <span class="muted small">${dateStr(t.ts)}</span></div>` : ''; }).join('')}</div>` : ''}</section>`;
+}
+function wireTrade() {
+  $('#pidCopy')?.addEventListener('click', () => navigator.clipboard?.writeText(pidFmt(S.pid)).then(() => toast('ID copied')));
+  $('#redeemBtn')?.addEventListener('click', () => {
+    const r = redeemTrade($('#redeemIn').value);
+    if (r.err) { toast(r.err, true); return; }
+    sfx.special(Math.max(3, r.c.t)); toast(`🎁 ${pidFmt(r.from)} sent you ${r.c.name}`); refresh(); setTimeout(() => openChar(r.c.id, r.fin), 300);
+  });
+  $$('.trade-log [data-char]').forEach((a) => (a.onclick = (e) => e.preventDefault()));
+}
+
+// ---------- inspect mode: the card fills the screen and catches the light ----------
+function inspect(c, fin) {
+  const o = own(c); let f = fin;
+  const ov = document.createElement('div'); ov.className = 'inspect'; ov.style.setProperty('--tc', TIER_HEX[c.t]);
+  const info = () => `<div class="ins-info"><div class="tier-pill t-${c.t}">${TIERS[c.t].kanji} ${TIERS[c.t].name.toUpperCase()}</div><h2>${esc(c.name)}</h2>${c.native ? `<div class="native">${esc(c.native)}</div>` : ''}
+    <div class="muted">${esc(seriesName(seriesOf(c)))}</div>
+    <div class="ins-kv"><span>Popularity</span><b>#${fmt(c.rank)} · ${fmt(c.fav)} fans</b><span>This finish</span><b>${oneIn(c.p * FIN[f].p)} per card</b><span>First pulled</span><b>${o?.first ? dateStr(o.first / 1000) : '—'}</b></div>
+    <div class="owned-row">${FINS.filter((x) => o?.[x.k]).map((x) => `<button class="btn sm${x.k === f ? ' cyan' : ''}" data-if="${x.k}">${x.name} ×${o[x.k]}</button>`).join('')}<button class="btn sm" data-iflip>Flip</button></div>
+    <div class="muted small ins-hint">Drag to spin · ${matchMedia('(pointer: coarse)').matches ? 'tilt your phone' : 'move your mouse'} to catch the light · Esc to close</div>${window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer: coarse)').matches ? '<button class="btn sm" id="gyroBtn">Use phone tilt</button>' : ''}</div>`;
+  ov.innerHTML = `<button class="close" aria-label="Close">✕</button><div class="ins-glow"></div><div class="ins-stage"><div class="ins-card"><div class="ins-face front"></div><div class="ins-face back">${backHTML()}</div></div></div>${info()}`;
+  document.body.append(ov); document.body.style.overflow = 'hidden';
+  let card; const paintCard = () => { $('.ins-face.front', ov).innerHTML = cardHTML(c, { fin: f, tag: 'div' }); card = $('.card', ov); };
+  paintCard();
+  const body = $('.ins-card', ov), stage = $('.ins-stage', ov);
+  // tilt follows the pointer; spin is added on top by dragging, with momentum, then settles on a face
+  let tx = 0, ty = 0, rx = 0, ry = 0, sy = 0, sx = 0, vy = 0, vx = 0, drag = null, samples = [], lastIn = 0, last = 0, raf = 0, live = true;
+  const loop = (now) => {
+    if (!live) return;
+    const dt = Math.min(40, now - (last || now)); last = now;
+    if (!drag && now - lastIn > 2200 && !reduce()) { const t = now / 1000; tx = Math.sin(t * 0.7) * 0.35; ty = Math.sin(t * 1.1) * 0.25; }
+    const k = drag ? 0.3 : 1;
+    rx += (ty * -16 * k - rx) * 0.1; ry += (tx * 22 * k - ry) * 0.1;
+    if (!drag) {
+      if (Math.abs(vy) + Math.abs(vx) > 0.02) { sy += vy * dt; sx += vx * dt; const d = Math.exp(-dt / 380); vy *= d; vx *= d; }
+      else { vy = vx = 0; const ty2 = Math.round(sy / 180) * 180; sy += (ty2 - sy) * 0.12; sx += (0 - sx) * 0.12; }
+    }
+    const X = rx + sx, Y = ry + sy, R = Math.PI / 180, facing = Math.cos(X * R) * Math.cos(Y * R);
+    body.style.transform = `rotateX(${X}deg) rotateY(${Y}deg)`;
+    $('.ins-face.front', ov).style.visibility = facing >= 0 ? 'visible' : 'hidden'; $('.ins-face.back', ov).style.visibility = facing < 0 ? 'visible' : 'hidden';
+    const lx = Math.sin(Y * R), ly = Math.sin(X * R);
+    card.style.setProperty('--mx', `${50 + lx * 80}%`); card.style.setProperty('--my', `${45 - ly * 90}%`);
+    card.style.setProperty('--fx', `${50 + lx * 55}%`); card.style.setProperty('--fy', `${50 - ly * 60}%`);
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  const onMove = (e) => {
+    tx = Math.max(-1, Math.min(1, (e.clientX / innerWidth - 0.5) * 2)); ty = Math.max(-1, Math.min(1, (e.clientY / innerHeight - 0.5) * 2)); lastIn = performance.now();
+    if (!drag || e.pointerId !== drag.id) return;
+    const up = Math.cos((rx + sx) * Math.PI / 180) < 0 ? -1 : 1;
+    sy += (e.clientX - drag.x) * 0.5 * up; sx -= (e.clientY - drag.y) * 0.4; drag.moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
+    drag.x = e.clientX; drag.y = e.clientY;
+    const now = performance.now(); samples.push({ t: now, sx, sy }); samples = samples.filter((p) => now - p.t < 90);
+  };
+  const onTilt = (e) => { if (e.gamma == null) return; tx = Math.max(-1, Math.min(1, e.gamma / 30)); ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30)); lastIn = performance.now(); };
+  stage.addEventListener('pointerdown', (e) => { if (drag) return; e.preventDefault(); stage.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }; vx = vy = 0; samples = []; });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const a = samples[0], b = samples[samples.length - 1];
+    if (a && b.t > a.t && performance.now() - b.t < 60) { vy = Math.max(-2, Math.min(2, (b.sy - a.sy) / (b.t - a.t))); vx = Math.max(-1.5, Math.min(1.5, (b.sx - a.sx) / (b.t - a.t))); if (Math.abs(vy) > 0.4) sfx.whoosh(); }
+    stage.dataset.moved = drag.moved; drag = null;
+  };
+  ov.addEventListener('pointermove', onMove); stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  addEventListener('deviceorientation', onTilt);
+  const close = () => { live = false; cancelAnimationFrame(raf); removeEventListener('deviceorientation', onTilt); removeEventListener('keydown', onKey, true); ov.remove(); if (!document.querySelector('.modal-bg, .ov')) document.body.style.overflow = ''; };
+  const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } else if (e.key === 'f' || e.key === 'F') { sfx.flip(); vy = 0; sy = Math.round(sy / 180) * 180 + 180; } };
+  addEventListener('keydown', onKey, true);
+  ov.addEventListener('click', (e) => {
+    if (e.target.closest('.close') || e.target === ov) return close();
+    if (e.target === stage && +(stage.dataset.moved || 0) < 6) return close();
+    const b = e.target.closest('[data-if]'); if (b) { f = b.dataset.if; sfx.flip(); paintCard(); $('.ins-info', ov).outerHTML = info(); }
+    if (e.target.closest('[data-iflip]')) { sfx.flip(); vy = 0; sy = Math.round(sy / 180) * 180 + 180; }
+    if (e.target.id === 'gyroBtn') DeviceOrientationEvent.requestPermission().then((r) => { if (r === 'granted') e.target.remove(); }).catch(() => {});
+  });
+  sfx.whoosh();
+}
+
+ACH.push(
+  { id: 'craft1', name: 'Made to order', desc: 'Craft a card', reward: 100, test: () => (S.crafts || 0) >= 1 },
+  { id: 'gift1', name: 'Generous', desc: 'Send a card to a friend', reward: 100, test: () => (S.gifts || 0) >= 1 },
+  { id: 'feat10', name: 'In season', desc: 'Open 10 Featured packs', reward: 200, test: () => (S.featN || 0) >= 10 },
+);
+
+// ---------- arcade: mini-games that pay shards from a shared daily pool ----------
+const ARC_POOL = 1500; // full rate until this much is earned in a day, then 10%
+const GAMES = {
+  guess: { name: 'Guess the Character', icon: '❓', desc: 'A blurry face sharpens. Pick the right name, fast.', pays: 'up to 150' },
+  hilo: { name: 'Higher or Lower', icon: '⇅', desc: 'Who has more fans on AniList? Keep the streak alive.', pays: '8 per streak, up to 150' },
+  memory: { name: 'Memory Match', icon: '🂠', desc: 'Find all 8 pairs in as few flips as you can.', pays: '30–140' },
+  mines: { name: 'Minesweeper', icon: '💣', desc: 'Classic. Clear the board without hitting a mine.', pays: '40 / 90 / 160' },
+  clicker: { name: 'Shard Clicker', icon: '💎', desc: 'Mine sparks, buy upgrades, refine them into shards.', pays: '100 sparks = 1 欠片' },
+};
+function arc() {
+  S.arc ||= { key: '', earned: 0, plays: {}, best: {}, total: 0, clk: { sp: 0, tot: 0, up: { pick: 0, miner: 0, drill: 0, shrine: 0 } } };
+  const k = dayKey(); if (S.arc.key !== k) { S.arc.key = k; S.arc.earned = 0; }
+  return S.arc;
+}
+function arcPay(game, base) {
+  const a = arc(); base = Math.max(0, Math.round(base));
+  const full = Math.max(0, Math.min(base, ARC_POOL - a.earned)), amt = full + Math.round((base - full) * 0.1);
+  a.earned += base; a.total += amt; a.plays[game] = (a.plays[game] || 0) + 1; S.shards += amt;
+  if (game !== 'clicker') bumpMission('arc', () => 1, (m) => m.p === game);
+  persist(); tickShards(); checkAch();
+  return amt;
+}
+const arcBest = (game, v, higher = true) => { const a = arc(), b = a.best[game]; if (b === undefined || (higher ? v > b : v < b)) { a.best[game] = v; persist(); return true; } return false; };
+MISSION_KINDS.push((r) => { const g = ['guess', 'hilo', 'memory', 'mines'][(r() * 4) | 0]; return { k: 'arc', p: g, goal: 2, text: `Finish 2 games of ${GAMES[g].name}`, reward: 150 }; });
+ACH.push(
+  { id: 'arc1', name: 'Break time', desc: 'Play an arcade game', reward: 50, test: () => Object.keys(arc().plays).length > 0 },
+  { id: 'arc1k', name: 'Arcade regular', desc: 'Earn 1,000 shards in the Arcade', reward: 200, test: () => arc().total >= 1000 },
+  { id: 'arc10k', name: 'Arcade legend', desc: 'Earn 10,000 shards in the Arcade', reward: 1000, test: () => arc().total >= 10000 },
+  { id: 'guess10', name: 'Know them all', desc: 'Get 10 / 10 in Guess the Character', reward: 300, test: () => (arc().best.guess || 0) >= 10 },
+  { id: 'hilo15', name: 'Fan expert', desc: 'Reach a 15 streak in Higher or Lower', reward: 300, test: () => (arc().best.hilo || 0) >= 15 },
+  { id: 'mem12', name: 'Photographic', desc: 'Clear Memory Match in 12 moves or fewer', reward: 200, test: () => (arc().best.memory ?? 99) <= 12 },
+  { id: 'minesH', name: 'Bomb squad', desc: 'Win Minesweeper on Hard', reward: 300, test: () => !!arc().best.minesH },
+  { id: 'clk1m', name: 'Crystal tycoon', desc: 'Mine 1,000,000 sparks', reward: 500, test: () => arc().clk.tot >= 1e6 },
+);
+let arcCleanup = null;
+const arcStop = () => { if (arcCleanup) { const f = arcCleanup; arcCleanup = null; f(); } };
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (a) => a[(Math.random() * a.length) | 0];
+const KNOWN = CHARS.filter((c) => c.rank <= 1500);
+function poolBar() {
+  const a = arc(), p = Math.min(1, a.earned / ARC_POOL);
+  return `<div class="pity arc-pool"><div class="meta"><span>Today’s arcade pool: <b>${fmt(Math.min(a.earned, ARC_POOL))} / ${fmt(ARC_POOL)}</b> 欠片 at full rate${a.earned >= ARC_POOL ? ' · now paying 10%' : ''}</span><span class="muted">resets at midnight</span></div><div class="bar"><i style="width:${p * 100}%"></i></div></div>`;
+}
+function rewardHTML(title, lines, amt, again) {
+  return `<div class="arc-result"><h2>${title}</h2>${lines}<div class="arc-pay">+${fmt(amt)} 欠片</div>${arc().earned > ARC_POOL ? '<p class="muted small">Today’s full-rate pool is used up, so rewards are at 10% until midnight.</p>' : ''}<div class="row" style="justify-content:center"><button class="btn neon" data-again>${again}</button><a class="btn" href="#/arcade">Back to Arcade</a></div></div>`;
+}
+function pageArcade(game) {
+  arcStop();
+  if (game && GAMES[game]) return ({ guess: gGuess, hilo: gHilo, memory: gMemory, mines: gMines, clicker: gClicker })[game]();
+  const a = arc();
+  main().innerHTML = `<h1>Arcade</h1><p class="sub">Quick games for a break. They pay shards from a shared daily pool.</p>${poolBar()}
+    <div class="arc-grid section">${Object.entries(GAMES).map(([k, g]) => `<a class="arc-tile" href="#/arcade/${k}"><span class="ai">${g.icon}</span><b>${g.name}</b><span>${g.desc}</span><small>Pays ${g.pays}${a.best[k] !== undefined && k !== 'mines' ? ` · best ${fmt(a.best[k])}${k === 'memory' ? ' moves' : ''}` : ''}</small></a>`).join('')}</div>
+    <p class="muted small">Lifetime arcade earnings: ${fmt(a.total)} 欠片</p>`;
+  refresh = () => pageArcade();
+}
+const gameHead = (k, extra = '') => `<div class="arc-head"><a class="btn sm" href="#/arcade">← Arcade</a><h1>${GAMES[k].icon} ${GAMES[k].name}</h1>${extra}</div>${poolBar()}`;
+
+// ---------- Guess the Character ----------
+function gGuess() {
+  const ROUNDS = 10, TIME = 9000;
+  let round = 0, score = 0, right = 0, streak = 0, timer = 0, raf = 0, live = true;
+  arcCleanup = () => { live = false; clearTimeout(timer); cancelAnimationFrame(raf); };
+  const qs = shuffle(KNOWN.slice()).slice(0, ROUNDS);
+  qs.forEach((c) => (new Image().src = c.img));
+  const ask = () => {
+    if (!live) return;
+    if (round >= ROUNDS) return finish();
+    const c = qs[round], near = KNOWN.filter((x) => x !== c && Math.abs(x.rank - c.rank) < 400 && x.name !== c.name);
+    const opts = shuffle([c, ...shuffle(near).slice(0, 3)]);
+    main().innerHTML = `${gameHead('guess', `<span class="arc-score">Round ${round + 1}/${ROUNDS} · ${score} pts${streak > 1 ? ` · 🔥${streak}` : ''}</span>`)}
+      <div class="gq"><div class="gq-img"><img src="${c.img}" alt="" draggable="false"></div><div class="bar gq-time"><i></i></div>
+      <div class="gq-opts">${opts.map((o) => `<button class="btn" data-o="${o.id}">${esc(o.name)}<small>${esc(seriesName(seriesOf(o)))}</small></button>`).join('')}</div></div>`;
+    const img = $('.gq-img img'), bar = $('.gq-time i'), t0 = performance.now();
+    const tick = (now) => { const p = Math.min(1, (now - t0) / TIME); img.style.filter = `blur(${(1 - p) ** 1.4 * 13}px) saturate(${0.45 + p * 0.55})`; bar.style.width = `${(1 - p) * 100}%`; if (p < 1 && live) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    const answer = (id) => {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      const ok = id === c.id, remain = Math.max(0, 1 - (performance.now() - t0) / TIME);
+      img.style.filter = 'none';
+      $$('[data-o]').forEach((b) => { b.disabled = true; if (+b.dataset.o === c.id) b.classList.add('ok'); else if (+b.dataset.o === id) b.classList.add('bad'); });
+      if (ok) { score += 5 + Math.round(6 * remain) + Math.min(streak, 4); right++; streak++; sfx.reveal(Math.min(4, 1 + streak)); } else { streak = 0; sfx.rumble(1); }
+      round++; timer = setTimeout(ask, ok ? 900 : 1600);
+    };
+    $$('[data-o]').forEach((b) => (b.onclick = () => answer(+b.dataset.o)));
+    timer = setTimeout(() => answer(-1), TIME);
+  };
+  const finish = () => {
+    const amt = arcPay('guess', Math.min(150, score)); const nb = arcBest('guess', right);
+    main().innerHTML = gameHead('guess') + rewardHTML(`${right} / ${ROUNDS} correct`, `<p class="muted">${score} points${nb ? ' · new best!' : ''}</p>`, amt, 'Play again');
+    sfx.done(); $('[data-again]').onclick = () => pageArcade('guess');
+  };
+  ask();
+}
+
+// ---------- Higher or Lower ----------
+function gHilo() {
+  const POOL = CHARS.filter((c) => c.rank <= 2500);
+  const next = (a) => { for (let i = 0; i < 30; i++) { const b = pick(POOL); const r = b.fav / a.fav; if (b !== a && r > 0.33 && r < 3) return b; } return pick(POOL); };
+  let L = pick(POOL), R = next(L), streak = 0, busy = false, live = true, t = 0;
+  arcCleanup = () => { live = false; clearTimeout(t); };
+  const side = (c, show) => `<div class="hl-side"><div class="hl-img" style="background-image:url('${c.img}')"></div><b>${esc(c.name)}</b><span class="muted small">${esc(seriesName(seriesOf(c)))}</span><div class="hl-fans">${show ? `${fmt(c.fav)}<small>fans</small>` : '<span class="q">?</span>'}</div></div>`;
+  const draw = () => {
+    main().innerHTML = `${gameHead('hilo', `<span class="arc-score">Streak ${streak}${arc().best.hilo ? ` · best ${arc().best.hilo}` : ''}</span>`)}
+      <div class="hl">${side(L, true)}<div class="hl-mid"><span>vs</span></div>${side(R, false)}</div>
+      <p class="hl-q">Does <b>${esc(R.name)}</b> have more or fewer fans?</p>
+      <div class="row" style="justify-content:center"><button class="btn neon" data-g="1">▲ More</button><button class="btn cyan" data-g="-1">▼ Fewer</button></div>`;
+    $$('[data-g]').forEach((b) => (b.onclick = () => guess(+b.dataset.g)));
+  };
+  const guess = (g) => {
+    if (busy) return; busy = true; $$('[data-g]').forEach((b) => (b.disabled = true));
+    const ok = R.fav === L.fav || Math.sign(R.fav - L.fav) === g, el = $$('.hl-fans')[1], t0 = performance.now();
+    const count = (now) => { const p = Math.min(1, (now - t0) / 700); el.innerHTML = `${fmt(Math.round(R.fav * (1 - (1 - p) ** 3)))}<small>fans</small>`; if (p < 1 && live) requestAnimationFrame(count); else done(); };
+    const done = () => {
+      el.classList.add(ok ? 'ok' : 'bad');
+      if (ok) { streak++; sfx.reveal(Math.min(5, 1 + Math.floor(streak / 3))); t = setTimeout(() => { L = R; R = next(L); busy = false; draw(); }, 800); }
+      else { sfx.rumble(1); t = setTimeout(over, 1100); }
+    };
+    requestAnimationFrame(count);
+  };
+  const over = () => {
+    const amt = streak ? arcPay('hilo', Math.min(150, streak * 8)) : 0; const nb = arcBest('hilo', streak);
+    main().innerHTML = gameHead('hilo') + rewardHTML(`Streak: ${streak}`, `<p class="muted">${esc(R.name)} has ${fmt(R.fav)} fans, ${esc(L.name)} has ${fmt(L.fav)}.${nb && streak ? ' New best!' : ''}</p>`, amt, 'Play again');
+    sfx.done(); $('[data-again]').onclick = () => pageArcade('hilo');
+  };
+  draw();
+}
+
+// ---------- Memory Match ----------
+function gMemory() {
+  const mine = CHARS.filter((c) => have(c)), src = mine.length >= 8 ? mine : KNOWN;
+  const deck = shuffle(shuffle(src.slice()).slice(0, 8).flatMap((c) => [c, c]));
+  let open = [], moves = 0, found = 0, t0 = 0, iv = 0, lock = false;
+  arcCleanup = () => clearInterval(iv);
+  deck.forEach((c) => (new Image().src = c.img));
+  main().innerHTML = `${gameHead('memory', '<span class="arc-score" id="memInfo">0 moves · 0:00</span>')}
+    <div class="mem">${deck.map((c, i) => `<button class="mem-card" data-i="${i}" aria-label="Card ${i + 1}"><div class="mem-in"><div class="mem-f mem-back">${backHTML()}</div><div class="mem-f mem-front" style="background-image:url('${c.img}')"><span>${esc(c.name)}</span></div></div></button>`).join('')}</div>`;
+  const info = () => { const s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0; $('#memInfo').textContent = `${moves} moves · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  $$('.mem-card').forEach((b) => (b.onclick = () => {
+    if (lock || b.classList.contains('up')) return;
+    if (!t0) { t0 = Date.now(); iv = setInterval(info, 500); }
+    b.classList.add('up'); sfx.flip(); open.push(b);
+    if (open.length < 2) return;
+    moves++; info();
+    const [a, c] = open; open = [];
+    if (deck[a.dataset.i] === deck[c.dataset.i]) { found++; a.classList.add('got'); c.classList.add('got'); sfx.reveal(2); if (found === 8) setTimeout(finish, 600); }
+    else { lock = true; setTimeout(() => { a.classList.remove('up'); c.classList.remove('up'); lock = false; }, 800); }
+  }));
+  const finish = () => {
+    clearInterval(iv); const secs = Math.round((Date.now() - t0) / 1000);
+    const amt = arcPay('memory', Math.max(30, Math.min(140, 140 - (moves - 8) * 6))); const nb = arcBest('memory', moves, false);
+    main().innerHTML = gameHead('memory') + rewardHTML(`Cleared in ${moves} moves`, `<p class="muted">${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${nb ? ' · new best!' : ''}</p>`, amt, 'Play again');
+    sfx.done(); $('[data-again]').onclick = () => pageArcade('memory');
+  };
+}
+
+// ---------- Minesweeper ----------
+const MINES = { easy: { w: 9, h: 9, m: 10, pay: 40, par: 60 }, medium: { w: 12, h: 12, m: 22, pay: 90, par: 150 }, hard: { w: 16, h: 16, m: 40, pay: 160, par: 300 } };
+let minesLevel = 'easy';
+function gMines() {
+  const L = MINES[minesLevel], N = L.w * L.h;
+  let mine = null, state = new Array(N).fill(0), left = N - L.m, flags = 0, over = false, flagMode = false, t0 = 0, iv = 0;
+  arcCleanup = () => clearInterval(iv);
+  const nb = (i) => { const x = i % L.w, y = (i / L.w) | 0, out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if ((dx || dy) && nx >= 0 && ny >= 0 && nx < L.w && ny < L.h) out.push(ny * L.w + nx); } return out; };
+  const count = (i) => nb(i).reduce((a, j) => a + mine[j], 0);
+  main().innerHTML = `${gameHead('mines', '<span class="arc-score" id="msInfo"></span>')}
+    <div class="row ms-bar">${Object.keys(MINES).map((k) => `<button class="chip" data-lv="${k}" aria-pressed="${k === minesLevel}">${k[0].toUpperCase() + k.slice(1)} · ${MINES[k].pay} 欠片</button>`).join('')}<button class="btn sm" id="msFlag" aria-pressed="false">🚩 Flag mode</button></div>
+    <div class="ms" style="--w:${L.w}">${Array.from({ length: N }, (_, i) => `<button class="ms-c" data-i="${i}" aria-label="Cell"></button>`).join('')}</div>
+    <p class="muted small" style="text-align:center">Right-click or long-press to flag · click a number to clear around it · under ${L.par}s pays +25%</p>`;
+  const cells = $$('.ms-c'), info = () => { const s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0; $('#msInfo').textContent = `💣 ${L.m - flags} · ${s}s`; };
+  info();
+  const place = (safe) => { mine = new Array(N).fill(0); const ban = new Set([safe, ...nb(safe)]); let k = 0; while (k < L.m) { const i = (Math.random() * N) | 0; if (!mine[i] && !ban.has(i)) { mine[i] = 1; k++; } } };
+  const open = (i) => {
+    const st = [i];
+    while (st.length) {
+      const j = st.pop(); if (state[j]) continue;
+      state[j] = 1; left--; const n = count(j), el = cells[j];
+      el.classList.add('open'); if (n) { el.textContent = n; el.dataset.n = n; } else st.push(...nb(j).filter((k) => !state[k]));
+    }
+  };
+  const click = (i) => {
+    if (over) return;
+    if (!mine) { place(i); t0 = Date.now(); iv = setInterval(info, 1000); }
+    if (state[i] === 2) return;
+    if (state[i] === 1) { // chord
+      const n = count(i), around = nb(i); if (around.filter((k) => state[k] === 2).length !== n) return;
+      for (const k of around) if (!state[k]) { if (mine[k]) return lose(k); open(k); }
+    } else { if (mine[i]) return lose(i); open(i); }
+    sfx.tap(); if (left === 0) win();
+  };
+  const flag = (i) => { if (over || state[i] === 1 || !mine) return; state[i] = state[i] === 2 ? 0 : 2; flags += state[i] === 2 ? 1 : -1; cells[i].classList.toggle('flag', state[i] === 2); sfx.flip(); info(); };
+  const lose = (i) => {
+    over = true; clearInterval(iv); sfx.rumble(3); cells[i].classList.add('boom');
+    mine.forEach((m, k) => { if (m) cells[k].classList.add('mine'); });
+    setTimeout(() => { $('.ms').insertAdjacentHTML('afterend', `<div class="arc-result small"><h2>Boom.</h2><div class="row" style="justify-content:center"><button class="btn neon" data-again>Try again</button><a class="btn" href="#/arcade">Back to Arcade</a></div></div>`); $('[data-again]').onclick = () => gMines(); }, 700);
+  };
+  const win = () => {
+    over = true; clearInterval(iv); const secs = Math.round((Date.now() - t0) / 1000), fast = secs <= L.par;
+    const amt = arcPay('mines', L.pay * (fast ? 1.25 : 1)); if (minesLevel === 'hard') { arc().best.minesH = 1; persist(); checkAch(); }
+    main().innerHTML = gameHead('mines') + rewardHTML(`Cleared ${minesLevel} in ${secs}s`, `<p class="muted">${fast ? 'Under par: +25%!' : `Par is ${L.par}s for the speed bonus.`}</p>`, amt, 'Play again');
+    sfx.setDone(); $('[data-again]').onclick = () => gMines();
+  };
+  let press = 0, pressI = -1, longed = false;
+  const grid = $('.ms');
+  grid.addEventListener('contextmenu', (e) => { e.preventDefault(); const c = e.target.closest('.ms-c'); if (c) flag(+c.dataset.i); });
+  grid.addEventListener('pointerdown', (e) => { const c = e.target.closest('.ms-c'); if (!c || e.button > 0) return; longed = false; pressI = +c.dataset.i; clearTimeout(press); press = setTimeout(() => { longed = true; flag(pressI); navigator.vibrate?.(20); }, 420); });
+  grid.addEventListener('pointerup', () => clearTimeout(press)); grid.addEventListener('pointerleave', () => clearTimeout(press));
+  grid.addEventListener('click', (e) => { const c = e.target.closest('.ms-c'); if (!c || longed) return; const i = +c.dataset.i; if (flagMode && state[i] !== 1) flag(i); else click(i); });
+  $$('[data-lv]').forEach((b) => (b.onclick = () => { minesLevel = b.dataset.lv; sfx.tap(); gMines(); }));
+  $('#msFlag').onclick = (e) => { flagMode = !flagMode; e.currentTarget.setAttribute('aria-pressed', flagMode); };
+}
+
+// ---------- Shard Clicker (sparks keep coming while the site is open) ----------
+const UPS = [
+  ['pick', 'Sharper pick', '+1 spark per click', 50, 1.6],
+  ['miner', 'Spark miner', '+0.5 sparks a second', 100, 1.55],
+  ['drill', 'Neon drill', '+4 sparks a second', 1200, 1.6],
+  ['shrine', 'Crystal shrine', '+25 sparks a second', 15000, 1.65],
+];
+const upCost = (u) => Math.round(u[3] * u[4] ** arc().clk.up[u[0]]);
+const perClick = () => 1 + arc().clk.up.pick;
+const perSec = () => { const u = arc().clk.up; return u.miner * 0.5 + u.drill * 4 + u.shrine * 25; };
+let clkAcc = 0;
+setInterval(() => { const ps = perSec(); if (!ps) return; const k = arc().clk; k.sp += ps; k.tot += ps; clkAcc++; if (clkAcc % 10 === 0) persist(); document.dispatchEvent(new Event('sparks')); }, 1000);
+function gClicker() {
+  const k = arc().clk;
+  main().innerHTML = `${gameHead('clicker')}
+    <div class="clk"><div class="clk-main"><div class="clk-sp"><b id="spN"></b><span>sparks</span><small id="spRate"></small></div>
+      <button class="crystal" id="crystal" aria-label="Mine the crystal"><i></i></button>
+      <button class="btn neon" id="refine"></button><p class="muted small">Sparks build up while the site is open, on any page.</p></div>
+      <div class="clk-ups" id="ups"></div></div>`;
+  const draw = () => {
+    $('#spN').textContent = fmt(Math.floor(k.sp)); $('#spRate').textContent = `${fmt(perClick())} per click · ${fmt(perSec())} per second`;
+    const can = Math.floor(k.sp / 100); const rb = $('#refine'); rb.textContent = can ? `Refine ${fmt(can * 100)} sparks → ${fmt(can)} 欠片` : 'Refine (needs 100 sparks)'; rb.disabled = !can;
+    $('#ups').innerHTML = UPS.map((u) => `<button class="clk-up" data-up="${u[0]}" ${k.sp >= upCost(u) ? '' : 'disabled'}><b>${u[1]} <span class="muted">×${k.up[u[0]]}</span></b><span>${u[2]}</span><small>${fmt(upCost(u))} sparks</small></button>`).join('');
+  };
+  const onSparks = () => { if ($('#spN')) draw(); };
+  document.addEventListener('sparks', onSparks); arcCleanup = () => document.removeEventListener('sparks', onSparks);
+  $('#crystal').onclick = (e) => {
+    const g = perClick(); k.sp += g; k.tot += g; draw(); sfx.tap();
+    const f = document.createElement('span'); f.className = 'clk-float'; f.textContent = `+${g}`; f.style.left = `${e.offsetX || 80}px`; f.style.top = `${e.offsetY || 80}px`; e.currentTarget.append(f); setTimeout(() => f.remove(), 800);
+    if (k.tot % 50 < g) persist();
+  };
+  $('#refine').onclick = () => { const can = Math.floor(k.sp / 100); if (!can) return; k.sp -= can * 100; const amt = arcPay('clicker', can); toast(`💎 Refined into ${fmt(amt)} 欠片`); sfx.done(); draw(); };
+  $('#ups').onclick = (e) => { const b = e.target.closest('[data-up]'); if (!b) return; const u = UPS.find((x) => x[0] === b.dataset.up), c = upCost(u); if (k.sp < c) return; k.sp -= c; k.up[u[0]]++; persist(); sfx.reveal(2); draw(); };
+  draw();
+}
+
+// ---------- luck stats ----------
+const dayMs = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+function luckHTML() {
+  const L = S.luck || { since: [0, 0, 0], worst: [0, 0, 0], days: {} }, tn = S.tierN || [], hi = tn.slice(4).reduce((a, b) => a + b, 0), cards = tn.reduce((a, b) => a + b, 0);
+  const names = ['Legendary+', 'Mythic+', 'Divine'];
+  const days = [], today = new Date(); today.setHours(0, 0, 0, 0);
+  for (let i = 13; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); const k = dayKey(d); days.push({ k, d, v: L.days[k] || [0, 0, 0] }); }
+  const maxC = Math.max(1, ...days.map((x) => x.v[0]));
+  const best = Object.entries(L.days).sort((a, b) => b[1][2] - a[1][2])[0];
+  return `<section class="section panel"><h2 style="margin-bottom:12px">Streaks and droughts</h2>
+    <div class="drought">${names.map((n, j) => `<div><span class="muted small">Cards since your last ${n}</span><b>${fmt(L.since[j])}</b><span class="muted small">Longest wait: ${fmt(L.worst[j])}</span></div>`).join('')}
+      <div><span class="muted small">Average gap between Legendary+</span><b>${hi ? fmt(Math.round(cards / hi)) : '–'}</b><span class="muted small">Expected: about ${fmt(Math.round(1 / TIER_P.slice(4).reduce((a, b) => a + b, 0)))}</span></div></div>
+    <h3 class="small-h">Last 14 days</h3>
+    <div class="days">${days.map((x) => `<div class="day" title="${x.d.toLocaleDateString()} · ${fmt(x.v[0])} cards · ${fmt(x.v[1])} Legendary+"><div class="dbar"><i style="height:${x.v[0] / maxC * 100}%"></i>${x.v[1] ? `<em>${fmt(x.v[1])}</em>` : ''}</div><span>${x.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></div>`).join('')}</div>
+    <p class="muted small">Bar height is cards pulled that day; the gold number is Legendary-or-better pulls.${best ? ` Your luckiest day so far: <b>${new Date(dayMs(best[0])).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b> (${fmt(best[1][1])} Legendary+ out of ${fmt(best[1][0])} cards).` : ''} Tracking started with this update.</p></section>`;
+}
+
+// ---------- level achievements ----------
+ACH.push(
+  { id: 'lv5', name: 'Fully powered', desc: 'Get a card to 5★', reward: 200, test: () => CHARS.some((c) => lvlOf(own(c)) >= 5) },
+  { id: 'lv5x25', name: 'Power collector', desc: 'Get 25 cards to 5★', reward: 1000, test: () => CHARS.reduce((a, c) => a + (lvlOf(own(c)) >= 5 ? 1 : 0), 0) >= 25 },
+  { id: 'season', name: 'Fresh faces', desc: 'Collect 25 characters from the New Season pack', reward: 300, test: () => !!PACK.season && PACK.season.pool.reduce((a, c) => a + (have(c) ? 1 : 0), 0) >= 25 },
+);
+
+// ---------- app: install, offline and update notices ----------
+const APP_VERSION = '8';
+const hosted = /^https?:$/.test(location.protocol);
+let installEvt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
+addEventListener('appinstalled', () => { installEvt = null; toast('Installed! SHŌKAN is now an app on this device.'); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function appHTML() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  return `<h2>App</h2>${!hosted ? '<p class="muted">Installing works once the site is online (not from a local folder).</p>'
+    : standalone() ? '<p class="muted">You’re using the installed app. It updates itself whenever the site changes.</p>'
+    : installEvt ? '<p class="muted">Install SHŌKAN as an app: it gets its own icon and window, works offline, and updates itself.</p><button class="btn neon" id="installBtn">Install app</button>'
+    : ios ? '<p class="muted">On iPhone or iPad: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>'
+    : '<p class="muted">Use your browser’s menu: <b>Install app</b> or <b>Add to Home screen</b>.</p>'}
+    <p class="muted small" style="margin-top:10px">Version ${APP_VERSION}</p>`;
+}
+function wireApp() { $('#installBtn')?.addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; const p = $('#appPanel'); if (p) p.innerHTML = appHTML(); }); }
+if (hosted && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let updateShown = false;
+async function checkUpdate() {
+  if (!hosted || updateShown) return;
+  try {
+    const v = (await (await fetch('version.json', { cache: 'no-store' })).json()).v;
+    if (v && v !== APP_VERSION) {
+      updateShown = true;
+      const b = document.createElement('div'); b.className = 'update-bar'; b.innerHTML = '<span>✨ A new version of SHŌKAN is ready.</span><button class="btn sm neon">Refresh</button>';
+      $('button', b).onclick = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } location.reload(); };
+      document.body.append(b);
+    }
+  } catch { /* offline */ }
+}
+setInterval(checkUpdate, 10 * 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+
+// ---------- router ----------
+function pageHistory() {
+  const H = S.hist || [], tn = S.tierN || TIERS.map(() => 0), te = S.tierExp || TIERS.map(() => 0), fn = S.finN || FINS.map(() => 0), total = tn.reduce((a, b) => a + b, 0);
+  const hiA = tn.slice(4).reduce((a, b) => a + b, 0), hiE = te.slice(4).reduce((a, b) => a + b, 0), luck = hiE ? hiA / hiE : 0;
+  const verdict = !total ? '' : luck >= 1.25 ? 'Very lucky' : luck >= 1.05 ? 'Lucky' : luck > 0.95 ? 'Right on average' : luck > 0.75 ? 'A bit unlucky' : 'Unlucky';
+  main().innerHTML = `<h1>Pull history</h1><p class="sub">Every card you’ve pulled is counted here; the list keeps your last 500.</p>
+    <div class="section stats"><div class="stat"><b>${fmt(total)}</b><span>Cards pulled (all time)</span></div>
+      <div class="stat"><b>${total ? (luck * 100).toFixed(0) + '%' : '–'}</b><span>Luck: Legendary+ vs. expected${verdict ? ` · ${verdict}` : ''}</span></div>
+      <div class="stat"><b>${fmt(hiA)}</b><span>Legendary or better (expected ${hiE.toFixed(1)})</span></div>
+      <div class="stat"><b>${pityOf(curPack())} / ${PITY}</b><span>${esc(curPack().name)} pity (each pack type counts separately)</span></div></div>
+    <section class="section panel"><h2 style="margin-bottom:12px">You vs. the odds</h2><table class="luck"><tr><th>Tier</th><th>Pulled</th><th>Expected</th><th></th></tr>
+      ${TIERS.map((t, i) => `<tr style="--tc:${TIER_HEX[i]}"><td><b>${t.kanji} ${t.name}</b></td><td>${fmt(tn[i])}</td><td>${te[i] < 10 ? te[i].toFixed(1) : fmt(Math.round(te[i]))}</td><td>${te[i] ? `<span class="${tn[i] >= te[i] ? 'up' : 'down'}">${tn[i] >= te[i] ? '▲' : '▼'} ${Math.abs((tn[i] / te[i] - 1) * 100).toFixed(0)}%</span>` : ''}</td></tr>`).join('')}
+      <tr><td colspan="4" class="muted small" style="padding-top:10px">Finishes: ${FINS.map((f, i) => `${f.name} ${fmt(fn[i])}`).join(' · ')}</td></tr></table></section>
+    ${luckHTML()}
+    <section class="section"><h2 style="margin-bottom:12px">Recent pulls</h2>${H.length ? `<div class="hist">${H.slice(-200).reverse().map(([id, fi, pi, t, how]) => { const c = BY_ID.get(id); if (!c) return ''; const f = FINS[fi];
+      return `<button class="hrow" data-char="${c.id}"${fi ? ` data-fin="${f.k}"` : ''} style="--tc:${TIER_HEX[c.t]}"><img src="${esc(c.img)}" alt="" loading="lazy"><span class="hn">${esc(c.name)}<small>${esc(seriesName(seriesOf(c)))}</small></span><span class="ht">${TIERS[c.t].name}</span><span class="hf fin-${f.k}">${fi ? f.name : ''}</span><span class="hp">${PACKS[pi]?.name || ''}${how === 1 ? ' · 神' : how === 2 ? ' · pity' : ''}</span><span class="hd">${new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></button>`; }).join('')}</div>` : '<div class="empty">No pulls yet.</div>'}</section>`;
+}
+const NAV = [['#/', 'Home'], ['#/collection', 'Collection'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/arcade', 'Arcade'], ['#/history', 'History'], ['#/profile', 'Profile']];
+function route() {
+  const [path, qs] = (location.hash.slice(1) || '/').split('?'), params = new URLSearchParams(qs || ''), parts = path.split('/').filter(Boolean);
+  $$('nav.main a').forEach((a) => a.toggleAttribute('aria-current', false));
+  const navKey = '#/' + (parts[0] === 'set' ? 'sets' : parts[0] || '');
+  $$('nav.main a').forEach((a) => { if (a.getAttribute('href') === navKey) { a.setAttribute('aria-current', 'page'); const n = a.parentElement; if (n.scrollWidth > n.clientWidth) n.scrollTo({ left: a.offsetLeft - n.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); } });
+  refresh = () => {}; arcStop();
+  if (!parts.length) pageHome();
+  else if (parts[0] === 'collection') pageCollection(params);
+  else if (parts[0] === 'sets') pageSets();
+  else if (parts[0] === 'set') pageSet(+parts[1]);
+  else if (parts[0] === 'profile') pageProfile();
+  else if (parts[0] === 'history') pageHistory();
+  else if (parts[0] === 'binder') pageBinder();
+  else if (parts[0] === 'tradeup') pageTradeup();
+  else if (parts[0] === 'arcade') pageArcade(parts[1]);
+  else main().innerHTML = '<div class="empty">Page not found. <a href="#/">Go home</a></div>';
+  if (!parts.length) refresh = pageHome;
+  else if (parts[0] === 'profile') refresh = pageProfile;
+  document.title = `SHŌKAN · ${NAV.find((n) => n[0] === navKey)?.[1] || 'Anime gacha'}`;
+}
+let lastPath = '';
+addEventListener('hashchange', () => { const p = location.hash.split('?')[0]; if (p !== lastPath) scrollTo(0, 0); lastPath = p; route(); });
+
+// ---------- start ----------
+$('#navMain').innerHTML = NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
+route(); tickShards(); setInterval(tickShards, 1000); setTimeout(checkAch, 500);
+addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+})();
