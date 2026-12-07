@@ -92,6 +92,8 @@ let saveT = 0;
 const persist = () => { if (typeof cloudDirty === 'function') cloudDirty(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { toast('Couldn’t save: browser storage is full', true); } }, 120); };
 addEventListener('pagehide', () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } });
 const own = (c) => S.owned[c.id];
+// unlimited packs only work for the owner's account (dev tools)
+function unl() { return !!S.settings.unlimited && isDev(); }
 // finishes, rarest last. Each card rolls one finish; chances are per card.
 const FINS = [
   { k: 'n', name: 'Normal', p: 0, mult: 1 }, { k: 'h', name: 'Holo', p: 0.1, mult: 3 }, { k: 'fa', name: 'Full Art', p: 0.025, mult: 5 },
@@ -135,12 +137,12 @@ function tickShards() {
   const k = Math.floor((now - S.shardT) / EARN_MS);
   if (k > 0) { S.shardT += k * EARN_MS; S.shards = Math.min(CAP, S.shards + k * EARN); persist(); }
   const chip = $('#packchip'), left = EARN_MS - (now - S.shardT), mm = Math.floor(left / 60000), ss = String(Math.floor(left / 1000) % 60).padStart(2, '0');
-  if (chip) chip.innerHTML = S.settings.unlimited ? `<i>∞</i> packs <span class="sh">欠片 ${fmt(S.shards)}</span>` : `<span class="sh">欠片 ${fmt(S.shards)}</span><small>${S.shards >= CAP ? 'full' : `+${EARN} in ${mm}:${ss}`}</small>`;
+  if (chip) chip.innerHTML = unl() ? `<i>∞</i> packs <span class="sh">欠片 ${fmt(S.shards)}</span>` : `<span class="sh">欠片 ${fmt(S.shards)}</span><small>${S.shards >= CAP ? 'full' : `+${EARN} in ${mm}:${ss}`}</small>`;
   $$('[data-open], [data-again]').forEach((b) => { const n = +(b.dataset.open || b.dataset.again); b.disabled = !canAfford(n); });
   const pb = $('#pityBar'); if (pb) pityHTML(pb);
 }
 const curPack = () => PACK[S.packSel] || PACK.std;
-const canAfford = (n, p = curPack()) => S.settings.unlimited || S.shards >= n * costOf(p);
+const canAfford = (n, p = curPack()) => unl() || S.shards >= n * costOf(p);
 const pityOf = (p) => { if (typeof S.pity !== 'object' || !S.pity) S.pity = { std: +S.pity || 0 }; return S.pity[p.k] || 0; };
 const pityHTML = (el) => { const p = curPack(), v = pityOf(p); el.innerHTML = `<div class="meta"><span>${esc(p.name)} pity: Legendary+ guaranteed within <b>${PITY - v}</b> pack${PITY - v === 1 ? '' : 's'}</span><span>${v} / ${PITY}</span></div><div class="bar"><i style="width:${v / PITY * 100}%"></i></div>`; };
 
@@ -413,7 +415,7 @@ async function openPacks(n) {
   const pk = curPack();
   if (!canAfford(n, pk)) { toast(`Not enough shards: ${fmt(n)} ${pk.name} pack${n > 1 ? 's' : ''} cost ${fmt(n * costOf(pk))} 欠片`, true); return; }
   opening = true; sfx.unlock(); untilt();
-  if (!S.settings.unlimited) S.shards -= n * costOf(pk);
+  if (!unl()) S.shards -= n * costOf(pk);
   const { cards, completed, gained, gods, pities } = roll(n, pk), god = n === 1 && gods > 0;
   const best = cards.reduce((a, x) => Math.max(a, x.c.t), 0);
   const ov = document.createElement('div'); ov.className = 'ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening ${n} pack${n > 1 ? 's' : ''}`);
@@ -725,14 +727,14 @@ function openChar(id, preferFin) {
         <div class="owned-row">${tot(o) ? `<button class="btn sm" data-fav="${fin}" aria-pressed="${!!o.fav[fin]}">${o.fav[fin] ? '★' : '☆'} Favorite this ${FIN[fin].name.toLowerCase()}</button>` : ''}
           ${tot(o) ? `<button class="btn sm" data-pin aria-pressed="${pinned(c.id, fin)}">${pinned(c.id, fin) ? '📌 On your shelf' : '📌 Add to showcase'}</button>` : ''}
           ${tot(o) ? '<button class="btn sm" data-inspect>⛶ Inspect</button><button class="btn sm" data-gift>🎁 Send to a friend</button><button class="btn sm" data-avatar>🖼 Make avatar</button>' : `<button class="btn sm neon" data-craft>⚒ Craft for ${fmt(CRAFT[c.t])} 欠片</button>`}
-          ${bountyControls(c)}<a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div></div></div>`;
+          ${bountyControls(c)}<a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div>${isDev() ? devRateHTML(c) : ''}</div></div>`;
     $('.close', bg).onclick = closeM;
     $$('[data-closemodal]', bg).forEach((a) => (a.onclick = closeM));
     $$('[data-fav]', bg).forEach((b) => (b.onclick = () => { const k = b.dataset.fav; o.fav[k] = !o.fav[k]; persist(); sfx.tap(); render(); }));
     $$('[data-show]', bg).forEach((b) => (b.onclick = () => { preferFin = b.dataset.show; sfx.flip(); render(); }));
     $$('[data-pin]', bg).forEach((b) => (b.onclick = () => { togglePin(c.id, fin); sfx.tap(); render(); }));
     $('[data-inspect]', bg)?.addEventListener('click', () => inspect(c, fin));
-    wireBounty(bg, c, render); fillBio(bg, c);
+    wireBounty(bg, c, render); fillBio(bg, c); if (isDev()) wireDevRate(bg, c);
     $('[data-avatar]', bg)?.addEventListener('click', () => setAvatar(c, fin));
     $('[data-craft]', bg)?.addEventListener('click', () => { if (craft(c)) render(); });
     $('[data-gift]', bg)?.addEventListener('click', () => {
@@ -761,7 +763,7 @@ let refresh = () => {};
 function heroHTML() {
   return `${eventHTML()}<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. Packs never run out.</p></div>
 
-    <div class="hero-r">${S.settings.unlimited ? `<span class="muted small" style="font-weight:800;letter-spacing:.12em">PACKS READY</span><div class="inf">∞</div><span class="muted small">Playtest mode: unlimited packs. Every pack holds 5 cards. Watch for Holo, Full Art, Alt Color and Signed finishes.</span>`
+    <div class="hero-r">${unl() ? `<span class="muted small" style="font-weight:800;letter-spacing:.12em">PACKS READY</span><div class="inf">∞</div><span class="muted small">Playtest mode: unlimited packs. Every pack holds 5 cards. Watch for Holo, Full Art, Alt Color and Signed finishes.</span>`
       : `<span class="muted small" style="font-weight:800;letter-spacing:.12em">欠片 SHARDS</span><div class="inf sh">${fmt(S.shards)}</div><span class="muted small">A pack costs ${PACK_COST}. You earn ${EARN} every 10 minutes (up to ${fmt(CAP)}), plus more for duplicates.</span>`}</div>
     <div class="carousel" id="carousel" tabindex="0" role="listbox" aria-label="Pack type: drag or use arrow keys to spin, Enter to open"><div class="ring">${PACKS.map((p, i) => `<div class="cslot" data-i="${i}" role="option" aria-label="${esc(p.name)} pack"><div class="cspin">${packHTML(0, p)}</div></div>`).join('')}</div></div>
     <div class="pack-label" id="packLabel"></div>
@@ -771,12 +773,13 @@ function heroHTML() {
 function initCarousel(box) {
   const ring = $('.ring', box), slots = $$('.cslot', ring), N = slots.length, STEP = 360 / N, R = () => Math.min(600, Math.max(150, box.clientWidth * 0.4)), TILT = 24;
   const packs = slots.map((sl) => physBody($('.pack', sl), packRender));
+  const LITE = matchMedia('(pointer: coarse)').matches;
   let a = -curPack().i * STEP, v = 0, target = a, drag = null, raf = 0, last = 0, shown = -1, lastTick = Math.round(-a / STEP);
   const idx = () => ((Math.round(-a / STEP) % N) + N) % N;
   const label = () => {
     const p = PACKS[idx()]; if (shown === p.i) return; shown = p.i;
     if (S.packSel !== p.k) { S.packSel = p.k; persist(); }
-    $('#packLabel').innerHTML = `<b style="--pg:${p.g}">${p.kanji} ${esc(p.name)}</b><span>${p.desc}${p.pool.length < CHARS.length ? ` ${fmt(p.pool.length)} characters.` : ''}</span><span class="pc">${S.settings.unlimited ? 'Free while unlimited is on' : `${fmt(costOf(p))} 欠片 per pack${costOf(p) < p.cost ? ' (sale!)' : ''}`}</span>`;
+    $('#packLabel').innerHTML = `<b style="--pg:${p.g}">${p.kanji} ${esc(p.name)}</b><span>${p.desc}${p.pool.length < CHARS.length ? ` ${fmt(p.pool.length)} characters.` : ''}</span><span class="pc">${unl() ? 'Free while unlimited is on' : `${fmt(costOf(p))} 欠片 per pack${costOf(p) < p.cost ? ' (sale!)' : ''}`}</span>`;
     slots.forEach((sl, i) => sl.setAttribute('aria-selected', i === p.i));
     tickShards();
   };
@@ -786,10 +789,11 @@ function initCarousel(box) {
     slots.forEach((sl, i) => {
       const rel = ((i * STEP + a) % 360 + 540) % 360 - 180, f = Math.cos(rel * Math.PI / 180);
       sl.style.transform = `rotateY(${i * STEP}deg) translateZ(${r}px) rotateY(${-(i * STEP + a)}deg) rotateX(${TILT}deg)`; // stays upright and faces you
-      sl.style.filter = `brightness(${(0.42 + 0.58 * (f + 1) / 2 ** 1).toFixed(3)}) saturate(${(0.55 + 0.45 * (f + 1) / 2).toFixed(3)})`; sl.style.opacity = (0.55 + 0.45 * (f + 1) / 2).toFixed(3);
-      sl.style.zIndex = Math.round(f * 100) + 100;
+      // opacity only (no per-frame filters): far packs fade into the dark, which phones and tablets can draw smoothly
+      sl.style.opacity = (0.3 + 0.7 * ((f + 1) / 2) ** 1.4).toFixed(3);
+      const z = Math.round(f * 100) + 100; if (sl._z !== z) { sl._z = z; sl.style.zIndex = z; }
       sl.classList.toggle('front', Math.abs(rel) < STEP / 2);
-      packs[i].el.style.setProperty('--gx', `${50 - rel * 1.4}%`); // the foil shine sweeps as the ring turns
+      if (!LITE || Math.abs(rel) < STEP) packs[i].el.style.setProperty('--gx', `${50 - rel * 1.4}%`); // the foil shine sweeps as the ring turns
     });
     const n = Math.round(-a / STEP); if (n !== lastTick) { lastTick = n; sfx.tap(); }
     label();
@@ -963,13 +967,12 @@ function pageProfile() {
     <section class="section panel"><h2 style="margin-bottom:14px">Rarity breakdown</h2><div class="tiers">${TIERS.map((t, i) => `<div class="tier-row" style="--tc:${TIER_HEX[i]}"><b>${t.kanji} ${t.name}</b><div class="bar"><i style="width:${tierOwned[i] / TIER_COUNT[i] * 100}%"></i></div><span>${fmt(tierOwned[i])} / ${fmt(TIER_COUNT[i])}</span></div>`).join('')}</div>
       <p class="muted small" style="margin:14px 0 0">Odds per card: ${TIERS.map((t, i) => `${t.name} ${pct(TIER_P[i])}`).join(' · ')}.<br>Finishes per card: ${FINS.slice(1).map((f) => `${f.name} ${pct(f.p)}`).join(' · ')}.</p></section>
     ${S.best.length ? `<section class="section"><div class="sec-head"><h2>Big pulls</h2><span class="muted small">Legendary and up, or Alt Color and Signed, newest first</span></div><div class="scroller">${S.best.slice(0, 20).map((b) => { const c = BY_ID.get(b.id); return c ? cardHTML(c, { fin: b.f || (b.h ? 'h' : 'n') }) : ''; }).join('')}</div></section>` : ''}
-    <div class="section settings-grid"><section class="panel"><h2>Settings</h2>
+    ${devPanelHTML()}<div class="section settings-grid"><section class="panel"><h2>Settings</h2>
       <label class="toggle">Sound effects<input type="checkbox" id="setSound" ${S.settings.sound ? 'checked' : ''}></label>
       <label class="toggle">Volume<input type="range" id="setVol" min="0" max="1" step="0.05" value="${S.settings.volume}"></label>
       <label class="toggle">Music<input type="checkbox" id="setMusic" ${S.settings.music ? 'checked' : ''}></label>
       <label class="toggle">Music volume<input type="range" id="setMVol" min="0" max="1" step="0.05" value="${S.settings.musicVol}"></label>
       <label class="toggle">Montage for 10+ packs<input type="checkbox" id="setMont" ${S.settings.montage ? 'checked' : ''}></label>
-      <label class="toggle">Unlimited packs (dev testing)<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
       <label class="toggle">Tear packs open by hand<input type="checkbox" id="setTear" ${S.settings.tear ? 'checked' : ''}></label>
       <label class="toggle">Pull cards out by hand<input type="checkbox" id="setPull" ${S.settings.handpull ? 'checked' : ''}></label>
       <label class="toggle">Flip all cards automatically<input type="checkbox" id="setFlip" ${S.settings.autoflip ? 'checked' : ''}></label>
@@ -984,8 +987,7 @@ function pageProfile() {
   $('#setVol').onchange = () => { sfx.unlock(); sfx.reveal(3); };
   $('#setTear').onchange = (e) => set('tear', e.target.checked);
   $('#setPull').onchange = (e) => set('handpull', e.target.checked);
-  $('#setUnl').onchange = (e) => { set('unlimited', e.target.checked); tickShards(); };
-  wireTrade(); wireApp(); wireLook();
+  wireTrade(); wireApp(); wireLook(); wireDevPanel();
   $('#setMusic').onchange = (e) => { set('music', e.target.checked); musicSync(); };
   $('#setMVol').oninput = (e) => { set('musicVol', +e.target.value); musicSync(); };
   $('#setMont').onchange = (e) => set('montage', e.target.checked);
@@ -1818,7 +1820,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '14.0';
+const APP_VERSION = '15.0';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -1929,10 +1931,11 @@ async function fbInit() {
     fb = window.firebase; fb.initializeApp(EMU ? EMU_CFG : FB_CFG); auth = fb.auth(); db = fb.firestore();
     if (EMU) { auth.useEmulator('http://localhost:9099', { disableWarnings: true }); db.useEmulator('localhost', 8080); }
     auth.getRedirectResult().catch(() => {});
+    loadRatingOverrides();
     auth.onAuthStateChanged(async (u) => {
       unsub.forEach((f) => f()); unsub = []; me = u; prof = null; friends = []; inbox = { req: [], tradesIn: [], tradesOut: [] };
       if (u) { try { const d = await db.doc(`users/${u.uid}`).get(); prof = d.exists ? d.data() : null; if (signedIn()) await afterLogin(); } catch (e) { fbErr = e.message; } }
-      fbReady = true; acctChip(); if (/^#\/(friends|u|trade|draft$|draft\/(answer|r)\/|battle$|battle\/duel\/)/.test(location.hash)) route();
+      fbReady = true; acctChip(); tickShards(); if (isDev() && !/^#\/(battle\/|draft\/)/.test(location.hash)) route(); else if (/^#\/(friends|u|trade|draft$|draft\/(answer|r)\/|battle$|battle\/duel\/)/.test(location.hash)) route();
     });
     if (EMU) window.__shokanTest = { signIn: (email) => auth.createUserWithEmailAndPassword(email, 'test1234').catch(() => auth.signInWithEmailAndPassword(email, 'test1234')), signOut: () => auth.signOut() };
   } catch (e) { fbErr = 'Couldn’t reach the online service. Check your connection.'; fbReady = true; acctChip(); }
@@ -1957,7 +1960,7 @@ function cloudDirty() { if (applying) return; S.editedAt = Date.now(); if (me &&
 function invMap() { const m = {}; for (const id in S.owned) { const o = S.owned[id]; if (tot(o)) m[(+id).toString(36)] = FINS.map((f) => o[f.k] || 0).join(','); } return m; }
 function publicStats() {
   const st = stats();
-  return { unique: st.unique, points: st.score, sets: st.sets, packs: S.packs, divines: ownedInTier(6), mythics: ownedInTier(5), ach: Object.keys(S.ach || {}).length, elo: S.draft?.elo || 1000, belo: S.btl?.elo || 1000, lv5: CHARS.reduce((a, c) => a + (lvlOf(own(c)) >= 5 ? 1 : 0), 0) };
+  return { unique: st.unique, points: st.score, sets: st.sets, packs: S.packs, divines: ownedInTier(6), mythics: ownedInTier(5), ach: Object.keys(S.ach || {}).length, elo: S.draft?.elo || 1000, belo: S.btl?.elo || 1000, tower: S.tower?.best || 0, lv5: CHARS.reduce((a, c) => a + (lvlOf(own(c)) >= 5 ? 1 : 0), 0) };
 }
 async function syncUp() {
   if (!signedIn()) return; clearTimeout(upT);
@@ -2128,7 +2131,7 @@ function pageFriends(sub) {
       <section class="section"><h2>Friends hunting cards you have</h2>${wants.length ? `<div class="mk">${wants.map((x) => `<div class="mk-row">${mini({ id: x.c.id, f: x.b.f === 'n' ? bestFin(own(x.c)) : x.b.f })}<div><b>${esc(x.c.name)}</b><span class="muted small">${esc(x.f.name)} is hunting ${x.b.f === 'n' ? 'any copy' : FIN[x.b.f].name}</span></div><a class="btn sm" href="#/trade/${x.f.uid}?give=${x.c.id}.${x.b.f === 'n' ? bestFin(own(x.c)) : x.b.f}">Offer it</a></div>`).join('')}</div>` : '<p class="muted">Nobody is hunting your spares right now.</p>'}</section>`;
   } else {
     const all = [{ uid: me.uid, name: prof.name, stats: publicStats(), look: look() }, ...friends];
-    const cols = [['points', 'Points'], ['unique', 'Characters'], ['divines', 'Divines'], ['lv5', '5★ cards'], ['packs', 'Packs'], ['elo', 'Draft rating'], ['belo', 'Battle rating']];
+    const cols = [['points', 'Points'], ['unique', 'Characters'], ['divines', 'Divines'], ['lv5', '5★ cards'], ['packs', 'Packs'], ['elo', 'Draft rating'], ['belo', 'Battle rating'], ['tower', 'Tower floor']];
     const key = board.k; all.sort((a, b) => (b.stats?.[key] || 0) - (a.stats?.[key] || 0));
     body = `<section class="section"><div class="row">${cols.map(([k, n]) => `<button class="chip" data-lb="${k}" aria-pressed="${k === key}">${n}</button>`).join('')}</div>
       <div class="board">${all.map((u, i) => `<a class="brow${u.uid === me.uid ? ' me' : ''}" href="#/u/${u.uid}"><span class="bpos">${i + 1}</span>${avHTML(u.look, u.name)}<b>${esc(u.name || '…')}</b><span class="bval">${fmt(u.stats?.[key] || 0)}</span></a>`).join('')}</div></section>`;
@@ -2589,12 +2592,15 @@ function pageBattle(sub, arg, params) {
   if (sub === 'deck') return pageDeck(arg);
   if (sub === 'bot') return btBot(+arg, params.get('deck'));
   if (sub === 'duel') return pageDuel(arg);
+  if (sub === 'tower') return pageTower(arg);
+  if (sub === 'tfloor') return towerFight(arg);
   const b = btS(), ok = b.decks.filter(deckOK), sel = ok.find((d) => d.id === b.sel) || ok[0];
   main().innerHTML = `<h1>Battle</h1><p class="sub">Build decks of 5 cards and fight 5 on 5. Each card’s stats come from its Draft ratings, boosted by its tier, ★ level and finish. Fastest card moves first.</p>
     <div class="section stats"><div class="stat"><b>${b.w}–${b.l}</b><span>Battle record</span></div><div class="stat"><b>${b.bw[2]}</b><span>Hard bots beaten</span></div><div class="stat"><b>${b.day.paid} / ${BT_PAID}</b><span>Paid wins today</span></div></div>
     <section class="section panel bt-fight"><h2>⚔ Fight a bot</h2>${ok.length ? `<div class="row"><span class="muted small">Deck</span><select class="select" id="btDeck">${ok.map((d) => `<option value="${d.id}"${d === sel ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))} power</option>`).join('')}</select></div>
       <div class="dr-bots">${BT_BOTS.map((x, i) => `<button class="btn${i === 1 ? ' neon' : ''}" data-bot="${i}">${x.name}<small>win +${x.pay}</small></button>`).join('')}</div><p class="muted small">Bots build a team close to your deck’s power: Easy is weaker, Hard is stronger.</p>`
       : '<p class="muted">Make a deck of 5 cards first.</p>'}</section>
+    <a class="section panel tw-cta" href="#/battle/tower"><span class="tw-ic">🗼</span><span><b>Tower</b><small class="muted">Climb 50 floors of fixed teams, with a boss every 10. Floor ${towerS().best} / ${TOWER_N} cleared.</small></span><span class="btn sm neon">Climb</span></a>
     <section class="section panel bt-fight"><h2>🤝 Battle a friend</h2>${duelHubHTML(ok)}</section>
     <section class="section"><div class="sec-head"><h2>Your decks</h2><a class="btn sm neon" href="#/battle/deck/new">+ New deck</a></div>
       <div class="bt-decks">${b.decks.map((d) => `<a class="bt-deck${deckOK(d) ? '' : ' bad'}" href="#/battle/deck/${d.id}"><div class="bt-dh"><b>${esc(d.name)}</b><span class="muted small">${deckOK(d) ? `${fmt(deckPower(d))} power` : 'Incomplete'}</span></div><div class="bt-dc">${d.cards.map((x) => (BY_ID.get(x.id) ? mini(x) : '')).join('')}${Array(Math.max(0, DECK_N - d.cards.length)).fill('<div class="mini bt-ph"></div>').join('')}</div></a>`).join('') || '<p class="muted">No decks yet.</p>'}</div></section>`;
@@ -2662,7 +2668,7 @@ function btRun(o) {
     <div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${o.title}</h1><span class="arc-score" id="btRound">Round 1</span></div>
     <div class="bt-field"><div class="bt-team foe"><span class="bt-tn">${esc(names[1 - my])}<small id="btOppSt"></small></span><div class="bt-row">${team(1 - my).map(unitHTML).join('')}</div></div>
       <div class="bt-mid"><p class="bt-log" id="btLog">Get ready…</p><div class="bt-acts" id="btActs"></div>
-        <div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button>${o.forfeit ? '<button class="chip" id="btFf">Forfeit</button>' : ''}</div></div>
+        <div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button>${o.forfeit ? '<button class="chip" id="btFf">Forfeit</button>' : ''}</div><details class="bt-hist"><summary>Battle log</summary><ol id="btHist"></ol></details></div>
       <div class="bt-team ally"><div class="bt-row">${team(my).map(unitHTML).join('')}</div><span class="bt-tn">${esc(names[my])}</span></div></div>
     <div id="btEnd"></div></div></div>`;
   const el = (u) => $(`.bt-u[data-s="${u.side}"][data-i="${u.i}"]`);
@@ -2674,6 +2680,18 @@ function btRun(o) {
   };
   const paintAll = () => all.forEach(paint);
   const log = (t) => { const l = $('#btLog'); if (l) l.innerHTML = t; };
+  // battle log history: every move and KO, newest first
+  const note = (t) => { log(t); const h = $('#btHist'); if (!h) return; h.insertAdjacentHTML('afterbegin', `<li><span class="muted">R${round}</span> ${t}</li>`); if (h.children.length > 60) h.lastElementChild.remove(); };
+  // visuals: a streak from attacker to target, and an effect layer on a card
+  const streak = (a, t, cls = '') => {
+    if (o.fast?.()) return; const f = $('.bt-field'), ea = el(a), et = el(t); if (!f || !ea || !et) return;
+    const fr = f.getBoundingClientRect(), ra = $('.bt-cd', ea).getBoundingClientRect(), rt = $('.bt-cd', et).getBoundingClientRect();
+    const x1 = ra.left + ra.width / 2 - fr.left, y1 = ra.top + ra.height / 2 - fr.top, x2 = rt.left + rt.width / 2 - fr.left, y2 = rt.top + rt.height / 2 - fr.top;
+    const d = document.createElement('i'); d.className = `bt-streak ${a.side === my ? 'mine' : 'theirs'} ${cls}`;
+    d.style.cssText = `left:${x1}px;top:${y1}px;width:${Math.hypot(x2 - x1, y2 - y1)}px;rotate:${Math.atan2(y2 - y1, x2 - x1)}rad;--dur:${0.45 / speed}s`;
+    f.append(d); setTimeout(() => d.remove(), 700 / speed);
+  };
+  const fx = (u, kind) => { if (o.fast?.()) return; const e = el(u); if (!e) return; const x = document.createElement('i'); x.className = 'bt-fx fx-' + kind; $('.bt-cd', e).append(x); setTimeout(() => x.remove(), 1000); };
   const pop = (u, text, cls = '') => { if (o.fast?.()) return; const e = el(u); if (!e) return; const p = document.createElement('span'); p.className = 'bt-pop ' + cls; p.textContent = text; e.append(p); setTimeout(() => p.remove(), 1100); };
   const anim = (u, cls) => { if (o.fast?.()) return; const e = el(u); if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
   const nm = (u) => `<b style="color:${u.side === my ? 'var(--cyan)' : 'var(--pink)'}">${esc(u.c.name)}</b>`;
@@ -2681,28 +2699,28 @@ function btRun(o) {
   function hit(a, t, base, pierce = 0) {
     if (t.hp <= 0) return 0;
     const dodge = R() * 100 < Math.max(2, Math.min(25, 5 + (t.spd - a.spd) / 4)), crit = R() * 100 < Math.min(30, a.crit), vr = 0.9 + R() * 0.2;
-    if (dodge) { pop(t, 'Dodge', 'miss'); return 0; }
+    if (dodge) { pop(t, 'Dodge', 'miss'); anim(t, 'dodge'); return 0; }
     let dmg = base * (crit ? 1.5 : 1) * (a.st.buff ? 1.3 : 1) * (100 / (100 + t.def * (1 - pierce))) * vr;
     if (t.st.guard) dmg *= 0.5; if (t.st.counter) dmg *= 0.5;
     dmg = Math.max(1, Math.round(dmg));
     if (t.st.shield > 0) { const s = Math.min(t.st.shield, dmg); t.st.shield -= s; dmg -= s; if (s) pop(t, `🔰${s}`, 'shield'); }
-    t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); anim(t, 'hurt'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
-    if (t.hp <= 0) { pop(t, 'KO', 'ko'); if (!o.fast?.()) sfx.tap(); }
+    t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); anim(t, 'hurt'); anim(t, crit ? 'hitc' : 'hit'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
+    if (t.hp <= 0) { pop(t, 'KO', 'ko'); fx(t, 'ko'); note(`${nm(t)} is knocked out!`); if (!o.fast?.()) sfx.tap(); }
     if (t.st.counter && t.hp > 0 && a.hp > 0) { const c = Math.round(t.atk * 0.8 * (100 / (100 + a.def))); a.hp = Math.max(0, a.hp - c); pop(a, `⚔${c}`, 'crit'); anim(a, 'hurt'); }
     paint(t); paint(a); return dmg;
   }
   const targetable = (u) => { const f = alive(foes(u)), t = f.filter((x) => x.st.taunt); return t.length ? t : f; };
   async function act(u, kind, t) {
-    if (kind === 'guard') { u.st.guard = 1; u.en = Math.min(100, u.en + 15); log(`${nm(u)} guards.`); anim(u, 'pulse'); paint(u); return pause(500); }
+    if (kind === 'guard') { u.st.guard = 1; u.en = Math.min(100, u.en + 15); note(`${nm(u)} guards.`); anim(u, 'pulse'); fx(u, 'guard'); paint(u); return pause(500); }
     anim(u, u.side === my ? 'lunge-u' : 'lunge-d'); if (!o.fast?.()) sfx.whoosh();
-    if (kind === 'attack') { log(`${nm(u)} attacks ${nm(t)}.`); await pause(220); hit(u, t, u.atk); return pause(520); }
-    u.en = 0; const s = u.sk; log(`${nm(u)} uses <b>${s.icon} ${s.name}</b>!`); if (!o.fast?.()) sfx.flip(); pop(u, s.name, 'skill'); await pause(300);
-    if (s.k === 'heavy') hit(u, t, u.atk * 2.2, 0.5);
-    else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; hit(u, f[Math.floor(R() * f.length)], u.atk * 0.8); await pause(180); }
-    else if (s.k === 'sig') alive(foes(u)).forEach((f) => hit(u, f, u.abi * 0.95));
-    else if (s.k === 'counter') { u.st.counter = 2; paint(u); }
-    else if (s.k === 'strat') { alive(mates(u)).forEach((m) => { m.st.buff = 2; paint(m); pop(m, '+30%', 'buff'); }); if (t) { hit(u, t, u.abi * 0.6, 0.5); t.en = Math.max(0, t.en - 40); pop(t, '−40 ⚡', 'miss'); paint(t); } }
-    else if (s.k === 'taunt') { u.st.taunt = 2; u.st.shield = Math.round(u.max * 0.22); paint(u); }
+    if (kind === 'attack') { note(`${nm(u)} attacks ${nm(t)}.`); streak(u, t); await pause(220); hit(u, t, u.atk); return pause(520); }
+    u.en = 0; const s = u.sk; note(`${nm(u)} uses <b>${s.icon} ${s.name}</b>${t && ['heavy', 'strat'].includes(s.k) ? ` on ${nm(t)}` : ''}!`); fx(u, 'cast'); if (!o.fast?.()) sfx.flip(); pop(u, s.name, 'skill'); await pause(300);
+    if (s.k === 'heavy') { streak(u, t, 'heavy'); fx(t, 'heavy'); hit(u, t, u.atk * 2.2, 0.5); }
+    else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; const x = f[Math.floor(R() * f.length)]; streak(u, x, 'thin'); hit(u, x, u.atk * 0.8); await pause(180); }
+    else if (s.k === 'sig') alive(foes(u)).forEach((f) => { fx(f, 'sig'); hit(u, f, u.abi * 0.95); });
+    else if (s.k === 'counter') { u.st.counter = 2; fx(u, 'counter'); paint(u); }
+    else if (s.k === 'strat') { alive(mates(u)).forEach((m) => { m.st.buff = 2; fx(m, 'buff'); paint(m); pop(m, '+30%', 'buff'); }); if (t) { streak(u, t, 'thin'); hit(u, t, u.abi * 0.6, 0.5); t.en = Math.max(0, t.en - 40); pop(t, '−40 ⚡', 'miss'); paint(t); } }
+    else if (s.k === 'taunt') { u.st.taunt = 2; u.st.shield = Math.round(u.max * 0.22); fx(u, 'shield'); paint(u); }
     paintAll(); return pause(650);
   }
   // AI: 0 = random, 1 = sensible, 2 = focuses the weakest and uses skills well (its own luck isn't part of the replay)
@@ -2889,6 +2907,109 @@ function wireDuelHub() {
   $$('[data-dacc]').forEach((x) => (x.onclick = () => duelAccept(x.dataset.dacc, $(`[data-accdeck="${x.dataset.dacc}"]`).value).catch((e) => toast(e.message, true))));
   $$('[data-ddec]').forEach((x) => (x.onclick = () => db.doc(`duels/${x.dataset.ddec}`).update({ status: 'declined' }).catch((e) => toast(e.message, true))));
   $$('[data-dcan]').forEach((x) => (x.onclick = () => db.doc(`duels/${x.dataset.dcan}`).delete().catch((e) => toast(e.message, true))));
+}
+
+// ---------- Tower: 50 fixed floors of bot fights, a boss every 10, one-time rewards ----------
+const TOWER_N = 50;
+const towerS = () => (S.tower ||= { best: 0 });
+const towerPow = (n) => Math.round((850 + (n - 1) * 30.6) * (n % 10 ? 1 : 1.06));
+const BOSS_SERIES = SERIES.filter((s) => s.members.filter((c) => c.rank <= 1500).length >= 5);
+// the same floor is the same team for everyone
+function towerFloor(n) {
+  const r = rngOf('tower' + n), boss = n % 10 === 0;
+  let picks, name;
+  if (boss) {
+    const s = BOSS_SERIES[Math.floor(r() * BOSS_SERIES.length)];
+    picks = s.members.filter((c) => c.rank <= 1500).sort((a, b) => a.rank - b.rank).slice(0, 5); name = `👑 ${seriesName(s)}`;
+  } else {
+    const lo = Math.max(1, 1200 - n * 22), pool = DR_POOL.filter((c) => c.rank >= lo - 400 && c.rank <= lo + 400), used = new Set(); picks = [];
+    while (picks.length < 5) { const c = pool[Math.floor(r() * pool.length)]; if (!used.has(c.id)) { used.add(c.id); picks.push(c); } }
+    name = `Floor ${n}`;
+  }
+  const fins = picks.map(() => (r() < 0.1 + n / 120 ? ['h', 'fa', 'alt'][Math.floor(r() * 3)] : 'n')), lvs = picks.map(() => 1 + Math.floor(r() * Math.min(5, 1 + n / 10)));
+  const raw = picks.reduce((a, c, i) => a + powerOf(c, fins[i], lvs[i]), 0), boost = towerPow(n) / raw;
+  return { n, boss, name, smart: boss || n > 30 ? 2 : 1, cards: picks.map((c, i) => ({ c, f: fins[i], lv: lvs[i] })), boost, reward: 40 + n * 8 + (boss ? 500 * (n / 10) : 0) };
+}
+ACH.push(
+  { id: 'tw10', name: 'Tower climber', desc: 'Clear Tower floor 10', reward: 300, test: () => towerS().best >= 10 },
+  { id: 'tw20', name: 'Sky walker', desc: 'Clear Tower floor 20', reward: 500, test: () => towerS().best >= 20 },
+  { id: 'tw30', name: 'Cloud breaker', desc: 'Clear Tower floor 30', reward: 800, test: () => towerS().best >= 30 },
+  { id: 'tw40', name: 'Heaven’s gate', desc: 'Clear Tower floor 40', reward: 1200, test: () => towerS().best >= 40 },
+  { id: 'tw50', name: 'Tower master', desc: 'Clear all 50 Tower floors', reward: 2500, test: () => towerS().best >= 50 },
+);
+function pageTower(sel) {
+  const t = towerS(), b = btS(), ok = b.decks.filter(deckOK), deck = ok.find((d) => d.id === b.sel) || ok[0];
+  const next = Math.min(TOWER_N, t.best + 1), n = Math.max(1, Math.min(next, +sel || next)), f = towerFloor(n), cleared = n <= t.best;
+  const pw = deck ? deckPower(deck) : 0, ep = towerPow(n), odds = !pw ? '' : pw >= ep * 1.1 ? 'You’re stronger' : pw >= ep * 0.95 ? 'An even fight' : pw >= ep * 0.8 ? 'Tough' : 'Very tough';
+  main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in">
+    <div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>🗼 Tower</h1><span class="arc-score">Best: floor ${t.best} / ${TOWER_N}</span></div>
+    <p class="sub">Fifty floors of fixed teams that get stronger as you climb, with a boss team every 10 floors. Each floor pays once, the first time you clear it.</p>
+    <div class="tw-wrap section">
+      <section class="panel tw-floor${f.boss ? ' boss' : ''}"><h2>${esc(f.name)}${f.boss ? ` <small>Floor ${n} boss</small>` : ''}</h2>
+        <div class="tw-team">${f.cards.map((x) => `<div class="tw-c">${cardHTML(x.c, { tag: 'div', fin: x.f, lv: x.lv })}</div>`).join('')}</div>
+        <p class="muted small">Enemy power <b>${fmt(ep)}</b>${pw ? ` · your deck <b>${fmt(pw)}</b> · <b>${odds}</b>` : ''} · ${f.smart > 1 ? 'smart AI' : 'normal AI'}</p>
+        ${ok.length ? `<div class="row"><select class="select" id="twDeck">${ok.map((d) => `<option value="${d.id}"${d === deck ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))}</option>`).join('')}</select>
+          <button class="btn neon" id="twGo">${cleared ? 'Replay' : `Fight · +${fmt(f.reward)} 欠片`}</button></div>` : '<p class="muted">Make a deck on the <a href="#/battle">Battle</a> page first.</p>'}</section>
+      <div class="tw-map" aria-label="Floors">${Array.from({ length: TOWER_N }, (_, i) => TOWER_N - i).map((k) => `<button class="tw-f${k <= t.best ? ' done' : ''}${k === next && t.best < TOWER_N ? ' next' : ''}${k % 10 ? '' : ' boss'}${k === n ? ' on' : ''}" data-fl="${k}"${k > next ? ' disabled' : ''}>${k % 10 ? k : '👑'}</button>`).join('')}</div>
+    </div></div></div>`;
+  $$('[data-fl]').forEach((x) => (x.onclick = () => pageTower(+x.dataset.fl)));
+  $('#twDeck')?.addEventListener('change', (e) => { b.sel = e.target.value; persist(); pageTower(n); });
+  $('#twGo')?.addEventListener('click', () => { b.sel = $('#twDeck').value; persist(); location.hash = `#/battle/tfloor/${n}`; });
+  refresh = () => pageTower(n);
+}
+function towerFight(n) {
+  const t = towerS(), b = btS(), d = b.decks.find((x) => x.id === b.sel) || b.decks.find(deckOK);
+  n = +n; if (!deckOK(d) || !(n >= 1 && n <= Math.min(TOWER_N, t.best + 1))) { location.hash = '#/battle/tower'; return; }
+  const f = towerFloor(n), A = d.cards.map((x) => { const c = BY_ID.get(x.id); return fighter(c, x.f, lvlOf(own(c))); }), B = f.cards.map((x) => fighter(x.c, x.f, x.lv, f.boost));
+  btRun({ A, B, nameA: d.name, nameB: f.name, title: `🗼 ${f.boss ? 'Boss · ' : ''}Floor ${n}`, again: `#/battle/tfloor/${n}`,
+    decide: async (cur, api) => (cur.side === 0 && !api.auto() ? api.ask(cur) : (await wait(250 / (S.btlSpeed || 1)), api.think(cur, cur.side ? f.smart : 2))),
+    end: (win) => {
+      let html = '';
+      if (win && n > t.best) { t.best = n; S.shards += f.reward; tickShards(); html = `<div class="arc-pay">+${fmt(f.reward)} 欠片</div>${n < TOWER_N ? `<a class="btn cyan" href="#/battle/tfloor/${n + 1}">Next floor →</a>` : '<p>You conquered the Tower!</p>'}`; }
+      else if (win) html = '<p class="muted small">Already cleared: no reward this time.</p>';
+      persist(); checkAch(); if (signedIn()) syncUp();
+      return html + '<p><a href="#/battle/tower">Back to the Tower</a></p>';
+    } });
+}
+
+// ---------- dev tools: only the owner's account sees them ----------
+function isDev() { return !!(prof && prof.nameLower === 'tarnishedshura'); }
+var ROVR = {};
+async function loadRatingOverrides() {
+  try { const d = await db.doc('config/ratings').get(); ROVR = d.exists ? d.data().o || {} : {}; Object.assign(RT, ROVR); RCACHE.clear(); } catch { /* offline or no access */ }
+}
+function devRateHTML(c) {
+  const r = rateOf(c);
+  return `<div class="dev-rate"><b>🛠 Ratings</b> <span class="muted small">${r.est ? 'estimated' : ROVR[c.id] ? 'edited' : 'hand-rated'}</span>
+    <div class="dev-grid">${CATS.map((k, i) => `<label>${k.icon} ${k.name}<input type="number" min="1" max="100" value="${r.v[i]}" data-rv="${i}"></label>`).join('')}</div>
+    <button class="btn sm cyan" data-rsave>Save for everyone</button></div>`;
+}
+function wireDevRate(bg, c) {
+  $('[data-rsave]', bg)?.addEventListener('click', async () => {
+    const v = $$('[data-rv]', bg).map((x) => Math.max(1, Math.min(100, Math.round(+x.value) || 1)));
+    try { await db.doc('config/ratings').set({ o: { [c.id]: v }, t: Date.now() }, { merge: true }); ROVR[c.id] = v; RT[c.id] = v; RCACHE.delete(c.id); toast(`Saved ${c.name}’s ratings`); sfx.done(); }
+    catch (e) { toast('Couldn’t save: ' + e.message, true); }
+  });
+}
+function devPanelHTML() {
+  if (!isDev()) return '';
+  return `<section class="section panel dev-panel"><h2>🛠 Dev tools</h2><p class="muted small">Only your account sees this.</p>
+    <label class="toggle">Unlimited packs<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
+    <div class="row"><button class="btn sm" data-dev="shards">+10,000 欠片</button><button class="btn sm" data-dev="caps">Reset today’s paid wins</button><button class="btn sm" data-dev="tower">Tower: clear all floors</button><button class="btn sm" data-dev="tower0">Tower: reset</button></div>
+    <div class="row"><span class="muted small">${Object.keys(ROVR).length} rating edits saved online.</span><button class="btn sm" data-dev="export">Copy rating edits</button></div></section>`;
+}
+function wireDevPanel() {
+  if (!isDev()) return;
+  $('#setUnl')?.addEventListener('change', (e) => { S.settings.unlimited = e.target.checked; persist(); tickShards(); });
+  $$('[data-dev]').forEach((x) => (x.onclick = async () => {
+    const k = x.dataset.dev;
+    if (k === 'shards') { S.shards += 10000; tickShards(); }
+    if (k === 'caps') { btS().day.paid = 0; drS().day.paid = 0; arc().earned = 0; }
+    if (k === 'tower') towerS().best = TOWER_N;
+    if (k === 'tower0') towerS().best = 0;
+    if (k === 'export') { try { await navigator.clipboard.writeText(JSON.stringify(ROVR)); toast('Copied. Paste it to Claude to bake into ratings.js.'); } catch { toast('Couldn’t copy', true); } return; }
+    persist(); toast('Done'); refresh();
+  }));
 }
 
 // ---------- router ----------

@@ -54,5 +54,9 @@ service cloud.firestore {
         && request.resource.data.seed == resource.data.seed && request.resource.data.a == resource.data.a;
       allow delete: if signedIn() && (resource.data.from == me() || resource.data.to == me()) && resource.data.status in ['invite', 'declined'];
     }
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if signedIn() && get(/databases/$(database)/documents/usernames/tarnishedshura).data.uid == me();
+    }
   }
 }

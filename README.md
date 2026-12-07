@@ -156,5 +156,16 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - Packs now cost shards. Existing players get 1,000 欠片 once to start.
 - **Unlimited packs (dev testing)** is still a switch in Profile → Settings, for now.
 
+## Phase 15
+- **Battle visuals:**
+  - A card that gets hit flashes a red outline (gold for a crit) and dodges show a side-step.
+  - A streak shoots from the attacker to the target.
+  - Every skill has its own effect: a shockwave for Signature, an impact flash for Heavy Blow, a shield bubble for Taunt, crossed blades for Counter and a green aura for Strategize.
+  - A scrollable battle log sits under the controls.
+- **Tower** (Battle → Tower): 50 floors of fixed teams that are the same for everyone, with a boss team from one anime every 10 floors. Each floor pays shards the first time you clear it, boss floors pay a lot more, and 5 new achievements give titles. Your best floor is on the Friends leaderboard.
+- **Dev tools** (only the TarnishedShura account sees them): unlimited packs, +10,000 欠片, reset daily paid wins, set or reset Tower progress, and rating editing in any card's popup. Edits are saved online and apply for everyone. "Copy rating edits" exports them so they can be baked into `ratings.js`.
+- **Smoother pack wheel on phones and tablets:** the wheel no longer recolors every pack on every frame.
+- `firestore.rules` has a new `config` section (anyone can read it; only the owner can write).
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
