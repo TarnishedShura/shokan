@@ -259,6 +259,7 @@ function roll(n, pk) {
     const lv0 = lvlOf(o); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= t; o.last = t; (o.lastF ||= {})[fin] = t; const lv1 = lvlOf(o);
     if (c.s >= 0) touched.add(c.s);
     out.push({ c, fin, holo, isNew, lvUp: lv0 && lv1 > lv0 ? lv1 : 0, bounty: claimBounty(c, fin) });
+    if (pk.god) addTitle(c, 'God pack'); if (forced) addTitle(c, 'Pity pull'); if (out[out.length - 1].bounty) addTitle(c, 'Bounty'); if (ev) addTitle(c, EVENTS.find((e) => e.k === ev).name); if (c.t === 6 && S.tierN[6] === 1) addTitle(c, 'First Divine'); if (S.packs === 0 && k < PER_PACK) addTitle(c, 'First pack');
     if (c.t >= 4 || FIN[fin].i >= 3) S.best.unshift({ id: c.id, f: fin, t: Date.now() });
   }
   S.best.length = Math.min(S.best.length, 60);
@@ -710,7 +711,7 @@ function openChar(id, preferFin) {
     bg.innerHTML = `<div class="modal t-${c.t}" role="dialog" aria-modal="true" aria-labelledby="mName" style="--tc:${TIER_HEX[c.t]}"><button class="close" aria-label="Close">✕</button>
       <div>${have(c) ? viewerHTML(c, fin) : `<div class="viewer"><div class="v-stage" style="cursor:default">${cardHTML(c, { tag: 'div', missing: true })}</div><p class="muted small">Not collected yet</p></div>`}</div>
       <div class="details"><h2 id="mName">${esc(c.name)}</h2>${c.native ? `<div class="native">${esc(c.native)}</div>` : ''}
-        <div class="tier-pill t-${c.t}">${TIERS[c.t].kanji} ${TIERS[c.t].name.toUpperCase()}</div>
+        <div class="tier-pill t-${c.t}">${TIERS[c.t].kanji} ${TIERS[c.t].name.toUpperCase()}</div>${titlesHTML(c)}<p class="bio loading">Loading bio…</p>
         <dl class="kv"><dt>Series</dt><dd>${setOk ? `<a href="#/set/${s.id}" data-closemodal>${esc(seriesName(s))}</a>` : esc(seriesName(s))}${s && s.english && s.title !== s.english ? `<div class="muted small">${esc(s.title)}</div>` : ''}</dd>
         ${tot(o) ? `<dt>Level</dt><dd><span class="lv-stars">${'★'.repeat(lvlOf(o))}<i>${'★'.repeat(5 - lvlOf(o))}</i></span>${lvlOf(o) < 5 ? `<div class="muted small">${fmt(gotOf(o))} copies pulled · ${fmt(LV[lvlOf(o)] - gotOf(o))} more for ${lvlOf(o) + 1}★</div>` : '<div class="muted small">Max level · +40% points</div>'}</dd>` : ''}
         <dt>Popularity</dt><dd>#${fmt(c.rank)} of ${fmt(CHARS.length)} · ${fmt(c.fav)} favorites on AniList</dd>
@@ -721,7 +722,7 @@ function openChar(id, preferFin) {
         ${tot(o) ? `<div class="owned-row">${FINS.filter((f) => o[f.k]).map((f) => `<button class="btn sm${f.k === fin ? ' cyan' : ''}" data-show="${f.k}" aria-pressed="${f.k === fin}">${f.name}${o[f.k] > 1 ? ' ×' + o[f.k] : ''}</button>`).join('')}</div>` : ''}
         <div class="owned-row">${tot(o) ? `<button class="btn sm" data-fav="${fin}" aria-pressed="${!!o.fav[fin]}">${o.fav[fin] ? '★' : '☆'} Favorite this ${FIN[fin].name.toLowerCase()}</button>` : ''}
           ${tot(o) ? `<button class="btn sm" data-pin aria-pressed="${pinned(c.id, fin)}">${pinned(c.id, fin) ? '📌 On your shelf' : '📌 Add to showcase'}</button>` : ''}
-          ${tot(o) ? '<button class="btn sm" data-inspect>⛶ Inspect</button><button class="btn sm" data-gift>🎁 Send to a friend</button>' : `<button class="btn sm neon" data-craft>⚒ Craft for ${fmt(CRAFT[c.t])} 欠片</button>`}
+          ${tot(o) ? '<button class="btn sm" data-inspect>⛶ Inspect</button><button class="btn sm" data-gift>🎁 Send to a friend</button><button class="btn sm" data-avatar>🖼 Make avatar</button>' : `<button class="btn sm neon" data-craft>⚒ Craft for ${fmt(CRAFT[c.t])} 欠片</button>`}
           ${bountyControls(c)}<a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div></div></div>`;
     $('.close', bg).onclick = closeM;
     $$('[data-closemodal]', bg).forEach((a) => (a.onclick = closeM));
@@ -729,9 +730,15 @@ function openChar(id, preferFin) {
     $$('[data-show]', bg).forEach((b) => (b.onclick = () => { preferFin = b.dataset.show; sfx.flip(); render(); }));
     $$('[data-pin]', bg).forEach((b) => (b.onclick = () => { togglePin(c.id, fin); sfx.tap(); render(); }));
     $('[data-inspect]', bg)?.addEventListener('click', () => inspect(c, fin));
-    wireBounty(bg, c, render);
+    wireBounty(bg, c, render); fillBio(bg, c);
+    $('[data-avatar]', bg)?.addEventListener('click', () => setAvatar(c, fin));
     $('[data-craft]', bg)?.addEventListener('click', () => { if (craft(c)) render(); });
-    $('[data-gift]', bg)?.addEventListener('click', () => giftPanel(c, fin, $('.giftbox', bg), render));
+    $('[data-gift]', bg)?.addEventListener('click', () => {
+      const box = $('.giftbox', bg);
+      if (!signedIn()) { box.innerHTML = '<div class="gift"><span class="muted">Sign in on the <a href="#/friends" data-closemodal>Friends</a> tab to send cards to friends.</span></div>'; $$('[data-closemodal]', box).forEach((a) => (a.onclick = closeM)); return; }
+      box.innerHTML = friends.length ? `<div class="gift"><b>Send ${esc(c.name)} to…</b><div class="row">${friends.map((f) => `<a class="btn sm" href="#/trade/${f.uid}?give=${c.id}.${fin}" data-closemodal>${avHTML(f.look, f.name)} ${esc(f.name)}</a>`).join('')}</div><span class="muted small">Opens a trade with this card added. Leave their side empty to send it as a gift.</span></div>` : '<div class="gift"><span class="muted">Add friends on the Friends tab first.</span></div>';
+      $$('[data-closemodal]', box).forEach((a) => (a.onclick = closeM));
+    });
     const v = $('.viewer[tabindex]', bg); if (v) wireViewer(v);
   };
   const closeM = () => { bg.remove(); document.removeEventListener('keydown', onKey); if (!document.querySelector('.ov')) document.body.style.overflow = ''; refresh(); };
@@ -947,9 +954,8 @@ function pageSet(id) {
 function pageProfile() {
   const st = stats();
   const tierOwned = TIERS.map((_, t) => CHARS.filter((c) => c.t === t && have(c)).length);
-  main().innerHTML = `<h1>Your profile</h1><p class="sub">Everything is saved in this browser.</p><div class="section">${statsHTML()}</div>
+  main().innerHTML = `<h1>Your profile</h1>${lookHTML()}<div class="section">${statsHTML()}</div>
     <section class="section"><div class="sec-head"><h2>Showcase</h2><span class="muted small">Pin up to 5 cards from their popup</span></div>${shelfHTML()}</section>
-    ${tradeHTML()}
     <section class="section"><div class="sec-head"><h2>Achievements</h2><span class="muted small">${fmt(Object.keys(S.ach || {}).length)} / ${ACH.length} unlocked</span></div>${achHTML()}</section>
     ${cosHTML()}
     <section class="section panel"><h2 style="margin-bottom:14px">Rarity breakdown</h2><div class="tiers">${TIERS.map((t, i) => `<div class="tier-row" style="--tc:${TIER_HEX[i]}"><b>${t.kanji} ${t.name}</b><div class="bar"><i style="width:${tierOwned[i] / TIER_COUNT[i] * 100}%"></i></div><span>${fmt(tierOwned[i])} / ${fmt(TIER_COUNT[i])}</span></div>`).join('')}</div>
@@ -977,7 +983,7 @@ function pageProfile() {
   $('#setTear').onchange = (e) => set('tear', e.target.checked);
   $('#setPull').onchange = (e) => set('handpull', e.target.checked);
   $('#setUnl').onchange = (e) => { set('unlimited', e.target.checked); tickShards(); };
-  wireTrade(); wireApp();
+  wireTrade(); wireApp(); wireLook();
   $('#setMusic').onchange = (e) => { set('music', e.target.checked); musicSync(); };
   $('#setMVol').oninput = (e) => { set('musicVol', +e.target.value); musicSync(); };
   $('#setMont').onchange = (e) => set('montage', e.target.checked);
@@ -1153,7 +1159,7 @@ function fuseResult(t) {
   const fin = rollFin(), o = (S.owned[pool.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fav: {}, first: 0, last: 0 });
   const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
   const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
-  S.fuses = (S.fuses || 0) + 1; bumpMission('fuse', () => 1);
+  S.fuses = (S.fuses || 0) + 1; bumpMission('fuse', () => 1); addTitle(pool, 'Fused');
   if (pool.s >= 0) { const s = SERIES[pool.s]; if (s.members.length >= MIN_SET && !S.setsDone[s.id] && setProgress(s) === s.members.length) { S.setsDone[s.id] = Date.now(); toast(`🏮 Set complete: ${seriesName(s)}`); } }
   return { c: pool, fin, isNew };
 }
@@ -1367,10 +1373,11 @@ function musicSync() { sfx.music({ on: !!S.settings.music, volume: S.settings.mu
 })();
 
 // ---------- adding a card to the collection (crafting, trades) ----------
-function addCard(c, fin) {
+function addCard(c, fin, title) {
   const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fav: {}, first: 0, last: 0 });
   const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
   const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
+  if (title) addTitle(c, title);
   if (claimBounty(c, fin)) setTimeout(() => { toast(`🎯 Bounty claimed: ${c.name}`); sfx.setDone(); }, 300);
   const s = seriesOf(c);
   if (s && s.members.length >= MIN_SET && !S.setsDone[s.id] && setProgress(s) === s.members.length) { S.setsDone[s.id] = Date.now(); setTimeout(() => { toast(`🏮 Set complete: ${seriesName(s)}`); sfx.setDone(); }, 600); }
@@ -1383,7 +1390,7 @@ function craft(c) {
   const price = CRAFT[c.t];
   if (have(c)) return false;
   if (S.shards < price) { toast(`Crafting ${c.name} costs ${fmt(price)} 欠片. You have ${fmt(S.shards)}.`, true); return false; }
-  S.shards -= price; addCard(c, 'n'); S.crafts = (S.crafts || 0) + 1;
+  S.shards -= price; addCard(c, 'n', 'Crafted'); S.crafts = (S.crafts || 0) + 1;
   persist(); tickShards(); sfx.reveal(c.t); toast(`⚒ Crafted ${c.name}`); checkAch();
   return true;
 }
@@ -1421,7 +1428,7 @@ function redeemTrade(raw) {
   S.redeemed ||= {};
   if (S.redeemed[from + nonce]) return { err: 'You already redeemed this code' };
   S.redeemed[from + nonce] = Date.now();
-  addCard(c, fin);
+  addCard(c, fin, 'Traded (code)');
   (S.trades ||= []).unshift({ dir: 'in', who: from, id: c.id, fin, ts: Date.now() }); S.trades.length = Math.min(S.trades.length, 30);
   persist(); checkAch();
   return { c, fin, from };
@@ -1470,7 +1477,7 @@ function inspect(c, fin) {
   const o = own(c); let f = fin;
   const ov = document.createElement('div'); ov.className = 'inspect'; ov.style.setProperty('--tc', TIER_HEX[c.t]);
   const info = () => `<div class="ins-info"><div class="tier-pill t-${c.t}">${TIERS[c.t].kanji} ${TIERS[c.t].name.toUpperCase()}</div><h2>${esc(c.name)}</h2>${c.native ? `<div class="native">${esc(c.native)}</div>` : ''}
-    <div class="muted">${esc(seriesName(seriesOf(c)))}</div>
+    <div class="muted">${esc(seriesName(seriesOf(c)))}</div>${titlesHTML(c)}
     <div class="ins-kv"><span>Popularity</span><b>#${fmt(c.rank)} · ${fmt(c.fav)} fans</b><span>This finish</span><b>${oneIn(c.p * FIN[f].p)} per card</b><span>First pulled</span><b>${o?.first ? dateStr(o.first / 1000) : '—'}</b></div>
     <div class="owned-row">${FINS.filter((x) => o?.[x.k]).map((x) => `<button class="btn sm${x.k === f ? ' cyan' : ''}" data-if="${x.k}">${x.name} ×${o[x.k]}</button>`).join('')}<button class="btn sm" data-iflip>Flip</button></div>
     <div class="muted small ins-hint">Drag to spin · ${matchMedia('(pointer: coarse)').matches ? 'tilt your phone' : 'move your mouse'} to catch the light · Esc to close</div>${window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer: coarse)').matches ? '<button class="btn sm" id="gyroBtn">Use phone tilt</button>' : ''}</div>`;
@@ -1809,7 +1816,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '10.3';
+const APP_VERSION = '11.2';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -1937,7 +1944,7 @@ function acctChip() {
   let b = $('#acctBtn');
   if (!b) { b = document.createElement('a'); b.id = 'acctBtn'; b.className = 'acct-btn'; b.href = '#/friends'; $('#musBtn').before(b); }
   const n = inbox.req.length + inbox.tradesIn.filter((t) => t.status === 'pending').length;
-  b.innerHTML = signedIn() ? `<span class="av">${esc(prof.name[0].toUpperCase())}</span><span class="an">${esc(prof.name)}</span>${n ? `<i>${n}</i>` : ''}` : '<span class="an">Sign in</span>';
+  b.innerHTML = signedIn() ? `${avHTML(look(), prof.name)}<span class="an">${esc(prof.name)}</span>${n ? `<i>${n}</i>` : ''}` : '<span class="an">Sign in</span>';
   b.hidden = !cfgOK() || (!hosted && !EMU);
   const nav = $('nav.main a[href="#/friends"]'); if (nav) nav.dataset.badge = n || '';
 }
@@ -1957,7 +1964,7 @@ async function syncUp() {
     localStorage.setItem(SAVE_KEY, JSON.stringify(S));
     const batch = db.batch();
     batch.set(db.doc(`saves/${me.uid}`), { data: JSON.stringify(S), updated: t, device: DEV });
-    batch.set(db.doc(`users/${me.uid}`), { stats: publicStats(), showcase: S.showcase || [], bounty: (S.bounty || []).map((b) => ({ id: b.id, f: b.f })), inv: invMap(), updated: t }, { merge: true });
+    batch.set(db.doc(`users/${me.uid}`), { stats: publicStats(), look: look(), recent: recentPulls(), showcase: S.showcase || [], bounty: (S.bounty || []).map((b) => ({ id: b.id, f: b.f })), inv: invMap(), updated: t }, { merge: true });
     await batch.commit();
   } catch (e) { console.warn('sync failed', e); }
 }
@@ -2053,7 +2060,7 @@ async function sendTrade(to, give, want) {
 async function answerTrade(t, yes) {
   if (yes) {
     for (const w of t.want) { const o = own(BY_ID.get(w.id)); if (!o?.[w.f] || tot(o) <= 1) { toast('You no longer have a spare copy of one of the cards they asked for', true); return; } }
-    t.want.forEach((w) => takeCopy(w.id, w.f)); t.give.forEach((g) => addCard(BY_ID.get(g.id), g.f));
+    t.want.forEach((w) => takeCopy(w.id, w.f)); t.give.forEach((g) => addCard(BY_ID.get(g.id), g.f, `${t.want.length ? 'Traded' : 'Gift'} from ${t.fromName}`));
     S.trades2 = (S.trades2 || 0) + 1;
   }
   await db.doc(`trades/${t.id}`).update({ status: yes ? 'accepted' : 'declined', doneT: Date.now() });
@@ -2067,7 +2074,7 @@ async function settleOutgoing() {
   try {
     for (const t of inbox.tradesOut) {
       if (t.status === 'pending' || t.fromDone) continue;
-      if (t.status === 'accepted') { t.want.forEach((w) => addCard(BY_ID.get(w.id), w.f)); S.trades2 = (S.trades2 || 0) + 1; toast(`🤝 ${t.toName} accepted your trade`); sfx.setDone(); }
+      if (t.status === 'accepted') { t.want.forEach((w) => addCard(BY_ID.get(w.id), w.f, `Traded from ${t.toName}`)); S.trades2 = (S.trades2 || 0) + 1; toast(`🤝 ${t.toName} accepted your trade`); sfx.setDone(); }
       else t.give.forEach((g) => addCard(BY_ID.get(g.id), g.f));
       t.fromDone = true; await db.doc(`trades/${t.id}`).update({ fromDone: true });
       persist(); checkAch();
@@ -2099,10 +2106,10 @@ function pageFriends(sub) {
   let body = '';
   if (tab === 'friends') body = `<section class="section panel"><form class="row" id="addF"><input class="field" id="addIn" placeholder="Add a friend by username" autocomplete="off" style="flex:1 1 220px"><button class="btn neon">Send request</button></form>
       ${reqs.length ? `<div class="reqs">${reqs.map((r) => `<div class="req"><b>${esc(r.fromName)}</b> wants to be friends<span class="row"><button class="btn sm neon" data-acc="${r.from}">Accept</button><button class="btn sm" data-dec="${r.from}">Decline</button></span></div>`).join('')}</div>` : ''}</section>
-    <section class="section"><div class="flist">${friends.length ? friends.map((f) => `<div class="fcard"><a href="#/u/${f.uid}" class="fhead"><span class="av big">${esc((f.name || '?')[0].toUpperCase())}</span><span><b>${esc(f.name || '…')}</b><small class="muted">${fmt(f.stats?.unique || 0)} characters · ${fmt(f.stats?.points || 0)} pts</small></span></a>
+    ${feedHTML()}<section class="section"><h2>Your friends</h2><div class="flist">${friends.length ? friends.map((f) => `<div class="fcard"><a href="#/u/${f.uid}" class="fhead">${avHTML(f.look, f.name, 'big')}<span><b>${esc(f.name || '…')}</b><small class="muted">${fmt(f.stats?.unique || 0)} characters · ${fmt(f.stats?.points || 0)} pts</small></span></a>
         <div class="fshow">${(f.showcase || []).slice(0, 3).map(mini).join('')}</div><div class="row"><a class="btn sm" href="#/u/${f.uid}">Profile</a><a class="btn sm neon" href="#/trade/${f.uid}">Trade</a><button class="btn sm" data-unf="${f.uid}" title="Remove friend">✕</button></div></div>`).join('') : '<p class="muted">No friends yet. Send a request above: your friend needs to sign in and pick a username first.</p>'}</div></section>`;
   else if (tab === 'trades') {
-    const row = (t, dir) => `<div class="trow ${t.status}"><div class="tside"><span class="muted small">${dir === 'in' ? `${esc(t.fromName)} gives` : 'You give'}</span><div class="tcards">${(dir === 'in' ? t.give : t.give).map(mini).join('') || '<span class="muted small">nothing</span>'}</div></div><span class="tarrow">⇄</span>
+    const row = (t, dir) => `<div class="trow ${t.status}"><div class="tside"><span class="muted small">${dir === 'in' ? `${esc(t.fromName)} ${t.want.length ? 'gives' : 'sent you a gift 🎁'}` : 'You give'}</span><div class="tcards">${(dir === 'in' ? t.give : t.give).map(mini).join('') || '<span class="muted small">nothing</span>'}</div></div><span class="tarrow">⇄</span>
       <div class="tside"><span class="muted small">${dir === 'in' ? 'You give' : `${esc(t.toName)} gives`}</span><div class="tcards">${t.want.map(mini).join('') || '<span class="muted small">nothing</span>'}</div></div>
       <div class="tact">${t.status !== 'pending' ? `<span class="tstat">${t.status}</span>` : dir === 'in' ? `<button class="btn sm neon" data-tyes="${t.id}">Accept</button><button class="btn sm" data-tno="${t.id}">Decline</button>` : `<span class="muted small">waiting…</span><button class="btn sm" data-tcan="${t.id}">Cancel</button>`}</div></div>`;
     const done = [...inbox.tradesIn, ...inbox.tradesOut].filter((t) => t.status !== 'pending').sort((a, b) => (b.doneT || b.t) - (a.doneT || a.t)).slice(0, 10);
@@ -2116,11 +2123,11 @@ function pageFriends(sub) {
       <section class="section"><h2>🎯 Friends who have cards you’re hunting</h2>${mine.length ? `<div class="mk">${mine.map((x) => `<div class="mk-row">${mini({ id: x.c.id, f: x.b.f === 'n' ? 'n' : x.b.f })}<div><b>${esc(x.c.name)}</b><span class="muted small">${esc(x.f.name)} has ${finTags(x.v)}</span></div><a class="btn sm neon" href="#/trade/${x.f.uid}?want=${x.c.id}.${x.b.f === 'n' ? 'n' : x.b.f}">Ask for it</a></div>`).join('')}</div>` : '<p class="muted">None of your friends have spares of your hunted cards yet.</p>'}</section>
       <section class="section"><h2>Friends hunting cards you have</h2>${wants.length ? `<div class="mk">${wants.map((x) => `<div class="mk-row">${mini({ id: x.c.id, f: x.b.f === 'n' ? bestFin(own(x.c)) : x.b.f })}<div><b>${esc(x.c.name)}</b><span class="muted small">${esc(x.f.name)} is hunting ${x.b.f === 'n' ? 'any copy' : FIN[x.b.f].name}</span></div><a class="btn sm" href="#/trade/${x.f.uid}?give=${x.c.id}.${x.b.f === 'n' ? bestFin(own(x.c)) : x.b.f}">Offer it</a></div>`).join('')}</div>` : '<p class="muted">Nobody is hunting your spares right now.</p>'}</section>`;
   } else {
-    const all = [{ uid: me.uid, name: prof.name, stats: publicStats() }, ...friends];
+    const all = [{ uid: me.uid, name: prof.name, stats: publicStats(), look: look() }, ...friends];
     const cols = [['points', 'Points'], ['unique', 'Characters'], ['divines', 'Divines'], ['lv5', '5★ cards'], ['packs', 'Packs']];
     const key = board.k; all.sort((a, b) => (b.stats?.[key] || 0) - (a.stats?.[key] || 0));
     body = `<section class="section"><div class="row">${cols.map(([k, n]) => `<button class="chip" data-lb="${k}" aria-pressed="${k === key}">${n}</button>`).join('')}</div>
-      <div class="board">${all.map((u, i) => `<a class="brow${u.uid === me.uid ? ' me' : ''}" href="#/u/${u.uid}"><span class="bpos">${i + 1}</span><span class="av">${esc((u.name || '?')[0].toUpperCase())}</span><b>${esc(u.name || '…')}</b><span class="bval">${fmt(u.stats?.[key] || 0)}</span></a>`).join('')}</div></section>`;
+      <div class="board">${all.map((u, i) => `<a class="brow${u.uid === me.uid ? ' me' : ''}" href="#/u/${u.uid}"><span class="bpos">${i + 1}</span>${avHTML(u.look, u.name)}<b>${esc(u.name || '…')}</b><span class="bval">${fmt(u.stats?.[key] || 0)}</span></a>`).join('')}</div></section>`;
   }
   main().innerHTML = `<div class="sec-head"><h1>Friends</h1><span class="muted">Signed in as <b>${esc(prof.name)}</b> · <a href="#" id="sout">sign out</a></span></div>
     <div class="row section">${tabs.map(([k, n]) => `<a class="chip" href="#/friends/${k}" aria-pressed="${k === tab}">${n}</a>`).join('')}</div>${body}`;
@@ -2148,10 +2155,10 @@ const board = { k: 'points' };
 async function pageUser(uid) {
   if (!signedIn()) { location.hash = '#/friends'; return; }
   main().innerHTML = '<p class="muted">Loading…</p>';
-  const d = uid === me.uid ? { exists: true, data: () => ({ name: prof.name, stats: publicStats(), showcase: S.showcase, bounty: S.bounty }) } : await db.doc(`users/${uid}`).get();
+  const d = uid === me.uid ? { exists: true, data: () => ({ name: prof.name, stats: publicStats(), showcase: S.showcase, bounty: S.bounty, look: look() }) } : await db.doc(`users/${uid}`).get();
   if (!d.exists) { main().innerHTML = '<div class="empty">Player not found.</div>'; return; }
   const u = d.data(), st = u.stats || {}, isFriend = friends.some((f) => f.uid === uid);
-  main().innerHTML = `<div class="sec-head"><div class="uhead"><span class="av huge">${esc(u.name[0].toUpperCase())}</span><div><h1>${esc(u.name)}</h1><p class="sub">${fmt(st.unique || 0)} characters · ${fmt(st.points || 0)} points · ${fmt(st.ach || 0)} achievements</p></div></div>${isFriend ? `<a class="btn neon" href="#/trade/${uid}">Trade</a>` : ''}</div>
+  main().innerHTML = `<div class="sec-head"><div class="uhead ubanner" style="background:${bannerBg(u.look?.banner)}">${avHTML(u.look, u.name, 'huge')}<div><h1>${esc(u.name)}</h1>${u.look?.title ? `<span class="ptitle">${esc(u.look.title)}</span>` : ''}<p class="sub">${fmt(st.unique || 0)} characters · ${fmt(st.points || 0)} points · ${fmt(st.ach || 0)} achievements</p></div></div>${isFriend ? `<a class="btn neon" href="#/trade/${uid}">Trade</a>` : ''}</div>
     <div class="section stats">${[['Divines', st.divines], ['Mythics', st.mythics], ['Sets complete', st.sets], ['5★ cards', st.lv5], ['Packs opened', st.packs]].map(([n, v]) => `<div class="stat"><b>${fmt(v || 0)}</b><span>${n}</span></div>`).join('')}</div>
     <section class="section"><h2>Showcase</h2><div class="shelf">${(u.showcase || []).map((x, i) => `<div class="shelf-slot" style="--d:${i}">${mini(x)}</div>`).join('') || '<p class="muted">Nothing on the shelf yet.</p>'}</div></section>
     <section class="section"><h2>🎯 Hunting</h2><div class="scroller">${(u.bounty || []).map((b) => `<div class="hunt-item">${mini({ id: b.id, f: b.f === 'n' ? 'n' : b.f })}<div class="hunt-meta"><span>${finLabel(b.f)}</span></div></div>`).join('') || '<p class="muted">Not hunting anything.</p>'}</div></section>`;
@@ -2173,7 +2180,7 @@ async function pageTrade(uid, params) {
     main().innerHTML = `<div class="sec-head"><h1>Trade with ${esc(f.name)}</h1><a class="btn sm" href="#/friends/trades">← Trades</a></div>
       <div class="tbuild"><div class="tbox"><h2>You give <span class="muted small">${give.length}/${MAX}</span></h2><div class="tcards">${give.map(mini).join('') || '<span class="muted small">Pick from your spares below</span>'}</div></div><span class="tarrow">⇄</span>
         <div class="tbox"><h2>You get <span class="muted small">${want.length}/${MAX}</span></h2><div class="tcards">${want.map(mini).join('') || '<span class="muted small">Pick from their cards below</span>'}</div></div></div>
-      <div class="row" style="justify-content:center"><button class="btn neon" id="tsend" ${give.length + want.length ? '' : 'disabled'}>Send offer</button><button class="btn" id="tclear">Clear</button></div>
+      <div class="row" style="justify-content:center"><button class="btn neon" id="tsend" ${give.length + want.length ? '' : 'disabled'}>${give.length && !want.length ? '🎁 Send gift' : 'Send offer'}</button><button class="btn" id="tclear">Clear</button></div>
       <div class="tpickers"><section><h2>Your spares</h2><input class="field" id="tqm" placeholder="Search your cards" value="${esc(q.mine)}"><div class="tgrid" id="tgm">${myList().map(pick).join('') || '<p class="muted">No spare copies.</p>'}</div><button class="btn sm tmore" data-more="mine">Show more</button></section>
         <section><h2>${esc(f.name)}’s spares</h2><input class="field" id="tqt" placeholder="Search their cards" value="${esc(q.theirs)}"><div class="tgrid" id="tgt">${theirList().map(pick).join('') || '<p class="muted">Nothing to show.</p>'}</div><button class="btn sm tmore" data-more="theirs">Show more</button></section></div>
       <p class="muted small" style="text-align:center">Only spare copies show: everyone always keeps at least one copy of each character. Your offered cards are held until ${esc(f.name)} answers.</p>`;
@@ -2189,6 +2196,64 @@ async function pageTrade(uid, params) {
   draw();
 }
 fbInit();
+
+// ---------- card titles: labels a card earns from how you got it ----------
+function addTitle(c, t) { const o = own(c); if (!o) return; o.tt ||= []; if (!o.tt.includes(t)) { o.tt.unshift(t); o.tt.length = Math.min(o.tt.length, 6); } }
+const titlesHTML = (c) => { const tt = own(c)?.tt || []; return tt.length ? `<div class="ctitles">${tt.map((t) => `<span class="ctitle">${esc(t)}</span>`).join('')}</div>` : ''; };
+
+// ---------- AniList bio in the card popup ----------
+const BIO = new Map();
+async function bioOf(id) {
+  if (BIO.has(id)) return BIO.get(id);
+  try {
+    const r = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: 'query($id:Int){Character(id:$id){description}}', variables: { id } }) });
+    let d = (await r.json()).data?.Character?.description || '';
+    d = d.replace(/~![\s\S]*?!~/g, '').replace(/<[^>]+>/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/__|\*\*|[_*]/g, '').replace(/^\s*[\w ]+:.*$/gm, '').replace(/\s+/g, ' ').trim();
+    { const ta = document.createElement('textarea'); ta.innerHTML = d; d = ta.value; }
+    const s = d.match(/[^.!?]+[.!?]+/g) || (d ? [d] : []); let out = '';
+    for (const x of s) { if ((out + x).length > 260 && out) break; out += x; }
+    BIO.set(id, out.trim()); return out.trim();
+  } catch { return ''; }
+}
+async function fillBio(bg, c) { const el = $('.bio', bg); if (!el) return; const t = await bioOf(c.id); if (!el.isConnected) return; el.innerHTML = t ? `${esc(t)} <a href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">More on AniList ↗</a>` : ''; el.classList.toggle('empty', !t); }
+
+// ---------- profile look: avatar, banner, title ----------
+const BANNERS = [
+  ['neon', 'Neon city', 'linear-gradient(120deg, #2a0b30, #07101f 55%, #062a33)'], ['sakura', 'Sakura', 'linear-gradient(120deg, #5a1236, #b2386f 50%, #ffb7d5)'],
+  ['dusk', 'Dusk', 'linear-gradient(120deg, #1e0b3a, #b24a2f 60%, #ffb02e)'], ['ocean', 'Deep sea', 'linear-gradient(120deg, #02121f, #06425e 55%, #22e4ff)'],
+  ['ink', 'Manga ink', 'repeating-linear-gradient(135deg, #f1ebdc 0 14px, #e4dccb 14px 15px)'], ['gold', 'Gold foil', 'linear-gradient(120deg, #6b470c, #f6d77a 40%, #a87a1e 70%, #ffe9a6)'],
+  ['void', 'Starfield', 'radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px) 0 0 / 40px 40px, radial-gradient(60% 80% at 50% 50%, #2a1660, #05040c)'],
+  ['prism', 'Prism', 'linear-gradient(120deg, #ff2e88, #ffe14d, #3dff9a, #22e4ff, #b66bff)'],
+];
+const look = () => (S.look ||= { avatar: null, avf: 'n', banner: 'neon', title: '' });
+const bannerBg = (k) => (BANNERS.find((b) => b[0] === k) || BANNERS[0])[2];
+function avHTML(lk, name, size = '') {
+  const c = lk?.avatar ? BY_ID.get(lk.avatar) : null;
+  return c ? `<span class="av img ${size}" style="background-image:url('${c.img}')"></span>` : `<span class="av ${size}">${esc((name || '?')[0].toUpperCase())}</span>`;
+}
+function setAvatar(c, fin) { const l = look(); l.avatar = c.id; l.avf = fin; persist(); toast(`${c.name} is now your avatar`); if (signedIn()) syncUp(); acctChip(); }
+function lookHTML() {
+  const l = look(), ach = ACH.filter((a) => S.ach?.[a.id]);
+  return `<section class="section panel look"><div class="look-prev" style="background:${bannerBg(l.banner)}">${avHTML(l, signedIn() ? prof.name : 'You', 'huge')}<div><b>${esc(signedIn() ? prof.name : 'Your profile')}</b>${l.title ? `<span class="ptitle">${esc(l.title)}</span>` : ''}</div></div>
+    <div class="look-opts"><div><span class="muted small">Banner</span><div class="row">${BANNERS.map(([k, n, bg]) => `<button class="bsw${k === l.banner ? ' on' : ''}" data-ban="${k}" title="${n}" style="background:${bg}"></button>`).join('')}</div></div>
+      <div><span class="muted small">Title (from your achievements)</span><select class="select" id="ptitle"><option value="">No title</option>${ach.map((a) => `<option${a.name === l.title ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></div>
+      <div><span class="muted small">Avatar</span><p class="muted small" style="margin:4px 0 0">Open any card you own and press <b>🖼 Make avatar</b>.</p></div></div></section>`;
+}
+function wireLook() {
+  $$('[data-ban]').forEach((b) => (b.onclick = () => { look().banner = b.dataset.ban; persist(); sfx.tap(); if (signedIn()) syncUp(); refresh(); }));
+  $('#ptitle')?.addEventListener('change', (e) => { look().title = e.target.value; persist(); if (signedIn()) syncUp(); refresh(); });
+}
+
+// ---------- activity feed from friends’ recent big pulls ----------
+const recentPulls = () => (S.best || []).slice(0, 8).map((b) => ({ id: b.id, f: b.f, t: b.t }));
+function feedHTML() {
+  const ev = [];
+  for (const f of friends) for (const r of f.recent || []) ev.push({ f, r });
+  ev.sort((a, b) => b.r.t - a.r.t);
+  if (!ev.length) return '';
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+  return `<section class="section"><h2>Activity</h2><div class="feed">${ev.slice(0, 12).map(({ f, r }) => { const c = BY_ID.get(r.id); if (!c) return ''; return `<div class="fev">${avHTML(f.look, f.name)}<span><b>${esc(f.name)}</b> pulled ${r.f !== 'n' ? `a <b>${FIN[r.f].name}</b> ` : ''}<b style="color:${TIER_HEX[c.t]}">${TIERS[c.t].name}</b> ${esc(c.name)}<small class="muted"> · ${ago(r.t)}</small></span>${mini({ id: c.id, f: r.f })}</div>`; }).join('')}</div></section>`;
+}
 
 // ---------- router ----------
 function pageHistory() {

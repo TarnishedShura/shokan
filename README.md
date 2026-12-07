@@ -107,5 +107,12 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **Leaderboard**: rank yourself and your friends by points, characters, Divines, 5★ cards or packs opened.
 - Firestore security rules are in `firestore.rules`.
 
+## Phase 11
+- **Profile look**: pick a banner and a title from your achievements, and make any card you own your avatar. Friends see these on the friends list, the leaderboard and your profile.
+- **Card titles**: cards earn labels from how you got them, like God pack, Pity pull, Bounty, First Divine, Crafted, Fused, Traded from…, Gift from…, or the name of the weekend event.
+- **AniList bios**: each card's popup shows a short character bio from AniList.
+- **Friends tab**: an activity feed of friends' big pulls. A trade with nothing asked in return is sent as a gift 🎁.
+- Player IDs and trade codes are gone. 🎁 in a card's popup now opens a trade with a friend.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

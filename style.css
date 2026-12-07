@@ -794,3 +794,17 @@ a.chip[aria-pressed=true] { color: #06222a; }
 .tbox .mini { width: 110px; } .tcards { gap: 12px; }
 .tmore { margin: 10px auto 0; display: flex; }
 @media (max-width: 600px) { .tgrid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); } .tbox .mini { width: 86px; } }
+/* ---------- phase 11 ---------- */
+.section > h2, .section > .sec-head { margin-bottom: 14px; }
+.av.img { background: #120d18 center 18% / cover; }
+.ctitles { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.ctitle { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 99px; color: #ffe39a; background: rgba(255, 225, 77, 0.1); border: 1px solid rgba(255, 225, 77, 0.35); }
+.bio { margin: 10px 0 4px; color: #cfcbe6; font-size: 14px; line-height: 1.5; font-style: italic; } .bio.loading { color: var(--mute); } .bio.empty { display: none; } .bio a { font-style: normal; white-space: nowrap; }
+.look { display: grid; gap: 16px; }
+.look-prev { display: flex; align-items: center; gap: 18px; padding: 22px; border-radius: 16px; min-height: 120px; box-shadow: inset 0 -60px 60px -30px rgba(0, 0, 0, 0.55); }
+.look-prev b { font: 400 clamp(24px, 4vw, 38px)/1.1 var(--display); color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); display: block; }
+.ptitle { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 900; padding: 3px 12px; border-radius: 99px; background: rgba(0, 0, 0, 0.55); color: var(--yellow); }
+.look-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; } .look-opts .select { width: 100%; margin-top: 4px; }
+.bsw { width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--line2); cursor: pointer; } .bsw.on { border-color: #fff; box-shadow: 0 0 0 2px var(--cyan); }
+.ubanner { padding: 20px; border-radius: 18px; flex: 1; box-shadow: inset 0 -60px 60px -30px rgba(0, 0, 0, 0.55); } .ubanner h1 { color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.feed { display: grid; gap: 8px; } .fev { display: grid; grid-template-columns: auto 1fr 56px; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); } .fev .mini { width: 56px; }
