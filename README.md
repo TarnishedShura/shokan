@@ -35,7 +35,7 @@ It needs an internet connection for the card art (from AniList) and the fonts.
 
 ## Files
 
-`index.html` page · `style.css` look · `app.js` game · `sfx.js` sounds · `bg.js` night city · `data.js` the 5,000 characters (AniList, Dec 2026)
+`index.html` page · `style.css` look · `app.js` game · `sfx.js` sounds · `bg.js` night city · `data.js` the 5,000 characters (AniList, Dec 2026) · `ratings.js` Draft Battle ratings
 
 Fan project for personal use. Character names and art come from AniList and belong to their creators.
 
@@ -113,6 +113,15 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **AniList bios**: each card's popup shows a short character bio from AniList.
 - **Friends tab**: an activity feed of friends' big pulls. A trade with nothing asked in return is sent as a gift 🎁.
 - Player IDs and trade codes are gone. 🎁 in a card's popup now opens a trade with a friend.
+
+## Phase 12: Draft Battle
+- **Draft** tab: roll a character and place it in one of six empty categories (Strength, Speed, Ability, Battle IQ, Intelligence, Durability) until all six are filled. You get one reroll, and ratings stay hidden until the reveal. Both teams are then revealed category by category, and the highest total wins.
+- **Ratings**: the 450 most popular characters are hand-rated 1–100 per category in `ratings.js`, on one scale across every anime. Everyone else in the top 1,200 gets an estimate from their series' rated characters or their genres (marked ≈).
+- **vs Bot**: Easy, Normal or Hard. A win pays 40, 80 or 150 欠片. Every ★ level on a card you own adds 1 to its score.
+- **Daily Draft**: the same rolls for everyone each day, with no owned-card bonus. One try, paid by score, plus 50 for beating Par (the score of a perfect-knowledge drafter). Friends' scores show beside yours.
+- **vs Friends**: you draft first and your friend drafts the same rolls later. A win pays 100 欠片 and moves your draft rating (also on the Friends leaderboard).
+- Wins pay for the first 5 a day (bots and friends together). Six new achievements and a "Win 2 Draft Battles" daily mission.
+- `firestore.rules` has a new `battles` section.
 
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
