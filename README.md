@@ -123,5 +123,12 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - Wins pay for the first 5 a day (bots and friends together). Six new achievements and a "Win 2 Draft Battles" daily mission.
 - `firestore.rules` has a new `battles` section.
 
+## Phase 12.1
+- Draft screens now play in a neon arena: a moving grid floor, swaying spotlights and a 対決 sign behind the boards.
+- Your board and your opponent's board sit side by side on computers and tablets, with the roll between them. On phones the roll sits on top, with your board under it and your opponent's board under yours.
+- You see the bot's pick in each category as soon as you've both made that pick. Daily Draft (Par) and friend battles show the other side face-down until the reveal, because both sides get the same rolls.
+- Fixed rolled cards looking washed out and blurry on iPhone.
+- New loading screen: diagonal columns of character cards scroll behind the logo with a progress bar. It only appears when loading takes more than a moment.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

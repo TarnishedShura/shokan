@@ -1816,7 +1816,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '12.0';
+const APP_VERSION = '12.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2301,15 +2301,15 @@ const drBonus = (c) => lvlOf(own(c)); // +1 per ★ level of your copy (0 if you
 const drVal = (id, i, bonus) => { const c = BY_ID.get(id); return c ? rateOf(c).v[i] + Math.max(0, Math.min(5, bonus?.[i] || 0)) : 0; };
 const drScore = (picks, bonus) => (picks || []).reduce((a, id, i) => a + drVal(id, i, bonus), 0);
 function botDraft(lv, seq) {
-  const slots = Array(6).fill(null), N = BOTS[lv].noise; let idx = 0, rr = false;
+  const slots = Array(6).fill(null), order = [], N = BOTS[lv].noise; let idx = 0, rr = false;
   while (slots.includes(null)) {
     const v = rateOf(seq[idx]).v, open = CATS.map((_, i) => i).filter((i) => slots[i] === null);
     const sc = open.map((i) => ({ i, rel: v[i] - DR_MEAN[i], s: v[i] - DR_MEAN[i] + (Math.random() - 0.5) * N * 2 })).sort((a, b) => b.s - a.s);
     if (!rr && lv > 0 && open.length > 1 && sc[0].rel < (lv >= 2 ? -4 : -14)) { rr = true; idx++; continue; }
     const pickI = lv === 0 && Math.random() < 0.35 ? open[(Math.random() * open.length) | 0] : sc[0].i;
-    slots[pickI] = seq[idx++].id;
+    slots[pickI] = seq[idx++].id; order.push(pickI);
   }
-  return slots;
+  slots.order = order; return slots;
 }
 function drS() {
   S.draft ||= { elo: 1000, w: 0, l: 0, d: 0, bw: [0, 0, 0], best: 0, games: 0, daily: {}, dailyN: 0, rated: {}, day: { k: '', paid: 0 }, sweep: 0 };
@@ -2368,45 +2368,60 @@ function drSettle(b) {
 // ----- the draft screen -----
 function drPlay(o) {
   arcStop();
-  const slots = Array(6).fill(null); let idx = 0, rr = false, busy = false;
-  const done = () => slots.every(Boolean);
+  const slots = Array(6).fill(null), opp = o.opp || { name: 'Opponent', mode: 'later' }; let idx = 0, rr = false, busy = false, flipAt = -1;
+  const done = () => slots.every(Boolean), placedN = () => slots.filter(Boolean).length;
+  // the opponent's board: picks appear once both sides have made that pick (face-down when they'd give the rolls away)
+  const oppSlot = (i, n) => {
+    const cat = CATS[i], j = opp.order ? opp.order.indexOf(i) : -1, shown = opp.mode === 'done' || (j >= 0 && j < n), c = shown && BY_ID.get(opp.slots[i]);
+    const inner = !shown ? `<span class="dt-empty">${opp.mode === 'later' ? '?' : '·'}</span>`
+      : opp.mode === 'live' ? `<span class="dt-card${j === n - 1 && flipAt === n ? ' flip' : ''}">${cardHTML(c, { tag: 'div' })}</span><small class="dt-nm">${esc(c.name)}</small>`
+      : `<span class="dt-card${j === n - 1 && flipAt === n ? ' flip' : ''}">${backHTML()}</span><small class="dt-nm">Hidden</small>`;
+    return `<div class="dt-slot${shown ? ' full' : ''}"><span class="dt-cat">${cat.icon} ${cat.name}</span>${inner}</div>`;
+  };
+  const oppNote = { live: '', hidden: 'Their picks stay face-down until the reveal.', done: 'Already drafted. Their team stays face-down until the reveal.', later: 'They draft these same rolls after you.' }[opp.mode];
   const draw = (fresh) => {
-    const c = o.seq[idx], placed = slots.filter(Boolean).length, b = o.bonus && c ? drBonus(c) : 0;
-    main().innerHTML = `<div class="arc-head"><a class="btn sm" href="#/draft">← Draft</a><h1>${o.title}</h1><span class="arc-score">Pick ${Math.min(placed + 1, 6)} / 6</span></div>
+    const c = o.seq[idx], n = placedN(), b = o.bonus && c ? drBonus(c) : 0;
+    main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in">
+      <div class="arc-head"><a class="btn sm" href="#/draft">← Draft</a><h1>${o.title}</h1><span class="arc-score">Pick ${Math.min(n + 1, 6)} / 6</span></div>
       <p class="sub">${o.sub}</p>
-      <div class="dr-board section">
-        <div class="dr-roll">${done() ? '<div class="dr-ready"><b>Team locked in</b><span class="muted">Revealing…</span></div>' : `<div class="dr-cardwrap${fresh ? ' fresh' : ''}" style="--tc:${TIER_HEX[c.t]}">${cardHTML(c, { tag: 'div' })}</div>
-          <div class="dr-who"><b>${esc(c.name)}</b><span class="muted small">${esc(seriesName(seriesOf(c)))}</span>${b ? `<span class="tag setp">★ Your copy: +${b} to its score</span>` : ''}</div>
-          <button class="btn cyan" id="drRe"${rr ? ' disabled' : ''}>↻ Reroll <small>${rr ? 'used' : '1 left'}</small></button>`}</div>
-        <div class="dr-slots">${CATS.map((cat, i) => { const p = slots[i] && BY_ID.get(slots[i]);
-          return `<button class="dr-slot${p ? ' full' : ''}" data-cat="${i}"${p || done() ? ' disabled' : ''}><span class="ds-ic">${cat.icon}</span><span class="ds-t"><b>${cat.name}</b><small>${p ? esc(p.name) : cat.desc}</small></span>${p ? `<span class="ds-card">${cardHTML(p, { tag: 'div' })}</span>` : `<span class="ds-key">${i + 1}</span>`}</button>`; }).join('')}</div>
+      <div class="dr-field">
+        <section class="dr-team you"><h3 class="dt-head"><span>${avHTML(look(), signedIn() ? prof.name : 'You')}</span><b>${esc(signedIn() ? prof.name : 'You')}</b><i>${n}/6</i></h3>
+          <div class="dt-grid">${CATS.map((cat, i) => { const p = slots[i] && BY_ID.get(slots[i]);
+            return `<button class="dt-slot mine${p ? ' full' : ''}" data-cat="${i}"${p || done() ? ' disabled' : ''}><span class="dt-cat">${cat.icon} ${cat.name}</span>${p ? `<span class="dt-card">${cardHTML(p, { tag: 'div' })}</span><small class="dt-nm">${esc(p.name)}</small>` : `<span class="dt-empty">${i + 1}</span><small class="dt-nm">${cat.desc}</small>`}</button>`; }).join('')}</div></section>
+        <div class="dr-center">${done() ? '<div class="dr-ready"><b>Teams locked in</b><span class="muted">Revealing…</span></div>' : `<div class="dr-cardwrap${fresh ? ' fresh' : ''}" style="--tc:${TIER_HEX[c.t]}">${cardHTML(c, { tag: 'div' })}</div>
+          <div class="dr-who"><b>${esc(c.name)}</b><span class="muted small">${esc(seriesName(seriesOf(c)))}</span>${b ? `<span class="tag setp">★ Your copy: +${b}</span>` : ''}
+          <button class="btn cyan sm" id="drRe"${rr ? ' disabled' : ''}>↻ Reroll <small>${rr ? 'used' : '1 left'}</small></button></div>`}</div>
+        <section class="dr-team opp"><h3 class="dt-head"><span>${opp.bot ? '<span class="av">🤖</span>' : avHTML(opp.look, opp.name)}</span><b>${esc(opp.name)}</b><i>${opp.mode === 'later' ? 'later' : opp.mode === 'done' ? 'ready' : `${Math.min(n, 6)}/6`}</i></h3>
+          <div class="dt-grid">${CATS.map((_, i) => oppSlot(i, n)).join('')}</div>${oppNote ? `<p class="dt-note">${oppNote}</p>` : ''}</section>
       </div>
-      ${o.opp ? `<div class="dr-opp"><span class="muted small">${esc(o.opp)}</span>${CATS.map((_, i) => `<i class="${i < placed ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-      <p class="muted small" style="text-align:center">Ratings stay hidden until the reveal. Keys: 1–6 to place, R to reroll.</p>`;
-    $$('.dr-slot:not([disabled])').forEach((el) => (el.onclick = () => place(+el.dataset.cat)));
+      <p class="muted small dr-keys">Ratings stay hidden until the reveal. Keys: 1–6 to place, R to reroll.</p></div></div>`;
+    $$('.dt-slot.mine:not([disabled])').forEach((el) => (el.onclick = () => place(+el.dataset.cat)));
     const re = $('#drRe'); if (re) re.onclick = reroll;
   };
   const place = async (i) => {
     if (busy || slots[i] || done()) return; busy = true;
-    slots[i] = o.seq[idx].id; idx++; sfx.flip(); draw(false);
-    $(`.dr-slot[data-cat="${i}"]`)?.classList.add('just');
-    if (done()) { await wait(700); arcStop(); o.onDone(slots.slice(), o.bonus ? slots.map((id) => drBonus(BY_ID.get(id))) : []); return; }
-    await wait(380); draw(true); sfx.whoosh(); busy = false;
+    slots[i] = o.seq[idx].id; idx++; flipAt = placedN(); sfx.flip(); draw(false);
+    $(`.dt-slot.mine[data-cat="${i}"]`)?.classList.add('just');
+    if (done()) { await wait(900); arcStop(); o.onDone(slots.slice(), o.bonus ? slots.map((id) => drBonus(BY_ID.get(id))) : []); return; }
+    await wait(420); flipAt = -1; draw(true); sfx.whoosh(); busy = false;
+    if (innerWidth < 900) $('.dr-center')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
   const reroll = () => { if (busy || rr || done()) return; rr = true; idx++; sfx.whoosh(); draw(true); };
   const key = (e) => { if (e.target.closest('input, textarea')) return; if (/^[1-6]$/.test(e.key)) place(+e.key - 1); else if (e.key === 'r' || e.key === 'R') reroll(); };
   addEventListener('keydown', key); arcCleanup = () => removeEventListener('keydown', key);
   draw(true); sfx.whoosh();
 }
+// the arena: neon showdown stage behind the draft and the reveal
+const arenaBG = () => `<div class="ar-bg" aria-hidden="true"><div class="ar-sky"></div><div class="ar-sign">対決</div><div class="ar-crowd"></div><div class="ar-spot l"></div><div class="ar-spot r"></div><div class="ar-floor"></div><div class="ar-dust"></div></div>`;
 
 // ----- the reveal: category by category -----
 async function drReveal(A, B, o) {
   let fast = reduce();
   const side = (X, i, cls) => { const c = BY_ID.get(X.p[i]); if (!c) return `<div class="dr-side ${cls}"></div>`; const r = rateOf(c), bn = Math.max(0, Math.min(5, X.b?.[i] || 0));
     return `<div class="dr-side ${cls}"><div class="dr-flip"><div class="dr-back">${backHTML()}</div><div class="dr-front">${cardHTML(c, { tag: 'div' })}</div></div><div class="dr-val"><b data-v="${r.v[i] + bn}">0</b><small>${esc(c.name)}</small><small class="muted">${r.est ? '≈ estimated' : 'rated'}${bn ? ` · ★+${bn}` : ''}</small></div></div>`; };
-  main().innerHTML = `<div class="arc-head"><a class="btn sm" href="#/draft">← Draft</a><h1>${o.title}</h1><button class="btn sm" id="drSkip">Skip ⏭</button></div>
+  main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in"><div class="arc-head"><a class="btn sm" href="#/draft">← Draft</a><h1>${o.title}</h1><button class="btn sm" id="drSkip">Skip ⏭</button></div>
     <div class="dr-vs section"><div class="dv-side">${avHTML(A.look, A.name)}<b>${esc(A.name)}</b><span class="dv-tot" id="dvA">0</span></div><span class="dv-x">VS</span><div class="dv-side r"><span class="dv-tot" id="dvB">0</span><b>${esc(B.name)}</b>${avHTML(B.look, B.name)}</div></div>
-    <div class="dr-rows">${CATS.map((cat, i) => `<div class="dr-row" data-i="${i}">${side(A, i, 'a')}<div class="dr-cat"><span>${cat.icon}</span><b>${cat.name}</b></div>${side(B, i, 'b')}</div>`).join('')}</div><div id="drEnd"></div>`;
+    <div class="dr-rows">${CATS.map((cat, i) => `<div class="dr-row" data-i="${i}">${side(A, i, 'a')}<div class="dr-cat"><span>${cat.icon}</span><b>${cat.name}</b></div>${side(B, i, 'b')}</div>`).join('')}</div><div id="drEnd"></div></div></div>`;
   $('#drSkip').onclick = () => { fast = true; };
   // the result is settled (and paid) before the show, so leaving mid-reveal changes nothing
   const fin = [drScore(A.p, A.b), drScore(B.p, B.b)], res = fin[0] > fin[1] ? 1 : fin[0] < fin[1] ? -1 : 0, endHTML = o.end ? o.end(res, fin) : '';
@@ -2438,7 +2453,7 @@ const youSide = (p, b) => ({ name: signedIn() ? prof.name : 'You', look: look(),
 function drBot(lv) {
   lv = Math.max(0, Math.min(2, lv | 0));
   const bt = BOTS[lv], botP = botDraft(lv, drSeq());
-  drPlay({ title: `vs ${bt.name} Bot`, sub: `Your own collection helps: every ★ level on a card you own adds 1. A win pays ${bt.pay} 欠片 (${DR_PAID} paid wins a day).`, seq: drSeq(), bonus: true, opp: `${bt.name} Bot is drafting`,
+  drPlay({ title: `vs ${bt.name} Bot`, sub: `Your own collection helps: every ★ level on a card you own adds 1. A win pays ${bt.pay} 欠片 (${DR_PAID} paid wins a day).`, seq: drSeq(), bonus: true, opp: { name: `${bt.name} Bot`, bot: true, slots: botP, order: botP.order, mode: 'live' },
     onDone: (p, b) => drReveal(youSide(p, b), { name: `${bt.name} Bot`, p: botP, b: [] }, { title: `vs ${bt.name} Bot`, again: [`#/draft/bot/${lv}`, 'Play again'],
       end: (res, t) => { const d = drS(); drRecord(t[0], t[1], p, botP, b, []); if (res > 0) d.bw[lv]++; const pay = res > 0 ? drPayWin(bt.pay) : 0; persist(); checkAch();
         return res > 0 ? (pay ? `<div class="arc-pay">+${fmt(pay)} 欠片</div>` : `<p class="muted small">You’ve used today’s ${DR_PAID} paid wins. Wins pay again tomorrow.</p>`) : ''; } }) });
@@ -2447,7 +2462,7 @@ function drDaily() {
   const d = drS(), k = dayKey(), seq = drSeq(seeded('draft' + k)), par = botDraft(3, seq);
   const show = () => drReveal(youSide(d.daily.picks, []), { name: 'Par', p: par, b: [] }, { title: 'Daily Draft', end: () => `<p class="muted small">Par is what a perfect-knowledge drafter scores with today’s rolls. New rolls tomorrow.</p>${dailyBoard()}` });
   if (d.daily.k === k) return show();
-  drPlay({ title: 'Daily Draft', sub: 'Everyone gets the same rolls today, and owned cards give no bonus. One try: beat Par and your friends.', seq, bonus: false,
+  drPlay({ title: 'Daily Draft', sub: 'Everyone gets the same rolls today, and owned cards give no bonus. One try: beat Par and your friends.', seq, bonus: false, opp: { name: 'Par', bot: true, slots: par, order: par.order, mode: 'hidden' },
     onDone: (p) => {
       const score = drScore(p), parS = drScore(par), pay = Math.min(150, Math.round(score / 4)) + (score > parS ? 50 : 0);
       d.daily = { k, picks: p, score }; d.dailyN++; d.best = Math.max(d.best, score); d.games++; S.shards += pay; persist(); tickShards(); if (signedIn()) syncUp();
@@ -2466,7 +2481,7 @@ function drChallenge(uid) {
   const f = friends.find((x) => x.uid === uid);
   if (!signedIn() || !f) { location.hash = '#/draft'; return; }
   const seed = Math.random().toString(36).slice(2, 12);
-  drPlay({ title: `vs ${esc(f.name)}`, sub: `${esc(f.name)} drafts the same rolls later without seeing your team. Owned cards add their ★ level.`, seq: drSeq(seeded(seed)), bonus: true,
+  drPlay({ title: `vs ${esc(f.name)}`, sub: `${esc(f.name)} drafts the same rolls later without seeing your team. Owned cards add their ★ level.`, seq: drSeq(seeded(seed)), bonus: true, opp: { name: f.name, look: f.look, mode: 'later' },
     onDone: async (p, b) => {
       main().innerHTML = '<p class="muted">Sending your draft…</p>';
       try {
@@ -2481,7 +2496,7 @@ function drAnswer(id) {
   const b = bat.in.find((x) => x.id === id);
   if (!b) { main().innerHTML = '<div class="empty">That challenge isn’t here. <a href="#/draft">Back</a></div>'; return; }
   if (b.status !== 'open') return drResult(id);
-  drPlay({ title: `vs ${esc(b.fromName)}`, sub: `${esc(b.fromName)} already drafted these rolls. Owned cards add their ★ level.`, seq: drSeq(seeded(b.seed)), bonus: true, opp: `${b.fromName} is waiting`,
+  drPlay({ title: `vs ${esc(b.fromName)}`, sub: `${esc(b.fromName)} already drafted these rolls. Owned cards add their ★ level.`, seq: drSeq(seeded(b.seed)), bonus: true, opp: { name: b.fromName, look: friends.find((x) => x.uid === b.from)?.look, slots: b.a?.p || [], mode: 'done' },
     onDone: async (p, bn) => {
       try { await db.doc(`battles/${id}`).update({ b: { p, b: bn, s: drScore(p, bn) }, status: 'done', doneT: Date.now() }); }
       catch (e) { toast('Couldn’t send your draft: ' + e.message, true); return; }
@@ -2579,4 +2594,5 @@ addEventListener('hashchange', () => { const p = location.hash.split('?')[0]; if
 $('#navMain').innerHTML = NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 route(); tickShards(); setInterval(tickShards, 1000); setTimeout(checkAch, 500);
 addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+window.__bootDone?.();
 })();
