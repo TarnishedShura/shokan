@@ -50,20 +50,35 @@ function pageBattle(sub, arg, params) {
   if (sub === 'duel') return pageDuel(arg);
   if (sub === 'tower') return pageTower(arg);
   if (sub === 'tfloor') return towerFight(arg);
+  if (sub === 'decks') return pageDecks();
   const b = btS(), ok = b.decks.filter(deckOK), sel = ok.find((d) => d.id === b.sel) || ok[0];
-  main().innerHTML = `<h1>Battle</h1><p class="sub">Build decks of 5 cards and fight 5 on 5. Each card’s stats come from its Draft ratings, boosted by its tier, ★ level, finish and training. Fastest card moves first.</p>
+  if (sel && b.sel !== sel.id) { b.sel = sel.id; persist(); }
+  const tw = towerS().best, online = cfgOK() && (hosted || EMU);
+  main().innerHTML = `<h1>Battle</h1><p class="sub">Pick a deck of 5 cards, then fight bots, climb the Tower or battle your friends.</p>
     <div class="section stats"><div class="stat"><b>${b.w}–${b.l}</b><span>Battle record</span></div><div class="stat"><b>${b.bw[2]}</b><span>Hard bots beaten</span></div><div class="stat"><b>${b.day.paid} / ${BT_PAID}</b><span>Paid wins today</span></div></div>
-    <section class="section panel bt-fight"><h2>⚔ Fight a bot</h2>${ok.length ? `<div class="row"><span class="muted small">Deck</span><select class="select" id="btDeck">${ok.map((d) => `<option value="${d.id}"${d === sel ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))} power</option>`).join('')}</select></div>
-      <div class="dr-bots">${BT_BOTS.map((x, i) => `<button class="btn${i === 1 ? ' neon' : ''}" data-bot="${i}">${x.name}<small>win +${x.pay}</small></button>`).join('')}</div><p class="muted small">Bots build a team close to your deck’s power: Easy is weaker, Hard is stronger.</p>`
-      : '<p class="muted">Make a deck of 5 cards first.</p>'}</section>
-    <a class="section panel tw-cta" href="#/battle/tower"><span class="tw-ic">🗼</span><span><b>Tower</b><small class="muted">Climb 50 floors of fixed teams, with a boss every 10. Floor ${towerS().best} / ${TOWER_N} cleared.</small></span><span class="btn sm neon">Climb</span></a>
-    <section class="section panel bt-fight"><h2>🤝 Battle a friend</h2>${duelHubHTML(ok)}</section>
-    <section class="section"><div class="sec-head"><h2>Your decks</h2><a class="btn sm neon" href="#/battle/deck/new">+ New deck</a></div>
-      <div class="bt-decks">${b.decks.map((d) => `<a class="bt-deck${deckOK(d) ? '' : ' bad'}" href="#/battle/deck/${d.id}"><div class="bt-dh"><b>${esc(d.name)}</b><span class="muted small">${deckOK(d) ? `${fmt(deckPower(d))} power` : 'Incomplete'}</span></div><div class="bt-dc">${d.cards.map((x) => (BY_ID.get(x.id) ? mini(x) : '')).join('')}${Array(Math.max(0, DECK_N - d.cards.length)).fill('<div class="mini bt-ph"></div>').join('')}</div></a>`).join('') || '<p class="muted">No decks yet.</p>'}</div></section>`;
-  $('#btDeck')?.addEventListener('change', (e) => { b.sel = e.target.value; persist(); });
+    <section class="section panel bt-deckbar">${ok.length ? `<span class="muted small">Your deck</span><select class="select" id="btDeck">${ok.map((d) => `<option value="${d.id}"${d === sel ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))} power</option>`).join('')}</select>
+        <div class="bt-dc">${sel.cards.map((x) => mini(x)).join('')}</div><a class="btn sm" href="#/battle/decks">Decks (${b.decks.length})</a>`
+      : `<span><b>Make your first deck</b><br><span class="muted small">Pick 5 of your cards. Every mode uses it.</span></span><a class="btn neon" href="#/battle/deck/new">+ New deck</a>`}</section>
+    ${online && signedIn() ? duelAlertsHTML(ok) : ''}
+    <div class="dr-modes section">
+      <section class="panel dr-mode"><h2>🤖 vs Bot</h2><p class="muted small">The bot builds a team near your deck’s power. Harder bots pay more.</p>
+        <div class="dr-bots">${BT_BOTS.map((x, i) => `<button class="btn${i === 1 ? ' neon' : ''}" data-bot="${i}"${ok.length ? '' : ' disabled'}>${x.name}<small>win +${x.pay}</small></button>`).join('')}</div></section>
+      <section class="panel dr-mode"><h2>🗼 Tower</h2><p class="muted small">50 floors of fixed teams, with a boss every 10.</p>
+        <div class="tw-prog"><span style="width:${(tw / TOWER_N) * 100}%"></span></div><div class="row"><span class="muted small">Floor ${tw} / ${TOWER_N} cleared</span><span style="flex:1"></span><a class="btn neon" href="#/battle/tower">Climb</a></div></section>
+      <section class="panel dr-mode"><h2>🤝 vs Friend</h2>${duelHubHTML(ok)}</section>
+    </div>
+    <details class="section panel dr-how"><summary>How battles work</summary><p class="muted small">Each card’s stats come from its Draft ratings, boosted by its tier, ★ level, finish and training. The fastest card moves first. Each turn a card can Attack, use its signature skill, or Guard.</p>
+      <p class="muted small">Friend battles are live: you get ${DUEL_TURN / 1000} seconds per move, then Auto moves for you. If you both turn on Auto, it plays itself. Battle rating resets each season and pays out by rank (🥉 Bronze to 🌈 Legend).</p></details>`;
+  $('#btDeck')?.addEventListener('change', (e) => { b.sel = e.target.value; persist(); pageBattle(); });
   if (signedIn()) wireDuelHub();
-  $$('[data-bot]').forEach((x) => (x.onclick = () => { b.sel = $('#btDeck').value; persist(); location.hash = `#/battle/bot/${x.dataset.bot}?deck=${b.sel}`; }));
+  $$('[data-bot]').forEach((x) => (x.onclick = () => { location.hash = `#/battle/bot/${x.dataset.bot}?deck=${b.sel}`; }));
   refresh = () => pageBattle();
+}
+function pageDecks() {
+  const b = btS();
+  main().innerHTML = `<div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>Your decks</h1><span style="flex:1"></span><a class="btn sm neon" href="#/battle/deck/new">+ New deck</a></div>
+    <div class="bt-decks section">${b.decks.map((d) => `<a class="bt-deck${deckOK(d) ? '' : ' bad'}${d.id === b.sel ? ' sel' : ''}" href="#/battle/deck/${d.id}"><div class="bt-dh"><b>${esc(d.name)}</b><span class="muted small">${d.id === b.sel ? 'In use · ' : ''}${deckOK(d) ? `${fmt(deckPower(d))} power` : 'Incomplete'}</span></div><div class="bt-dc">${d.cards.map((x) => (BY_ID.get(x.id) ? mini(x) : '')).join('')}</div></a>`).join('') || '<div class="empty">No decks yet.</div>'}</div>`;
+  refresh = () => pageDecks();
 }
 function pageDeck(id) {
   const b = btS(); let d = b.decks.find((x) => x.id === id);
@@ -361,24 +376,26 @@ function pageDuel(id) {
     } });
   if (doc.status === 'done' && doc.ff != null) api.finish(doc.ff !== mySide, doc.ff === mySide ? 'You forfeited.' : `${esc(oppName)} forfeited.`);
 }
+function duelAlertsHTML(ok) {
+  const inv = duels.in.filter((x) => x.status === 'invite'), live = duelAll().filter((x) => x.status === 'live');
+  if (!inv.length && !live.length) return '';
+  return `<section class="section panel bt-alerts">${inv.map((x) => `<div class="dr-li"><span>⚔</span><b>${esc(x.fromName)}</b><span class="muted small">wants to battle</span><span style="flex:1"></span>${ok.length ? `<button class="btn sm neon" data-dacc="${x.id}">Accept</button>` : '<span class="muted small">make a deck first</span>'}<button class="btn sm" data-ddec="${x.id}" aria-label="Decline">✕</button></div>`).join('')}
+    ${live.map((x) => `<div class="dr-li"><span>🔴</span><b>vs ${esc(x.from === me.uid ? x.toName : x.fromName)}</b><span class="muted small">in progress · ${(x.acts || []).length} moves</span><span style="flex:1"></span><a class="btn sm neon" href="#/battle/duel/${x.id}">Join</a></div>`).join('')}</section>`;
+}
 function duelHubHTML(ok) {
-  if (!cfgOK() || (!hosted && !EMU)) return '<p class="muted">Friend battles turn on once the site is online.</p>';
-  if (!signedIn()) return '<p class="muted">Sign in to battle your friends.</p><a class="btn sm neon" href="#/friends">Sign in</a>';
-  const b = btS(), sel = (ok.find((d) => d.id === b.sel) || ok[0])?.id, deckSel = (attr) => `<select class="select" ${attr}>${ok.map((d) => `<option value="${d.id}"${d.id === sel ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select>`;
-  const inv = duels.in.filter((x) => x.status === 'invite'), live = duelAll().filter((x) => x.status === 'live'), sent = duels.out.filter((x) => x.status === 'invite');
-  const done = duelAll().filter((x) => x.status === 'done').sort((a, z) => (z.doneT || z.t) - (a.doneT || a.t)).slice(0, 8);
+  if (!cfgOK() || (!hosted && !EMU)) return '<p class="muted small">Friend battles turn on once the site is online.</p>';
+  if (!signedIn()) return '<p class="muted small">Sign in to battle your friends.</p><a class="btn sm neon" href="#/friends">Sign in</a>';
+  const b = btS(), sent = duels.out.filter((x) => x.status === 'invite');
+  const done = duelAll().filter((x) => x.status === 'done').sort((a, z) => (z.doneT || z.t) - (a.doneT || a.t)).slice(0, 6);
   const ladder = [{ name: prof.name, look: look(), elo: b.elo || 1000, me: true }, ...friends.map((f) => ({ name: f.name, look: f.look, elo: f.stats?.belo || 1000 }))].sort((x, y) => y.elo - x.elo);
-  return `${inv.length ? `<div class="dr-list"><span class="muted small">Battle invites</span>${inv.map((x) => `<div class="dr-li"><b>${esc(x.fromName)}</b>${ok.length ? deckSel(`data-accdeck="${x.id}"`) + `<button class="btn sm neon" data-dacc="${x.id}">Accept</button>` : '<span class="muted small">make a deck first</span>'}<button class="btn sm" data-ddec="${x.id}">✕</button></div>`).join('')}</div>` : ''}
-    ${live.length ? `<div class="dr-list"><span class="muted small">In progress</span>${live.map((x) => `<div class="dr-li"><b>vs ${esc(x.from === me.uid ? x.toName : x.fromName)}</b><span class="muted small">${(x.acts || []).length} moves</span><a class="btn sm neon" href="#/battle/duel/${x.id}">Join</a></div>`).join('')}</div>` : ''}
-    <div class="dr-list"><span class="muted small">Challenge a friend</span>${!ok.length ? '<p class="muted small">Make a deck first.</p>' : friends.length ? `<div class="row">${deckSel('id="duelDeck"')}</div>` + friends.map((f) => { const w = sent.find((x) => x.to === f.uid); return `<div class="dr-li">${avHTML(f.look, f.name)}<b>${esc(f.name)}</b><span class="muted small">${f.stats?.belo || 1000}</span>${w ? `<span class="muted small">invited…</span><button class="btn sm" data-dcan="${w.id}">Cancel</button>` : `<button class="btn sm" data-duel="${f.uid}">Challenge</button>`}</div>`; }).join('') : '<p class="muted small">Add friends on the <a href="#/friends">Friends</a> tab first.</p>'}</div>
-    ${done.length ? `<div class="dr-list"><span class="muted small">Recent</span><div class="dr-recent">${done.map((x) => { const ms = x.from === me.uid ? 0 : 1, w = x.win === ms; return `<span class="dr-res ${w ? 'w' : 'l'}"><b>${w ? 'W' : 'L'}</b><span>vs ${esc(ms ? x.fromName : x.toName)}</span></span>`; }).join('')}</div></div>` : ''}
-    <div class="dr-list"><span class="muted small">Ladder (battle rating)</span><div class="board">${ladder.map((u, i) => `<div class="brow${u.me ? ' me' : ''}"><span class="bpos">${i + 1}</span>${avHTML(u.look, u.name)}<b>${esc(u.name)}</b><span class="bval">${eloBadge(u.elo)} ${u.elo}</span></div>`).join('')}</div></div>
-    <p class="muted small">Season ends in ${seasonLeft()}: ratings reset and pay out by rank (🥉 Bronze to 🌈 Legend).</p>
-    <p class="muted small">Live: you take turns in real time (${DUEL_TURN / 1000}s per move, then Auto moves for you). If you both turn on Auto, it plays itself.</p>`;
+  return `<p class="muted small">Live turn-based battles. Wins move your battle rating.</p>
+    ${friends.length ? `<div class="dr-list">${friends.map((f) => { const w = sent.find((x) => x.to === f.uid); return `<div class="dr-li">${avHTML(f.look, f.name)}<b>${esc(f.name)}</b><span style="flex:1"></span>${w ? `<span class="muted small">invited…</span><button class="btn sm" data-dcan="${w.id}" aria-label="Cancel invite">✕</button>` : `<button class="btn sm neon" data-duel="${f.uid}"${ok.length ? '' : ' disabled'}>Challenge</button>`}</div>`; }).join('')}</div>` : '<p class="muted small">Add friends to challenge them. <a href="#/friends">Friends →</a></p>'}
+    ${done.length ? `<div class="dr-recent">${done.map((x) => { const ms = x.from === me.uid ? 0 : 1, w = x.win === ms; return `<span class="dr-res ${w ? 'w' : 'l'}"><b>${w ? 'W' : 'L'}</b><span>vs ${esc(ms ? x.fromName : x.toName)}</span></span>`; }).join('')}</div>` : ''}
+    <details class="bt-rank"><summary>🏆 Ladder · ${eloBadge(b.elo || 1000)} ${b.elo || 1000} · season ends in ${seasonLeft()}</summary><div class="board">${ladder.map((u, i) => `<div class="brow${u.me ? ' me' : ''}"><span class="bpos">${i + 1}</span>${avHTML(u.look, u.name)}<b>${esc(u.name)}</b><span class="bval">${eloBadge(u.elo)} ${u.elo}</span></div>`).join('')}</div></details>`;
 }
 function wireDuelHub() {
-  $$('[data-duel]').forEach((x) => (x.onclick = () => duelInvite(x.dataset.duel, $('#duelDeck').value).catch((e) => toast(e.message, true))));
-  $$('[data-dacc]').forEach((x) => (x.onclick = () => duelAccept(x.dataset.dacc, $(`[data-accdeck="${x.dataset.dacc}"]`).value).catch((e) => toast(e.message, true))));
+  $$('[data-duel]').forEach((x) => (x.onclick = () => duelInvite(x.dataset.duel, btS().sel).catch((e) => toast(e.message, true))));
+  $$('[data-dacc]').forEach((x) => (x.onclick = () => duelAccept(x.dataset.dacc, btS().sel).catch((e) => toast(e.message, true))));
   $$('[data-ddec]').forEach((x) => (x.onclick = () => db.doc(`duels/${x.dataset.ddec}`).update({ status: 'declined' }).catch((e) => toast(e.message, true))));
   $$('[data-dcan]').forEach((x) => (x.onclick = () => db.doc(`duels/${x.dataset.dcan}`).delete().catch((e) => toast(e.message, true))));
 }

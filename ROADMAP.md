@@ -22,3 +22,12 @@
 - Spectating friends' live battles
 - More Arcade games
 - Seasonal cosmetics (card backs and pack skins tied to seasons)
+
+## Next big project: cinematic battles (motion-comic style)
+Daniel's direction: like the edits people make from manga panels, with panels cut together to create movement. It should genuinely look good, with real motion, not just UI. Reference: his Roblox draft clip (arena title card, player entrances, VS slash, "THE DRAFT" title, each draw as a full-screen splash with a character-themed effect).
+- **A: match intro (Draft first):** an arena title card, entrances, a VS slash, a "THE DRAFT" title, and each draw as a full-screen panel splash. One arena.
+- **B: battles on a stage:** the 5v5 cards act as fighters with lunges, hits, knockback and panel cuts for skills.
+- **C: 3–4 arenas** (rooftop at night, temple courtyard, ruined city, neon street), picked at random.
+- **D: entrance effects:** about 15 effect styles (fire, lightning, ice, shadow, blood, wind, tech/math, blades, divine…). Hand-assign the top 700 using their signature moves; everyone else gets an effect based on their tier and finish.
+- A **Cinematics: Full / Short / Off** setting, with Skip always available (iPad performance).
+- Start after the first round of friend playtest feedback.

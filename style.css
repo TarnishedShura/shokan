@@ -1147,3 +1147,16 @@ a.td, button.td { cursor: pointer; } a.td:hover, button.td:hover { border-color:
 .tu-plan { margin: 18px auto 0; max-width: 560px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--cyan); background: rgba(34, 228, 255, 0.06); box-shadow: 0 0 24px rgba(34, 228, 255, 0.12); }
 .tu-plan h3 { margin: 0 0 8px; }
 .tu-plan ul { margin: 0 0 10px; padding-left: 18px; line-height: 1.7; }
+
+.bt-deckbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.bt-deckbar .select { flex: 1 1 220px; max-width: 360px; }
+.bt-deckbar .bt-dc { display: flex; gap: 6px; flex: 1 1 260px; }
+.bt-deckbar .bt-dc > * { width: 44px; }
+.bt-alerts { display: grid; gap: 8px; border-color: var(--pink); box-shadow: 0 0 22px rgba(255, 46, 136, 0.15); }
+.tw-prog { height: 10px; border-radius: 999px; background: rgba(10, 10, 22, 0.85); border: 1px solid var(--line2); overflow: hidden; }
+.tw-prog span { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--yellow)); box-shadow: 0 0 10px var(--pink); }
+.bt-rank summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.bt-rank .board { margin-top: 8px; }
+.bt-deck.sel { border-color: var(--cyan); }
+.bt-alerts .dr-li { flex-wrap: wrap; row-gap: 6px; }
+@media (max-width: 520px) { .bt-alerts .dr-li > span[style] { display: none; } .bt-alerts .dr-li .btn.neon { margin-left: auto; } }
