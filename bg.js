@@ -62,7 +62,7 @@
   // phones and tablets draw the city at 30 fps, and it pauses entirely while a full-screen page (arena, pack opening) covers it
   const LITE = matchMedia('(pointer: coarse)').matches; let lastDraw = 0;
   function frame(t) {
-    raf = 0; if (!on) return;
+    raf = 0; if (!on || !layers.length) return; // not built yet (fonts still loading)
     if (document.querySelector('.ov, .dr-arena')) { setTimeout(() => go(), 700); return; }
     if (LITE && t - lastDraw < 31) { raf = requestAnimationFrame(frame); return; }
     lastDraw = t;
