@@ -152,5 +152,9 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - Wins pay 150 欠片 and count toward the same 5 paid wins a day. Each win or loss moves your **battle rating**, which shows on a ladder in the Battle tab and on the Friends leaderboard.
 - `firestore.rules` has a new `duels` section.
 
+## Phase 14: shards only
+- Packs now cost shards. Existing players get 1,000 欠片 once to start.
+- **Unlimited packs (dev testing)** is still a switch in Profile → Settings, for now.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

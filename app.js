@@ -82,10 +82,12 @@ function drawFrom(p, minT = 0) {
 const draw = () => drawFrom(PACK.std);
 
 // ---------- save ----------
-const blank = () => ({ v: 1, owned: {}, packs: 0, cards: 0, best: [], setsDone: {}, seq: 0, shards: 300, shardT: 0, settings: { sound: true, volume: 0.6, tear: true, handpull: true, autoflip: false, motion: false, unlimited: true, music: false, musicVol: 0.35, montage: true } });
+const blank = () => ({ v: 1, owned: {}, packs: 0, cards: 0, best: [], setsDone: {}, seq: 0, shards: 300, shardT: 0, settings: { sound: true, volume: 0.6, tear: true, handpull: true, autoflip: false, motion: false, unlimited: false, music: false, musicVol: 0.35, montage: true } });
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch { S = blank(); }
 S.settings = Object.assign(blank().settings, S.settings);
+// shards-only from v14: playtest packs switch off once, and existing players get a starting top-up
+if (!S.settings.econ1) { S.settings.econ1 = 1; S.settings.unlimited = false; if ((S.packs || 0) > 0) { S.shards = (S.shards || 0) + 1000; S.econGift = 1; } }
 let saveT = 0;
 const persist = () => { if (typeof cloudDirty === 'function') cloudDirty(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { toast('Couldn’t save: browser storage is full', true); } }, 120); };
 addEventListener('pagehide', () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } });
@@ -967,7 +969,7 @@ function pageProfile() {
       <label class="toggle">Music<input type="checkbox" id="setMusic" ${S.settings.music ? 'checked' : ''}></label>
       <label class="toggle">Music volume<input type="range" id="setMVol" min="0" max="1" step="0.05" value="${S.settings.musicVol}"></label>
       <label class="toggle">Montage for 10+ packs<input type="checkbox" id="setMont" ${S.settings.montage ? 'checked' : ''}></label>
-      <label class="toggle">Unlimited packs (playtest)<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
+      <label class="toggle">Unlimited packs (dev testing)<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
       <label class="toggle">Tear packs open by hand<input type="checkbox" id="setTear" ${S.settings.tear ? 'checked' : ''}></label>
       <label class="toggle">Pull cards out by hand<input type="checkbox" id="setPull" ${S.settings.handpull ? 'checked' : ''}></label>
       <label class="toggle">Flip all cards automatically<input type="checkbox" id="setFlip" ${S.settings.autoflip ? 'checked' : ''}></label>
@@ -1816,7 +1818,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '13.1';
+const APP_VERSION = '14.0';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2938,6 +2940,7 @@ addEventListener('hashchange', () => { const p = location.hash.split('?')[0]; if
 // ---------- start ----------
 $('#navMain').innerHTML = NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
 route(); tickShards(); setInterval(tickShards, 1000); setTimeout(checkAch, 500);
+if (S.econGift) { delete S.econGift; persist(); setTimeout(() => toast('Packs now cost shards. Here’s 1,000 欠片 to start you off.'), 1200); }
 addEventListener('pointerdown', () => sfx.unlock(), { once: true });
 window.__bootDone?.();
 })();
