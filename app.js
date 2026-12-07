@@ -1809,7 +1809,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '10';
+const APP_VERSION = '10.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -1834,7 +1834,7 @@ async function checkUpdate() {
     if (v && v !== APP_VERSION) {
       updateShown = true;
       const b = document.createElement('div'); b.className = 'update-bar'; b.innerHTML = '<span>✨ A new version of SHŌKAN is ready.</span><button class="btn sm neon">Refresh</button>';
-      $('button', b).onclick = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } location.reload(); };
+      $('button', b).onclick = async () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } try { await (await navigator.serviceWorker.getRegistration())?.update(); const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.includes('shell')).map((k) => caches.delete(k))); } catch { /* ignore */ } location.reload(); };
       document.body.append(b);
     }
   } catch { /* offline */ }

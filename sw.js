@@ -1,6 +1,6 @@
 // Offline support. Site files: network first, so updates show up right away when online.
 // Character art: cache first, so collections load fast and offline.
-const SHELL = 'shokan-shell-v1', ART = 'shokan-art-v1', ART_MAX = 1500;
+const SHELL = 'shokan-shell-v2', ART = 'shokan-art-v1', ART_MAX = 1500;
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'sfx.js', 'bg.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== SHELL && k !== ART).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   if (url.origin === location.origin) {
     if (url.pathname.endsWith('version.json')) return;
-    e.respondWith(fetch(req).then((r) => { if (r.ok) { const cl = r.clone(); caches.open(SHELL).then((c) => c.put(req, cl)); } return r; }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => { if (r.ok) { const cl = r.clone(); caches.open(SHELL).then((c) => c.put(req, cl)); } return r; }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
   } else if (url.hostname === 's4.anilist.co' || url.hostname.endsWith('gstatic.com') || url.hostname === 'fonts.googleapis.com') {
     e.respondWith(caches.open(ART).then(async (c) => {
       const hit = await c.match(req); if (hit) return hit;
