@@ -787,3 +787,6 @@ nav.main a[data-badge]:not([data-badge=""])::after { content: attr(data-badge); 
 .pick-save { max-width: 560px; display: grid; gap: 12px; padding: 26px; } .save-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .save-opts .btn { flex-direction: column; min-height: 110px; white-space: normal; gap: 6px; } .save-opts span { color: var(--mute); font-weight: 600; font-size: 13px; }
 .modal.pick-save { grid-template-columns: 1fr; }
+a.chip { display: inline-flex; align-items: center; text-decoration: none; }
+a.chip[aria-pressed=true] { color: #06222a; }
+.section.panel > h2:first-child { margin: 0 0 14px; }
