@@ -144,5 +144,13 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **Skills** come from each card's best stat: Heavy Blow, Flurry, Signature (hits every enemy), Counter Stance, Strategize (team buff) or Taunt (shield).
 - **Bots** build a team close to your deck's power. Wins pay 60 欠片 (Easy), 120 (Normal) or 200 (Hard), with 5 paid wins a day. There are 3 new achievements and a daily mission.
 
+## Phase 13.1: live friend battles
+- In **Battle → Battle a friend**, pick a deck and challenge a friend. They accept with one of their own decks, and both of you jump straight into the fight.
+- **Turns are live.** You get 40 seconds per move; after that, Auto moves for you, so a battle never gets stuck. If you both turn on Auto, it plays itself. Your screen shows when your opponent is on Auto.
+- **Both screens replay the same fight** from a shared seed and the list of moves, so the results always match.
+- **Rejoin:** if you leave a battle, you can come back to it from the hub. Forfeiting is a loss.
+- Wins pay 150 欠片 and count toward the same 5 paid wins a day. Each win or loss moves your **battle rating**, which shows on a ladder in the Battle tab and on the Friends leaderboard.
+- `firestore.rules` has a new `duels` section.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

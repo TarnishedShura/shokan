@@ -1816,7 +1816,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '13.0';
+const APP_VERSION = '13.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -1930,7 +1930,7 @@ async function fbInit() {
     auth.onAuthStateChanged(async (u) => {
       unsub.forEach((f) => f()); unsub = []; me = u; prof = null; friends = []; inbox = { req: [], tradesIn: [], tradesOut: [] };
       if (u) { try { const d = await db.doc(`users/${u.uid}`).get(); prof = d.exists ? d.data() : null; if (signedIn()) await afterLogin(); } catch (e) { fbErr = e.message; } }
-      fbReady = true; acctChip(); if (/^#\/(friends|u|trade|draft$|draft\/(answer|r)\/)/.test(location.hash)) route();
+      fbReady = true; acctChip(); if (/^#\/(friends|u|trade|draft$|draft\/(answer|r)\/|battle$|battle\/duel\/)/.test(location.hash)) route();
     });
     if (EMU) window.__shokanTest = { signIn: (email) => auth.createUserWithEmailAndPassword(email, 'test1234').catch(() => auth.signInWithEmailAndPassword(email, 'test1234')), signOut: () => auth.signOut() };
   } catch (e) { fbErr = 'Couldn’t reach the online service. Check your connection.'; fbReady = true; acctChip(); }
@@ -1955,7 +1955,7 @@ function cloudDirty() { if (applying) return; S.editedAt = Date.now(); if (me &&
 function invMap() { const m = {}; for (const id in S.owned) { const o = S.owned[id]; if (tot(o)) m[(+id).toString(36)] = FINS.map((f) => o[f.k] || 0).join(','); } return m; }
 function publicStats() {
   const st = stats();
-  return { unique: st.unique, points: st.score, sets: st.sets, packs: S.packs, divines: ownedInTier(6), mythics: ownedInTier(5), ach: Object.keys(S.ach || {}).length, elo: S.draft?.elo || 1000, lv5: CHARS.reduce((a, c) => a + (lvlOf(own(c)) >= 5 ? 1 : 0), 0) };
+  return { unique: st.unique, points: st.score, sets: st.sets, packs: S.packs, divines: ownedInTier(6), mythics: ownedInTier(5), ach: Object.keys(S.ach || {}).length, elo: S.draft?.elo || 1000, belo: S.btl?.elo || 1000, lv5: CHARS.reduce((a, c) => a + (lvlOf(own(c)) >= 5 ? 1 : 0), 0) };
 }
 async function syncUp() {
   if (!signedIn()) return; clearTimeout(upT);
@@ -2000,6 +2000,7 @@ document.addEventListener('visibilitychange', () => { if (!signedIn()) return; i
 async function afterLogin() {
   await syncDown();
   drListen();
+  duelListen();
   unsub.push(db.collection('requests').where('to', '==', me.uid).onSnapshot((q) => { inbox.req = q.docs.map((d) => ({ id: d.id, ...d.data() })); acctChip(); if (location.hash.startsWith('#/friends')) refresh(); }));
   unsub.push(db.collection(`users/${me.uid}/friends`).onSnapshot(() => loadFriends()));
   unsub.push(db.collection('trades').where('to', '==', me.uid).onSnapshot((q) => { inbox.tradesIn = q.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.t - a.t); acctChip(); if (location.hash.startsWith('#/friends')) refresh(); }));
@@ -2125,7 +2126,7 @@ function pageFriends(sub) {
       <section class="section"><h2>Friends hunting cards you have</h2>${wants.length ? `<div class="mk">${wants.map((x) => `<div class="mk-row">${mini({ id: x.c.id, f: x.b.f === 'n' ? bestFin(own(x.c)) : x.b.f })}<div><b>${esc(x.c.name)}</b><span class="muted small">${esc(x.f.name)} is hunting ${x.b.f === 'n' ? 'any copy' : FIN[x.b.f].name}</span></div><a class="btn sm" href="#/trade/${x.f.uid}?give=${x.c.id}.${x.b.f === 'n' ? bestFin(own(x.c)) : x.b.f}">Offer it</a></div>`).join('')}</div>` : '<p class="muted">Nobody is hunting your spares right now.</p>'}</section>`;
   } else {
     const all = [{ uid: me.uid, name: prof.name, stats: publicStats(), look: look() }, ...friends];
-    const cols = [['points', 'Points'], ['unique', 'Characters'], ['divines', 'Divines'], ['lv5', '5★ cards'], ['packs', 'Packs'], ['elo', 'Draft rating']];
+    const cols = [['points', 'Points'], ['unique', 'Characters'], ['divines', 'Divines'], ['lv5', '5★ cards'], ['packs', 'Packs'], ['elo', 'Draft rating'], ['belo', 'Battle rating']];
     const key = board.k; all.sort((a, b) => (b.stats?.[key] || 0) - (a.stats?.[key] || 0));
     body = `<section class="section"><div class="row">${cols.map(([k, n]) => `<button class="chip" data-lb="${k}" aria-pressed="${k === key}">${n}</button>`).join('')}</div>
       <div class="board">${all.map((u, i) => `<a class="brow${u.uid === me.uid ? ' me' : ''}" href="#/u/${u.uid}"><span class="bpos">${i + 1}</span>${avHTML(u.look, u.name)}<b>${esc(u.name || '…')}</b><span class="bval">${fmt(u.stats?.[key] || 0)}</span></a>`).join('')}</div></section>`;
@@ -2585,15 +2586,18 @@ MISSION_KINDS.push(() => ({ k: 'battle', goal: 2, text: 'Win 2 card battles', re
 function pageBattle(sub, arg, params) {
   if (sub === 'deck') return pageDeck(arg);
   if (sub === 'bot') return btBot(+arg, params.get('deck'));
+  if (sub === 'duel') return pageDuel(arg);
   const b = btS(), ok = b.decks.filter(deckOK), sel = ok.find((d) => d.id === b.sel) || ok[0];
   main().innerHTML = `<h1>Battle</h1><p class="sub">Build decks of 5 cards and fight 5 on 5. Each card’s stats come from its Draft ratings, boosted by its tier, ★ level and finish. Fastest card moves first.</p>
     <div class="section stats"><div class="stat"><b>${b.w}–${b.l}</b><span>Battle record</span></div><div class="stat"><b>${b.bw[2]}</b><span>Hard bots beaten</span></div><div class="stat"><b>${b.day.paid} / ${BT_PAID}</b><span>Paid wins today</span></div></div>
     <section class="section panel bt-fight"><h2>⚔ Fight a bot</h2>${ok.length ? `<div class="row"><span class="muted small">Deck</span><select class="select" id="btDeck">${ok.map((d) => `<option value="${d.id}"${d === sel ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))} power</option>`).join('')}</select></div>
-      <div class="dr-bots">${BT_BOTS.map((x, i) => `<button class="btn${i === 1 ? ' neon' : ''}" data-bot="${i}">${x.name}<small>win +${x.pay}</small></button>`).join('')}</div><p class="muted small">Bots build a team close to your deck’s power: Easy is weaker, Hard is stronger. Friend battles are coming next.</p>`
+      <div class="dr-bots">${BT_BOTS.map((x, i) => `<button class="btn${i === 1 ? ' neon' : ''}" data-bot="${i}">${x.name}<small>win +${x.pay}</small></button>`).join('')}</div><p class="muted small">Bots build a team close to your deck’s power: Easy is weaker, Hard is stronger.</p>`
       : '<p class="muted">Make a deck of 5 cards first.</p>'}</section>
+    <section class="section panel bt-fight"><h2>🤝 Battle a friend</h2>${duelHubHTML(ok)}</section>
     <section class="section"><div class="sec-head"><h2>Your decks</h2><a class="btn sm neon" href="#/battle/deck/new">+ New deck</a></div>
       <div class="bt-decks">${b.decks.map((d) => `<a class="bt-deck${deckOK(d) ? '' : ' bad'}" href="#/battle/deck/${d.id}"><div class="bt-dh"><b>${esc(d.name)}</b><span class="muted small">${deckOK(d) ? `${fmt(deckPower(d))} power` : 'Incomplete'}</span></div><div class="bt-dc">${d.cards.map((x) => (BY_ID.get(x.id) ? mini(x) : '')).join('')}${Array(Math.max(0, DECK_N - d.cards.length)).fill('<div class="mini bt-ph"></div>').join('')}</div></a>`).join('') || '<p class="muted">No decks yet.</p>'}</div></section>`;
   $('#btDeck')?.addEventListener('change', (e) => { b.sel = e.target.value; persist(); });
+  if (signedIn()) wireDuelHub();
   $$('[data-bot]').forEach((x) => (x.onclick = () => { b.sel = $('#btDeck').value; persist(); location.hash = `#/battle/bot/${x.dataset.bot}?deck=${b.sel}`; }));
   refresh = () => pageBattle();
 }
@@ -2640,35 +2644,24 @@ function botTeam(lv, target) {
 }
 
 // ----- the battle engine -----
-function btBot(lv, deckId) {
-  lv = Math.max(0, Math.min(2, lv | 0));
-  const b = btS(), d = b.decks.find((x) => x.id === deckId);
-  if (!deckOK(d)) { location.hash = '#/battle'; return; }
-  const A = d.cards.map((x) => { const c = BY_ID.get(x.id); return fighter(c, x.f, lvlOf(own(c))); });
-  const B = botTeam(lv, deckPower(d));
-  btRun({ A, B, nameA: d.name, nameB: `${BT_BOTS[lv].name} Bot`, title: `vs ${BT_BOTS[lv].name} Bot`, smartB: BT_BOTS[lv].smart, again: `#/battle/bot/${lv}?deck=${d.id}`,
-    end: (win) => {
-      b.n++; if (win) { b.w++; b.bw[lv]++; bumpMission('battle', () => 1); } else b.l++;
-      let pay = 0; if (win && b.day.paid < BT_PAID) { b.day.paid++; pay = BT_BOTS[lv].pay; S.shards += pay; tickShards(); }
-      persist(); checkAch();
-      return win ? (pay ? `<div class="arc-pay">+${fmt(pay)} 欠片</div>` : `<p class="muted small">You’ve used today’s ${BT_PAID} paid wins.</p>`) : '';
-    } });
-}
+// a seeded random stream: both players' screens replay the same fight from the same seed and moves
+function rngOf(seed) { const r = seeded(String(seed)); return () => r(); }
 function btRun(o) {
   arcStop();
-  const A = o.A, B = o.B; A.forEach((u, i) => Object.assign(u, { side: 0, i })); B.forEach((u, i) => Object.assign(u, { side: 1, i }));
-  const all = [...A, ...B], alive = (t) => t.filter((u) => u.hp > 0), foes = (u) => (u.side ? A : B), mates = (u) => (u.side ? B : A);
+  const A = o.A, B = o.B, R = o.rng || Math.random, my = o.mySide || 0; A.forEach((u, i) => Object.assign(u, { side: 0, i })); B.forEach((u, i) => Object.assign(u, { side: 1, i }));
+  const all = [...A, ...B], alive = (t) => t.filter((u) => u.hp > 0), foes = (u) => (u.side ? A : B), mates = (u) => (u.side ? B : A), team = (s) => (s ? B : A);
   let auto = !!S.btlAuto, speed = S.btlSpeed || 1, round = 0, queue = [], cur = null, waiting = null, over = false;
-  const here = () => main().contains($('.bt-field'));
-  const pause = (ms) => wait(ms / speed);
+  const here = () => !over && main().contains($('.bt-field'));
+  const pause = (ms) => (o.fast?.() ? Promise.resolve() : wait(ms / speed));
   const unitHTML = (u) => `<div class="bt-u${u.hp <= 0 ? ' ko' : ''}" data-s="${u.side}" data-i="${u.i}" style="--tc:${TIER_HEX[u.c.t]}"><div class="bt-cd">${cardHTML(u.c, { tag: 'div', fin: u.f })}<span class="bt-st"></span></div>
     <div class="bt-bars"><i class="hp"><b></b></i><i class="en"><b></b></i></div><small class="bt-nm">${esc(u.c.name)}</small></div>`;
+  const names = [o.nameA, o.nameB];
   main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in">
     <div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${o.title}</h1><span class="arc-score" id="btRound">Round 1</span></div>
-    <div class="bt-field"><div class="bt-team foe"><span class="bt-tn">${esc(o.nameB)}</span><div class="bt-row">${B.map(unitHTML).join('')}</div></div>
+    <div class="bt-field"><div class="bt-team foe"><span class="bt-tn">${esc(names[1 - my])}<small id="btOppSt"></small></span><div class="bt-row">${team(1 - my).map(unitHTML).join('')}</div></div>
       <div class="bt-mid"><p class="bt-log" id="btLog">Get ready…</p><div class="bt-acts" id="btActs"></div>
-        <div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button></div></div>
-      <div class="bt-team ally"><div class="bt-row">${A.map(unitHTML).join('')}</div><span class="bt-tn">${esc(o.nameA)}</span></div></div>
+        <div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button>${o.forfeit ? '<button class="chip" id="btFf">Forfeit</button>' : ''}</div></div>
+      <div class="bt-team ally"><div class="bt-row">${team(my).map(unitHTML).join('')}</div><span class="bt-tn">${esc(names[my])}</span></div></div>
     <div id="btEnd"></div></div></div>`;
   const el = (u) => $(`.bt-u[data-s="${u.side}"][data-i="${u.i}"]`);
   const paint = (u) => {
@@ -2679,38 +2672,38 @@ function btRun(o) {
   };
   const paintAll = () => all.forEach(paint);
   const log = (t) => { const l = $('#btLog'); if (l) l.innerHTML = t; };
-  const pop = (u, text, cls = '') => { const e = el(u); if (!e) return; const p = document.createElement('span'); p.className = 'bt-pop ' + cls; p.textContent = text; e.append(p); setTimeout(() => p.remove(), 1100); };
-  const anim = (u, cls) => { const e = el(u); if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
-  const nm = (u) => `<b style="color:${u.side ? 'var(--pink)' : 'var(--cyan)'}">${esc(u.c.name)}</b>`;
-  // damage with dodge, crit, defense, buffs, guard, shield and counters
+  const pop = (u, text, cls = '') => { if (o.fast?.()) return; const e = el(u); if (!e) return; const p = document.createElement('span'); p.className = 'bt-pop ' + cls; p.textContent = text; e.append(p); setTimeout(() => p.remove(), 1100); };
+  const anim = (u, cls) => { if (o.fast?.()) return; const e = el(u); if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+  const nm = (u) => `<b style="color:${u.side === my ? 'var(--cyan)' : 'var(--pink)'}">${esc(u.c.name)}</b>`;
+  // damage with dodge, crit, defense, buffs, guard, shield and counters (all luck comes from R, so replays match)
   function hit(a, t, base, pierce = 0) {
     if (t.hp <= 0) return 0;
-    if (Math.random() * 100 < Math.max(2, Math.min(25, 5 + (t.spd - a.spd) / 4))) { pop(t, 'Dodge', 'miss'); return 0; }
-    const crit = Math.random() * 100 < Math.min(30, a.crit);
-    let dmg = base * (crit ? 1.5 : 1) * (a.st.buff ? 1.3 : 1) * (100 / (100 + t.def * (1 - pierce))) * (0.9 + Math.random() * 0.2);
+    const dodge = R() * 100 < Math.max(2, Math.min(25, 5 + (t.spd - a.spd) / 4)), crit = R() * 100 < Math.min(30, a.crit), vr = 0.9 + R() * 0.2;
+    if (dodge) { pop(t, 'Dodge', 'miss'); return 0; }
+    let dmg = base * (crit ? 1.5 : 1) * (a.st.buff ? 1.3 : 1) * (100 / (100 + t.def * (1 - pierce))) * vr;
     if (t.st.guard) dmg *= 0.5; if (t.st.counter) dmg *= 0.5;
     dmg = Math.max(1, Math.round(dmg));
     if (t.st.shield > 0) { const s = Math.min(t.st.shield, dmg); t.st.shield -= s; dmg -= s; if (s) pop(t, `🔰${s}`, 'shield'); }
     t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); anim(t, 'hurt'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
-    if (t.hp <= 0) { pop(t, 'KO', 'ko'); sfx.tap(); }
+    if (t.hp <= 0) { pop(t, 'KO', 'ko'); if (!o.fast?.()) sfx.tap(); }
     if (t.st.counter && t.hp > 0 && a.hp > 0) { const c = Math.round(t.atk * 0.8 * (100 / (100 + a.def))); a.hp = Math.max(0, a.hp - c); pop(a, `⚔${c}`, 'crit'); anim(a, 'hurt'); }
     paint(t); paint(a); return dmg;
   }
   const targetable = (u) => { const f = alive(foes(u)), t = f.filter((x) => x.st.taunt); return t.length ? t : f; };
   async function act(u, kind, t) {
     if (kind === 'guard') { u.st.guard = 1; u.en = Math.min(100, u.en + 15); log(`${nm(u)} guards.`); anim(u, 'pulse'); paint(u); return pause(500); }
-    anim(u, u.side ? 'lunge-d' : 'lunge-u'); sfx.whoosh();
+    anim(u, u.side === my ? 'lunge-u' : 'lunge-d'); if (!o.fast?.()) sfx.whoosh();
     if (kind === 'attack') { log(`${nm(u)} attacks ${nm(t)}.`); await pause(220); hit(u, t, u.atk); return pause(520); }
-    u.en = 0; const s = u.sk; log(`${nm(u)} uses <b>${s.icon} ${s.name}</b>!`); sfx.flip(); pop(u, s.name, 'skill'); await pause(300);
+    u.en = 0; const s = u.sk; log(`${nm(u)} uses <b>${s.icon} ${s.name}</b>!`); if (!o.fast?.()) sfx.flip(); pop(u, s.name, 'skill'); await pause(300);
     if (s.k === 'heavy') hit(u, t, u.atk * 2.2, 0.5);
-    else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; hit(u, f[(Math.random() * f.length) | 0], u.atk * 0.8); await pause(180); }
+    else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; hit(u, f[Math.floor(R() * f.length)], u.atk * 0.8); await pause(180); }
     else if (s.k === 'sig') alive(foes(u)).forEach((f) => hit(u, f, u.abi * 0.95));
     else if (s.k === 'counter') { u.st.counter = 2; paint(u); }
     else if (s.k === 'strat') { alive(mates(u)).forEach((m) => { m.st.buff = 2; paint(m); pop(m, '+30%', 'buff'); }); if (t) { hit(u, t, u.abi * 0.6, 0.5); t.en = Math.max(0, t.en - 40); pop(t, '−40 ⚡', 'miss'); paint(t); } }
     else if (s.k === 'taunt') { u.st.taunt = 2; u.st.shield = Math.round(u.max * 0.22); paint(u); }
     paintAll(); return pause(650);
   }
-  // AI: 0 = random, 1 = sensible, 2 = focuses the weakest and uses skills well
+  // AI: 0 = random, 1 = sensible, 2 = focuses the weakest and uses skills well (its own luck isn't part of the replay)
   function think(u, smart) {
     const f = targetable(u), weakest = f.slice().sort((x, y) => x.hp - y.hp)[0], rnd = f[(Math.random() * f.length) | 0];
     if (u.en >= 100 && (smart > 0 || Math.random() < 0.6)) {
@@ -2722,50 +2715,178 @@ function btRun(o) {
     if (smart > 1 && u.hp < u.max * 0.25 && !u.st.guard && Math.random() < 0.35) return ['guard'];
     return ['attack', smart === 0 ? rnd : smart === 1 && Math.random() < 0.4 ? rnd : weakest];
   }
+  const clearTargets = () => $$('.bt-u.tgt').forEach((e) => { e.classList.remove('tgt'); e.onclick = null; });
+  // your choice for your own card. Resolves early if something else (Auto, a timeout, the other player's screen) decides first.
   const ask = (u) => new Promise((res) => {
     const acts = $('#btActs'), ready = u.en >= 100, s = u.sk;
     acts.innerHTML = `<button class="btn" data-a="attack">⚔ Attack</button><button class="btn${ready ? ' neon' : ''}" data-a="skill"${ready ? '' : ' disabled'} title="${esc(s.desc)}">${s.icon} ${s.name}${ready ? '' : ` <small>${Math.floor(u.en)}%</small>`}</button><button class="btn" data-a="guard">🛡 Guard</button>`;
     log(`${nm(u)}’s turn. <span class="muted small">${esc(s.name)}: ${esc(s.desc)}</span>`);
-    const pickTarget = (kind) => {
-      const f = targetable(u); log(`Pick a target for ${kind === 'skill' ? esc(s.name) : 'Attack'}.`);
-      $$('.bt-u').forEach((e) => e.classList.remove('tgt')); f.forEach((t) => el(t).classList.add('tgt'));
-      const clear = () => { $$('.bt-u.tgt').forEach((e) => { e.classList.remove('tgt'); e.onclick = null; }); };
-      f.forEach((t) => (el(t).onclick = () => { clear(); done([kind, t]); }));
-    };
-    const done = (r) => { acts.innerHTML = ''; waiting = null; res(r); };
-    $$('[data-a]', acts).forEach((bn) => (bn.onclick = () => {
-      const k = bn.dataset.a; sfx.tap();
-      if (k === 'guard' || (k === 'skill' && !['heavy', 'strat'].includes(s.k))) return done([k]);
-      pickTarget(k);
-    }));
-    waiting = () => { $$('.bt-u.tgt').forEach((e) => { e.classList.remove('tgt'); e.onclick = null; }); done(think(u, 2)); };
+    const done = (r) => { clearTargets(); acts.innerHTML = ''; waiting = null; res(r); };
+    const pickTarget = (kind) => { const f = targetable(u); log(`Pick a target for ${kind === 'skill' ? esc(s.name) : 'Attack'}.`); clearTargets(); f.forEach((t) => { el(t).classList.add('tgt'); el(t).onclick = () => done([kind, t]); }); };
+    $$('[data-a]', acts).forEach((bn) => (bn.onclick = () => { const k = bn.dataset.a; sfx.tap(); if (k === 'guard' || (k === 'skill' && !['heavy', 'strat'].includes(s.k))) return done([k]); pickTarget(k); }));
+    waiting = (r) => done(r || think(u, 2));
   });
-  $('#btAuto').onclick = (e) => { auto = !auto; S.btlAuto = auto; persist(); e.target.setAttribute('aria-pressed', auto); if (auto && waiting) waiting(); };
+  $('#btAuto').onclick = (e) => { auto = !auto; S.btlAuto = auto; persist(); e.target.setAttribute('aria-pressed', auto); o.onAuto?.(auto); if (auto && waiting) waiting(); };
   $('#btSpd').onclick = (e) => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; S.btlSpeed = speed; persist(); e.target.textContent = speed + '×'; };
-  arcCleanup = () => { over = true; };
+  $('#btFf')?.addEventListener('click', (e) => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Forfeit?'; return; } o.forfeit(); });
+  arcCleanup = () => { over = true; if (waiting) waiting(['guard']); o.cleanup?.(); };
+  const api = { ask, think, targetable, auto: () => auto, log, cancel: (r) => waiting && waiting(r), finish: (win, why) => finish(win, why) };
+  let finished = false;
+  function finish(win, why) {
+    if (finished) return; finished = true; over = true; cur = null; paintAll(); const acts = $('#btActs'); if (acts) acts.innerHTML = '';
+    if (!main().contains($('.bt-field'))) { o.end(win); return; }
+    if (win) sfx.setDone(); else sfx.done();
+    const extra = o.end(win);
+    $('#btEnd').innerHTML = `<div class="arc-result"><h2 class="dr-verdict ${win ? 'w' : 'l'}">${win ? 'Victory' : 'Defeat'}</h2><p class="muted">${why}</p>${extra}
+      <div class="row" style="justify-content:center">${o.again ? `<a class="btn neon" href="${o.again}" data-again>Fight again</a>` : ''}<a class="btn" href="#/battle">Back to Battle</a></div></div>`;
+    $('[data-again]')?.addEventListener('click', (e) => { if (location.hash === o.again) { e.preventDefault(); route(); } });
+    $('#btEnd').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   (async () => {
     paintAll(); await pause(700);
-    while (!over && here()) {
-      if (!alive(A).length || !alive(B).length) break;
-      if (!queue.length) { round++; $('#btRound').textContent = `Round ${round}`; queue = alive(all).sort((x, y) => y.spd - x.spd || Math.random() - 0.5); }
+    while (here()) {
+      if (!alive(A).length || !alive(B).length || round > 40) break;
+      if (!queue.length) { round++; $('#btRound').textContent = `Round ${round}`; queue = alive(all).sort((x, y) => y.spd - x.spd || x.side - y.side || x.i - y.i); }
       cur = queue.shift(); if (cur.hp <= 0) continue;
       const s = cur.st; s.guard = 0; for (const k of ['counter', 'taunt', 'buff']) if (s[k]) s[k]--; if (!s.taunt) s.shield = 0;
       cur.en = Math.min(100, cur.en + cur.egain); paintAll();
-      const [kind, t] = cur.side === 0 && !auto ? await ask(cur) : (await pause(250), think(cur, cur.side ? o.smartB : 2));
-      if (over || !here()) return;
+      const [kind, t] = await o.decide(cur, api);
+      if (!here()) return;
       await act(cur, kind, t && t.hp > 0 ? t : targetable(cur)[0]);
-      if (round > 40) break;
     }
-    if (over || !here()) return;
-    cur = null; paintAll(); $('#btActs').innerHTML = '';
-    const hpA = alive(A).reduce((a, u) => a + u.hp / u.max, 0), hpB = alive(B).reduce((a, u) => a + u.hp / u.max, 0), win = !alive(B).length || (alive(A).length && hpA > hpB);
-    if (win) sfx.setDone(); else sfx.done();
-    const extra = o.end(win);
-    $('#btEnd').innerHTML = `<div class="arc-result"><h2 class="dr-verdict ${win ? 'w' : 'l'}">${win ? 'Victory' : 'Defeat'}</h2><p class="muted">${round > 40 ? 'Time! Decided by remaining HP.' : `${alive(A).length} of your cards still standing.`}</p>${extra}
-      <div class="row" style="justify-content:center"><a class="btn neon" href="${o.again}" data-again>Fight again</a><a class="btn" href="#/battle">Back to Battle</a></div></div>`;
-    $('[data-again]').onclick = (e) => { e.preventDefault(); route(); };
-    $('#btEnd').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (finished || !main().contains($('.bt-field'))) return;
+    const hp = (s) => alive(team(s)).reduce((a, u) => a + u.hp / u.max, 0), mine = alive(team(my)).length, theirs = alive(team(1 - my)).length;
+    const win = !theirs || (mine > 0 && hp(my) > hp(1 - my));
+    finish(win, round > 40 ? 'Time! Decided by remaining HP.' : `${mine} of your cards still standing.`);
   })();
+  return api;
+}
+function btBot(lv, deckId) {
+  lv = Math.max(0, Math.min(2, lv | 0));
+  const b = btS(), d = b.decks.find((x) => x.id === deckId);
+  if (!deckOK(d)) { location.hash = '#/battle'; return; }
+  const A = d.cards.map((x) => { const c = BY_ID.get(x.id); return fighter(c, x.f, lvlOf(own(c))); });
+  const B = botTeam(lv, deckPower(d));
+  btRun({ A, B, nameA: d.name, nameB: `${BT_BOTS[lv].name} Bot`, title: `vs ${BT_BOTS[lv].name} Bot`, again: `#/battle/bot/${lv}?deck=${d.id}`,
+    decide: async (cur, api) => (cur.side === 0 && !api.auto() ? api.ask(cur) : (await wait(250 / (S.btlSpeed || 1)), api.think(cur, cur.side ? BT_BOTS[lv].smart : 2))),
+    end: (win) => {
+      b.n++; if (win) { b.w++; b.bw[lv]++; bumpMission('battle', () => 1); } else b.l++;
+      let pay = 0; if (win && b.day.paid < BT_PAID) { b.day.paid++; pay = BT_BOTS[lv].pay; S.shards += pay; tickShards(); }
+      persist(); checkAch();
+      return win ? (pay ? `<div class="arc-pay">+${fmt(pay)} 欠片</div>` : `<p class="muted small">You’ve used today’s ${BT_PAID} paid wins.</p>`) : '';
+    } });
+}
+
+// ----- live battles with friends: the doc holds both decks, a seed and the list of moves; both screens replay it -----
+const DUEL_TURN = 40000, DUEL_PAY = 150;
+var duels = { in: [], out: [] };
+const duelAll = () => duels.in.concat(duels.out);
+const deckSnap = (d) => d.cards.map((x) => ({ id: x.id, f: x.f, lv: lvlOf(own(BY_ID.get(x.id))) }));
+const snapTeam = (cards) => (cards || []).map((x) => { const c = BY_ID.get(x.id); return c ? fighter(c, FIN[x.f] ? x.f : 'n', Math.max(1, Math.min(5, x.lv | 0))) : null; }).filter(Boolean);
+function duelListen() {
+  duels = { in: [], out: [] };
+  const sort = (q) => q.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => x.status !== 'invite' || Date.now() - x.t < 864e5).sort((a, b) => b.t - a.t).slice(0, 30);
+  const onChange = () => {
+    duelAll().forEach(duelSettle);
+    const n = duels.in.filter((x) => x.status === 'invite').length, a = $('nav.main a[href="#/battle"]'); if (a) a.dataset.badge = n || '';
+    const h = location.hash.split('?')[0];
+    if (h === '#/battle') { const go = duels.out.find((x) => x.status === 'live' && !x.acts?.length && Date.now() - (x.lt || 0) < 60000); if (go) { location.hash = `#/battle/duel/${go.id}`; return; } refresh(); }
+  };
+  unsub.push(db.collection('duels').where('to', '==', me.uid).onSnapshot((q) => { duels.in = sort(q); onChange(); }));
+  unsub.push(db.collection('duels').where('from', '==', me.uid).onSnapshot((q) => { duels.out = sort(q); onChange(); }));
+}
+// record a finished duel once on this device: record, battle rating and pay
+function duelSettle(d) {
+  const b = btS(); b.rated ||= {}; b.elo ||= 1000; b.fw ||= 0; b.fl ||= 0;
+  if (d.status !== 'done' || b.rated[d.id] || d.win == null) return;
+  const mySide = d.from === me.uid ? 0 : 1, res = d.win === mySide ? 1 : 0, oppUid = mySide ? d.from : d.to, f = friends.find((x) => x.uid === oppUid), oe = f?.stats?.belo || 1000;
+  b.elo = Math.max(100, Math.round(b.elo + 32 * (res - 1 / (1 + 10 ** ((oe - b.elo) / 400)))));
+  if (res) { b.fw++; b.w++; bumpMission('battle', () => 1); } else { b.fl++; b.l++; }
+  b.rated[d.id] = 1;
+  let pay = 0; if (res && b.day.paid < BT_PAID) { b.day.paid++; pay = DUEL_PAY; S.shards += pay; tickShards(); }
+  d._pay = pay; persist(); checkAch(); syncUp();
+}
+async function duelInvite(uid, deckId) {
+  const f = friends.find((x) => x.uid === uid), d = btS().decks.find((x) => x.id === deckId);
+  if (!f || !deckOK(d)) return toast('Pick a full deck first', true);
+  await db.collection('duels').add({ from: me.uid, to: uid, fromName: prof.name, toName: f.name, a: { name: d.name, cards: deckSnap(d) }, seed: Math.random().toString(36).slice(2, 12), status: 'invite', acts: [], t: Date.now() });
+  toast(`Battle invite sent to ${f.name}. It starts when they accept.`); sfx.done();
+}
+async function duelAccept(id, deckId) {
+  const d = btS().decks.find((x) => x.id === deckId);
+  if (!deckOK(d)) return toast('Pick a full deck first', true);
+  await db.doc(`duels/${id}`).update({ b: { name: d.name, cards: deckSnap(d) }, status: 'live', lt: Date.now() });
+  location.hash = `#/battle/duel/${id}`;
+}
+function pageDuel(id) {
+  const d0 = duelAll().find((x) => x.id === id);
+  if (!signedIn() || !d0) { main().innerHTML = '<div class="empty">Battle not found. <a href="#/battle">Back</a></div>'; return; }
+  if (d0.status === 'invite') { main().innerHTML = `<div class="arc-result"><h2>Waiting for ${esc(d0.toName)}</h2><p class="muted">The battle starts when they accept.</p><a class="btn" href="#/battle">Back to Battle</a></div>`; return; }
+  const mySide = d0.from === me.uid ? 0 : 1, oppName = mySide ? d0.fromName : d0.toName;
+  let doc = d0, n = 0, wake = null, timer = 0, submitting = false;
+  const acts = () => doc.acts || [];
+  const enc = (k, t) => (k === 'guard' ? 'g' : `${k === 'skill' ? 's' : 'a'}${t ? `,${t.side},${t.i}` : ''}`);
+  const dec = (s, A, B) => { const [k, ts, ti] = s.split(','); const t = ts != null ? (+ts ? B : A)[+ti] : null; return [k === 'g' ? 'guard' : k === 's' ? 'skill' : 'attack', t]; };
+  const A = snapTeam(d0.a.cards), B = snapTeam(d0.b.cards);
+  const stop = db.doc(`duels/${id}`).onSnapshot((s) => {
+    if (!s.exists) return; doc = { id, ...s.data() };
+    const st = $('#btOppSt'); if (st) st.textContent = (mySide ? doc.autoA : doc.autoB) ? ' · Auto' : '';
+    if (doc.status === 'done' && doc.ff != null) api.finish(doc.ff !== mySide, doc.ff === mySide ? 'You forfeited.' : `${esc(oppName)} forfeited.`);
+    if (acts().length > n && wake) { const w = wake; wake = null; w(); }
+  });
+  const push = async (s) => {
+    if (submitting) return; submitting = true;
+    try { await db.runTransaction(async (tx) => { const r = await tx.get(db.doc(`duels/${id}`)), x = r.data(); if (x.status !== 'live' || (x.acts || []).length !== n) return; tx.update(r.ref, { acts: [...(x.acts || []), s], lt: Date.now() }); }); }
+    catch (e) { console.warn('move failed', e); } finally { submitting = false; }
+  };
+  const nextAct = () => new Promise((res) => { if (acts().length > n) return res(); wake = res; });
+  const api = btRun({ A, B, mySide, rng: rngOf(d0.seed), nameA: d0.a.name + ` (${d0.fromName})`, nameB: d0.b.name + ` (${d0.toName})`, title: `vs ${esc(oppName)}`,
+    fast: () => acts().length - n > 1,
+    onAuto: (on) => db.doc(`duels/${id}`).update({ [mySide ? 'autoB' : 'autoA']: on }).catch(() => {}),
+    forfeit: () => db.doc(`duels/${id}`).update({ status: 'done', ff: mySide, win: 1 - mySide, doneT: Date.now() }).catch((e) => toast(e.message, true)),
+    cleanup: () => { stop(); clearTimeout(timer); },
+    decide: async (cur, api) => {
+      if (acts().length <= n) {
+        if (cur.side === mySide) {
+          // your card: you (or Auto) choose; if your time runs out, your opponent's screen moves for you
+          const choice = api.auto() ? (await wait(300 / (S.btlSpeed || 1)), api.think(cur, 2)) : await Promise.race([api.ask(cur), nextAct().then(() => null)]);
+          if (choice && acts().length <= n) await push(enc(choice[0], choice[1]));
+          if (choice === null) api.cancel(['guard']);
+        } else {
+          api.log(`Waiting for <b>${esc(oppName)}</b>…`);
+          const left = Math.max(0, DUEL_TURN - (Date.now() - (doc.lt || Date.now())));
+          timer = setTimeout(() => { if (acts().length <= n) { api.log(`${esc(oppName)} ran out of time. Auto moves for them.`); const [k, t] = api.think(cur, 1); push(enc(k, t)); } }, left);
+        }
+        await nextAct(); clearTimeout(timer);
+      }
+      const r = dec(acts()[n], A, B); n++; return r;
+    },
+    end: (win) => {
+      if (doc.status !== 'done') db.doc(`duels/${id}`).update({ status: 'done', win: win ? mySide : 1 - mySide, doneT: Date.now() }).catch(() => {});
+      doc = { ...doc, status: 'done', win: win ? mySide : 1 - mySide }; duelSettle(doc);
+      return `<p class="muted small">Battle rating: <b>${btS().elo}</b></p>${doc._pay ? `<div class="arc-pay">+${fmt(doc._pay)} 欠片</div>` : ''}`;
+    } });
+  if (doc.status === 'done' && doc.ff != null) api.finish(doc.ff !== mySide, doc.ff === mySide ? 'You forfeited.' : `${esc(oppName)} forfeited.`);
+}
+function duelHubHTML(ok) {
+  if (!cfgOK() || (!hosted && !EMU)) return '<p class="muted">Friend battles turn on once the site is online.</p>';
+  if (!signedIn()) return '<p class="muted">Sign in to battle your friends.</p><a class="btn sm neon" href="#/friends">Sign in</a>';
+  const b = btS(), sel = (ok.find((d) => d.id === b.sel) || ok[0])?.id, deckSel = (attr) => `<select class="select" ${attr}>${ok.map((d) => `<option value="${d.id}"${d.id === sel ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select>`;
+  const inv = duels.in.filter((x) => x.status === 'invite'), live = duelAll().filter((x) => x.status === 'live'), sent = duels.out.filter((x) => x.status === 'invite');
+  const done = duelAll().filter((x) => x.status === 'done').sort((a, z) => (z.doneT || z.t) - (a.doneT || a.t)).slice(0, 8);
+  const ladder = [{ name: prof.name, look: look(), elo: b.elo || 1000, me: true }, ...friends.map((f) => ({ name: f.name, look: f.look, elo: f.stats?.belo || 1000 }))].sort((x, y) => y.elo - x.elo);
+  return `${inv.length ? `<div class="dr-list"><span class="muted small">Battle invites</span>${inv.map((x) => `<div class="dr-li"><b>${esc(x.fromName)}</b>${ok.length ? deckSel(`data-accdeck="${x.id}"`) + `<button class="btn sm neon" data-dacc="${x.id}">Accept</button>` : '<span class="muted small">make a deck first</span>'}<button class="btn sm" data-ddec="${x.id}">✕</button></div>`).join('')}</div>` : ''}
+    ${live.length ? `<div class="dr-list"><span class="muted small">In progress</span>${live.map((x) => `<div class="dr-li"><b>vs ${esc(x.from === me.uid ? x.toName : x.fromName)}</b><span class="muted small">${(x.acts || []).length} moves</span><a class="btn sm neon" href="#/battle/duel/${x.id}">Join</a></div>`).join('')}</div>` : ''}
+    <div class="dr-list"><span class="muted small">Challenge a friend</span>${!ok.length ? '<p class="muted small">Make a deck first.</p>' : friends.length ? `<div class="row">${deckSel('id="duelDeck"')}</div>` + friends.map((f) => { const w = sent.find((x) => x.to === f.uid); return `<div class="dr-li">${avHTML(f.look, f.name)}<b>${esc(f.name)}</b><span class="muted small">${f.stats?.belo || 1000}</span>${w ? `<span class="muted small">invited…</span><button class="btn sm" data-dcan="${w.id}">Cancel</button>` : `<button class="btn sm" data-duel="${f.uid}">Challenge</button>`}</div>`; }).join('') : '<p class="muted small">Add friends on the <a href="#/friends">Friends</a> tab first.</p>'}</div>
+    ${done.length ? `<div class="dr-list"><span class="muted small">Recent</span><div class="dr-recent">${done.map((x) => { const ms = x.from === me.uid ? 0 : 1, w = x.win === ms; return `<span class="dr-res ${w ? 'w' : 'l'}"><b>${w ? 'W' : 'L'}</b><span>vs ${esc(ms ? x.fromName : x.toName)}</span></span>`; }).join('')}</div></div>` : ''}
+    <div class="dr-list"><span class="muted small">Ladder (battle rating)</span><div class="board">${ladder.map((u, i) => `<div class="brow${u.me ? ' me' : ''}"><span class="bpos">${i + 1}</span>${avHTML(u.look, u.name)}<b>${esc(u.name)}</b><span class="bval">${u.elo}</span></div>`).join('')}</div></div>
+    <p class="muted small">Live: you take turns in real time (${DUEL_TURN / 1000}s per move, then Auto moves for you). If you both turn on Auto, it plays itself.</p>`;
+}
+function wireDuelHub() {
+  $$('[data-duel]').forEach((x) => (x.onclick = () => duelInvite(x.dataset.duel, $('#duelDeck').value).catch((e) => toast(e.message, true))));
+  $$('[data-dacc]').forEach((x) => (x.onclick = () => duelAccept(x.dataset.dacc, $(`[data-accdeck="${x.dataset.dacc}"]`).value).catch((e) => toast(e.message, true))));
+  $$('[data-ddec]').forEach((x) => (x.onclick = () => db.doc(`duels/${x.dataset.ddec}`).update({ status: 'declined' }).catch((e) => toast(e.message, true))));
+  $$('[data-dcan]').forEach((x) => (x.onclick = () => db.doc(`duels/${x.dataset.dcan}`).delete().catch((e) => toast(e.message, true))));
 }
 
 // ---------- router ----------
