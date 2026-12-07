@@ -23,7 +23,9 @@ const BY_ID = new Map(CHARS.map((c) => [c.id, c]));
 for (const c of CHARS) if (c.s >= 0) SERIES[c.s].members.push(c);
 const SETS = SERIES.filter((s) => s.members.length >= MIN_SET);
 const seriesOf = (c) => (c.s >= 0 ? SERIES[c.s] : null);
-const seriesName = (s) => (s ? s.english || s.title : 'Original');
+var ROMAJI = false;
+const seriesName = (s) => (s ? (ROMAJI ? s.title : s.english || s.title) : 'Original');
+const nameHit = (c, q) => c.en.toLowerCase().includes(q) || (c.jp || '').includes(q);
 const CUM = []; let TOTAL = 0;
 for (const c of CHARS) { TOTAL += c.p; CUM.push(TOTAL); }
 const TIER_COUNT = TIERS.map((_, t) => CHARS.filter((c) => c.t === t).length);
@@ -92,6 +94,9 @@ const blank = () => ({ v: 1, owned: {}, packs: 0, cards: 0, best: [], setsDone: 
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch { S = blank(); }
 S.settings = Object.assign(blank().settings, S.settings);
+// name display (Profile → Settings): c.en / c.jp keep both; c.name / c.native are what's shown big / small
+ROMAJI = !!S.settings.romaji;
+for (const c of CHARS) { c.en = c.name; c.jp = c.native; if (S.settings.jpNames && c.jp) { c.name = c.jp; c.native = c.en; } }
 // shards-only from v14: playtest packs switch off once, and existing players get a starting top-up
 if (!S.settings.econ1) { S.settings.econ1 = 1; S.settings.unlimited = false; if ((S.packs || 0) > 0) { S.shards = (S.shards || 0) + 1000; S.econGift = 1; } }
 let saveT = 0;
@@ -223,7 +228,7 @@ function cardHTML(c, o = {}) {
     <span class="c-text"><span class="c-name">${esc(c.name)}</span><span class="c-rank">#${c.rank}</span><span class="c-series">${esc(seriesName(seriesOf(c)))}</span></span></span>
     <span class="c-stamp${k.length > 1 ? ' two' : ''}">${k}</span>${c.native ? `<span class="c-native">${esc(c.native)}</span>` : ''}
     <span class="c-count">${o.count > 1 ? '×' + fmt(o.count) : ''}</span>${lvl >= 2 ? `<span class="c-lv">${'★'.repeat(lvl)}</span>` : ''}${o.fav ? '<span class="c-fav">★</span>' : ''}${hunt ? '<span class="c-hunt">🎯</span>' : ''}
-    ${fin === 'sig' || fin === 'fas' ? `<span class="c-sig" style="--n:${[...(c.native || c.name)].length}">${esc(c.native || c.name)}</span><span class="c-seal">印</span>` : ''}${fin !== 'n' && fin !== 'h' ? `<span class="c-fin">${FIN[fin].name.toUpperCase()}</span>` : ''}
+    ${fin === 'sig' || fin === 'fas' ? `<span class="c-sig" style="--n:${[...(c.jp || c.en)].length}">${esc(c.jp || c.en)}</span><span class="c-seal">印</span>` : ''}${fin !== 'n' && fin !== 'h' ? `<span class="c-fin">${FIN[fin].name.toUpperCase()}</span>` : ''}
     <span class="c-foil"></span><span class="c-glare"></span></${tag}>`;
 }
 const backHTML = () => '<div class="card-back"></div>';

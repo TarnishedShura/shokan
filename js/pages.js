@@ -117,7 +117,7 @@ function colItems() {
   const q = col.q.trim().toLowerCase(), out = [];
   for (const c of CHARS) {
     if (col.tiers.size && !col.tiers.has(c.t)) continue;
-    if (q && !(c.name.toLowerCase().includes(q) || (c.native || '').includes(q) || seriesName(seriesOf(c)).toLowerCase().includes(q) || (seriesOf(c)?.title || '').toLowerCase().includes(q) || `#${c.rank}` === q)) continue;
+    if (q && !(nameHit(c, q) || (c.native || '').includes(q) || seriesName(seriesOf(c)).toLowerCase().includes(q) || (seriesOf(c)?.title || '').toLowerCase().includes(q) || `#${c.rank}` === q)) continue;
     const o = own(c), n = tot(o);
     if (!n) { if (col.show === 'owned' || col.fin || col.dupes || col.fav) continue; out.push({ c, missing: true }); continue; }
     if (col.show === 'missing') continue;
@@ -220,7 +220,9 @@ function pageProfile() {
       <label class="toggle">Tear packs open by hand<input type="checkbox" id="setTear" ${S.settings.tear ? 'checked' : ''}></label>
       <label class="toggle">Pull cards out by hand<input type="checkbox" id="setPull" ${S.settings.handpull ? 'checked' : ''}></label>
       <label class="toggle">Flip all cards automatically<input type="checkbox" id="setFlip" ${S.settings.autoflip ? 'checked' : ''}></label>
-      <label class="toggle">Reduce animations<input type="checkbox" id="setMotion" ${S.settings.motion ? 'checked' : ''}></label></section>
+      <label class="toggle">Reduce animations<input type="checkbox" id="setMotion" ${S.settings.motion ? 'checked' : ''}></label>
+      <label class="toggle">Character names<select class="select" id="setJp"><option value="0">Romanized</option><option value="1"${S.settings.jpNames ? ' selected' : ''}>Japanese</option></select></label>
+      <label class="toggle">Anime titles<select class="select" id="setRomaji"><option value="0">English</option><option value="1"${S.settings.romaji ? ' selected' : ''}>Romaji</option></select></label></section>
     <section class="panel" id="appPanel">${appHTML()}</section>
     <section class="panel"><h2>Your save</h2><p class="muted">Download your collection as a file, or load one back (for another browser or computer).</p>
       <div class="row"><button class="btn" id="exp">Download save</button><label class="btn">Load save<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
@@ -231,6 +233,8 @@ function pageProfile() {
   $('#setVol').onchange = () => { sfx.unlock(); sfx.reveal(3); };
   $('#setTear').onchange = (e) => set('tear', e.target.checked);
   $('#setPull').onchange = (e) => set('handpull', e.target.checked);
+  const nameOpt = (k) => (e) => { S.settings[k] = e.target.value === '1'; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } location.reload(); };
+  $('#setJp').onchange = nameOpt('jpNames'); $('#setRomaji').onchange = nameOpt('romaji');
   wireTrade(); wireApp(); wireLook(); wireDevPanel();
   $('#setMusic').onchange = (e) => { set('music', e.target.checked); musicSync(); };
   $('#setMVol').oninput = (e) => { set('musicVol', +e.target.value); musicSync(); };
@@ -541,7 +545,7 @@ function pageBinder() {
   $('#bshow').onchange = (e) => { bind.show = e.target.value; items = binderItems(); bind.spread = 0; render(); };
   let jt; $('#bjump').oninput = (e) => { clearTimeout(jt); jt = setTimeout(() => {
     const q = e.target.value.trim().toLowerCase(); if (!q) return;
-    const i = items.findIndex((c) => `#${c.rank}` === q || String(c.rank) === q || c.name.toLowerCase().includes(q) || seriesName(seriesOf(c)).toLowerCase().includes(q));
+    const i = items.findIndex((c) => `#${c.rank}` === q || String(c.rank) === q || nameHit(c, q) || seriesName(seriesOf(c)).toLowerCase().includes(q));
     if (i >= 0) { bind.spread = Math.floor(i / per()); render(); const el = $$('.pocket', book)[i % per()]; el?.classList.add('found'); setTimeout(() => el?.classList.remove('found'), 1600); }
   }, 250); };
   render(); refresh = () => { items = binderItems(); render(); };

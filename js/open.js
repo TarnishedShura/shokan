@@ -309,7 +309,7 @@ function openChar(id, preferFin) {
       <div>${have(c) ? viewerHTML(c, fin) : `<div class="viewer"><div class="v-stage" style="cursor:default">${cardHTML(c, { tag: 'div', missing: true })}</div><p class="muted small">Not collected yet</p></div>`}</div>
       <div class="details"><h2 id="mName">${esc(c.name)}</h2>${c.native ? `<div class="native">${esc(c.native)}</div>` : ''}
         <div class="tier-pill t-${c.t}">${TIERS[c.t].kanji} ${TIERS[c.t].name.toUpperCase()}</div>${titlesHTML(c)}<p class="bio loading">Loading bio…</p>
-        <dl class="kv"><dt>Series</dt><dd>${setOk ? `<a href="#/set/${s.id}" data-closemodal>${esc(seriesName(s))}</a>` : esc(seriesName(s))}${s && s.english && s.title !== s.english ? `<div class="muted small">${esc(s.title)}</div>` : ''}</dd>
+        <dl class="kv"><dt>Series</dt><dd>${setOk ? `<a href="#/set/${s.id}" data-closemodal>${esc(seriesName(s))}</a>` : esc(seriesName(s))}${s && s.english && s.title !== s.english ? `<div class="muted small">${esc(ROMAJI ? s.english : s.title)}</div>` : ''}</dd>
         ${tot(o) ? `<dt>Level</dt><dd><span class="lv-stars">${'★'.repeat(lvlOf(o))}<i>${'★'.repeat(5 - lvlOf(o))}</i></span>${lvlOf(o) < 5 ? `<div class="muted small">${fmt(gotOf(o))} copies pulled · ${fmt(LV[lvlOf(o)] - gotOf(o))} more for ${lvlOf(o) + 1}★</div>` : '<div class="muted small">Max level · +40% points</div>'}</dd>` : ''}
         <dt>Popularity</dt><dd>#${fmt(c.rank)} of ${fmt(CHARS.length)} · ${fmt(c.fav)} favorites on AniList</dd>
         <dt>Drop chance</dt><dd>${pct(c.p)} per card (${oneIn(c.p)})<div class="muted small">${pct(perPack(c.p))} per pack</div></dd>

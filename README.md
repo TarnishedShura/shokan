@@ -238,5 +238,9 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **Feedback** is its own tab now, between Friends and Profile. On phones it shows as ⚑ so all six tabs fit.
 - On tablets held upright (iPad portrait), the tab bar now sits on its own row. Before, it was squeezed into the header and cut off Friends and Profile.
 
+## 19.8: name settings
+- **Profile → Settings:** show character names **Romanized** (Satoru Gojou) or in **Japanese** (五条悟), and anime titles in **English** (Attack on Titan) or **Romaji** (Shingeki no Kyojin). The other form shows as the smaller line on cards and in popups.
+- Searches match both forms of a character's name in either setting.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

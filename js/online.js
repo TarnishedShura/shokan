@@ -237,7 +237,7 @@ function pageFriends(sub) {
   $('#mkQ')?.addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase(), out = $('#mkRes');
     if (q.length < 2) { out.innerHTML = ''; return; }
-    const hits = CHARS.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 8);
+    const hits = CHARS.filter((c) => nameHit(c, q)).slice(0, 8);
     out.innerHTML = hits.map((c) => { const who = friends.map((f) => ({ f, v: invOf(f, c.id) })).filter((x) => x.v); return `<div class="mk-row">${mini({ id: c.id, f: 'n' })}<div><b>${esc(c.name)}</b><span class="muted small">${who.length ? who.map((x) => `${esc(x.f.name)}: ${finTags(x.v)}`).join('<br>') : 'No friends own this one'}</span></div>${who.length ? `<a class="btn sm" href="#/trade/${who[0].f.uid}?want=${c.id}.n">Trade</a>` : ''}</div>`; }).join('') || '<p class="muted">No matches.</p>';
   });
   if ($('#addIn')) $('#addIn').value = keep.add;
@@ -265,9 +265,9 @@ async function pageTrade(uid, params) {
   const pre = (s, arr) => { if (!s) return; const [id, fk] = s.split('.'); if (BY_ID.get(+id) && FIN[fk]) arr.push({ id: +id, f: fk }); };
   pre(params.get('give'), give); pre(params.get('want'), want);
   const q = { mine: '', theirs: '' };
-  const myList = () => ownedStacks().filter((x) => tot(own(x.c)) > 1 && (!q.mine || x.c.name.toLowerCase().includes(q.mine)))
+  const myList = () => ownedStacks().filter((x) => tot(own(x.c)) > 1 && (!q.mine || nameHit(x.c, q.mine)))
     .sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i).slice(0, lim.mine);
-  const theirList = () => { const out = []; for (const k in f.inv || {}) { const c = BY_ID.get(parseInt(k, 36)); if (!c || (q.theirs && !c.name.toLowerCase().includes(q.theirs))) continue; const v = f.inv[k].split(',').map(Number); if (v.reduce((a, x) => a + x, 0) < 2) continue; FINS.forEach((fn, i) => { if (v[i]) out.push({ c, fin: fn.k, count: v[i] }); }); } return out.sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i).slice(0, lim.theirs); };
+  const theirList = () => { const out = []; for (const k in f.inv || {}) { const c = BY_ID.get(parseInt(k, 36)); if (!c || (q.theirs && !nameHit(c, q.theirs))) continue; const v = f.inv[k].split(',').map(Number); if (v.reduce((a, x) => a + x, 0) < 2) continue; FINS.forEach((fn, i) => { if (v[i]) out.push({ c, fin: fn.k, count: v[i] }); }); } return out.sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i).slice(0, lim.theirs); };
   const lim = { mine: 48, theirs: 48 };
   const pick = (x) => `<button class="tpick" data-id="${x.c.id}" data-f="${x.fin}">${cardHTML(x.c, { fin: x.fin, tag: 'div', count: x.count })}</button>`;
   const draw = () => {

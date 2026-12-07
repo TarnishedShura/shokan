@@ -70,7 +70,7 @@ function pageDeck(id) {
   const draft = d ? { name: d.name, cards: d.cards.filter(slotOK).map((x) => ({ ...x })) } : { name: `Deck ${b.decks.length + 1}`, cards: [] };
   const q = { s: '', sort: 'power', lim: 60 };
   const draw = () => {
-    const pool = ownedStacks().filter((x) => !q.s || x.c.name.toLowerCase().includes(q.s) || seriesName(seriesOf(x.c)).toLowerCase().includes(q.s))
+    const pool = ownedStacks().filter((x) => !q.s || nameHit(x.c, q.s) || seriesName(seriesOf(x.c)).toLowerCase().includes(q.s))
       .map((x) => ({ ...x, p: powerOf(x.c, x.fin, lvlOf(own(x.c)), upOf(x.c)) })).sort((a, z) => (q.sort === 'power' ? z.p - a.p : a.c.rank - z.c.rank)).slice(0, q.lim);
     const inDeck = (x) => draft.cards.some((y) => y.id === x.c.id);
     main().innerHTML = `<div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${d ? 'Edit deck' : 'New deck'}</h1></div>
