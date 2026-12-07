@@ -212,7 +212,7 @@ function cardHTML(c, o = {}) {
   const lvl = o.missing ? 0 : o.lv ?? lvlOf(own(c)); if (lvl >= 2) cls.push('lv-' + lvl);
   const hunt = (S.bounty || []).some((b) => b.id === c.id); if (hunt) cls.push('hunted');
   const attrs = tag === 'button' ? ` type="button" data-char="${c.id}"${fin !== 'n' ? ` data-fin="${fin}"` : ''} aria-label="${esc(c.name)}, ${TIERS[c.t].name}${fin !== 'n' ? ', ' + FIN[fin].name : ''}${o.missing ? ', not collected' : ''}"` : '';
-  return `<${tag} class="${cls.join(' ')}"${attrs}>
+  return `<${tag} class="${cls.join(' ')}"${attrs} style="--sd:${c.id % 7}">
     <span class="c-frame"><span class="c-art"><img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" draggable="false"><span class="c-tone"></span></span>
     <span class="c-text"><span class="c-name">${esc(c.name)}</span><span class="c-rank">#${c.rank}</span><span class="c-series">${esc(seriesName(seriesOf(c)))}</span></span></span>
     <span class="c-stamp${k.length > 1 ? ' two' : ''}">${k}</span>${c.native ? `<span class="c-native">${esc(c.native)}</span>` : ''}
@@ -588,18 +588,19 @@ const setTag = (c) => { const s = seriesOf(c); if (!s || s.members.length < MIN_
 function specialReveal(ov, x, fx, skip) {
   return new Promise((resolve) => {
     const c = x.c, sp = document.createElement('div');
-    sp.className = `special t-${c.t} f-${x.fin}${c.t >= 5 && !reduce() ? ' slowmo' : ''}${x.bounty ? ' is-bounty' : ''}`; sp.style.setProperty('--tc', TIER_HEX[c.t]);
-    sp.innerHTML = `<div class="lines"></div><div class="sp-fx"></div>${c.t >= 5 ? '<div class="sp-bars"></div>' : ''}<div class="big-kanji">${TIERS[c.t].kanji}</div>${x.bounty ? '<div class="sp-bounty">🎯 BOUNTY CLAIMED</div>' : ''}
+    const charge = c.t >= 4 && !reduce(), CH = charge ? (c.t >= 6 ? 1100 : 700) : 0; // Legendary and up build up before the card bursts out
+    sp.className = `special t-${c.t} f-${x.fin}${c.t >= 5 && !reduce() ? ' slowmo' : ''}${x.bounty ? ' is-bounty' : ''}${charge ? ' charge' : ''}`; sp.style.setProperty('--tc', TIER_HEX[c.t]);
+    sp.innerHTML = `${charge ? '<div class="sp-charge"><i></i><i></i><i></i></div>' : ''}<div class="lines"></div><div class="sp-fx"></div>${c.t >= 5 ? '<div class="sp-bars"></div>' : ''}<div class="big-kanji">${TIERS[c.t].kanji}</div>${x.bounty ? '<div class="sp-bounty">🎯 BOUNTY CLAIMED</div>' : ''}
       <div class="sp-tier">${x.fin !== 'n' ? FIN[x.fin].name.toUpperCase() + ' ' : ''}${TIERS[c.t].name.toUpperCase()}</div>
       <div class="sp-card">${cardHTML(c, { fin: x.fin, tag: 'div' })}</div>
       <div class="sp-name">${esc(c.name)}<small>${esc(seriesName(seriesOf(c)))} · ${oneIn(c.p * FIN[x.fin].p)} per card</small></div>
       <div class="sp-tap">Tap to continue</div>`;
-    ov.append(sp); sfx.special(c.t);
+    ov.append(sp); if (charge) { sfx.rumble?.(); setTimeout(() => { sp.classList.add('go'); sfx.special(c.t); }, CH); } else sfx.special(c.t);
     const colors = x.fin !== 'n' || c.t >= 6 ? RAINBOW : tierColors(c.t);
-    setTimeout(() => { fx.burst(innerWidth / 2, innerHeight / 2, colors, 120, true); navigator.vibrate?.([30, 40, 60]); }, reduce() ? 0 : 520);
-    if (c.t >= 6) setTimeout(() => fx.burst(innerWidth / 2, innerHeight / 2, RAINBOW, 160, true), 1100);
+    setTimeout(() => { fx.burst(innerWidth / 2, innerHeight / 2, colors, 120, true); navigator.vibrate?.([30, 40, 60]); }, reduce() ? 0 : 520 + CH);
+    if (c.t >= 6) setTimeout(() => fx.burst(innerWidth / 2, innerHeight / 2, RAINBOW, 160, true), 1100 + CH);
     const done = () => { sp.remove(); resolve(); };
-    let ready = false; setTimeout(() => (ready = true), reduce() ? 0 : c.t >= 5 ? 1500 : 700);
+    let ready = false; setTimeout(() => (ready = true), reduce() ? 0 : (c.t >= 5 ? 1500 : 700) + CH);
     sp.onclick = () => { if (ready) { sfx.tap(); done(); } };
     skip.then(done);
   });
@@ -1823,7 +1824,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '17.3';
+const APP_VERSION = '18.0';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2679,6 +2680,7 @@ function btRun(o) {
         <div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button>${o.forfeit ? '<button class="chip" id="btFf">Forfeit</button>' : '<button class="chip" id="btSkip" title="Finish the fight instantly on Auto">Skip ⏭</button>'}</div><details class="bt-hist"><summary>Battle log</summary><ol id="btHist"></ol></details></div>
       <div class="bt-team ally"><div class="bt-row">${team(my).map(unitHTML).join('')}</div><span class="bt-tn">${esc(names[my])}</span></div></div>
     <div id="btEnd"></div></div></div>`;
+  { const top = all.reduce((a, u) => Math.max(a, u.c.t), 0); $('.dr-arena')?.style.setProperty('--glow', TIER_HEX[top]); }
   const el = (u) => $(`.bt-u[data-s="${u.side}"][data-i="${u.i}"]`);
   const paint = (u) => {
     const e = el(u); if (!e) return;
@@ -2699,6 +2701,18 @@ function btRun(o) {
     d.style.cssText = `left:${x1}px;top:${y1}px;width:${Math.hypot(x2 - x1, y2 - y1)}px;rotate:${Math.atan2(y2 - y1, x2 - x1)}rad;--dur:${0.45 / speed}s`;
     f.append(d); setTimeout(() => d.remove(), 700 / speed);
   };
+  // a skill gets a quick anime-style cut-in; a knockout shatters the card
+  const cutIn = (u) => {
+    if (quick()) return; const f = $('.bt-field'); if (!f) return; const d = document.createElement('div');
+    d.className = `bt-cut ${u.side === my ? 'mine' : 'theirs'}`; d.style.setProperty('--tc', TIER_HEX[u.c.t]); d.style.setProperty('--dur', `${0.95 / speed}s`);
+    d.innerHTML = `<div class="bc-art" style="background-image:url('${u.c.img}')"></div><div class="bc-txt"><b>${u.sk.icon} ${esc(u.sk.name)}</b><small>${esc(u.c.name)}</small></div>`;
+    f.append(d); setTimeout(() => d.remove(), 1000 / speed);
+  };
+  const shatter = (u) => {
+    if (quick()) return; const e = el(u), cd = e && $('.bt-cd', e); if (!cd) return;
+    const P = ['0 0,55% 0,30% 45%', '55% 0,100% 0,100% 35%,30% 45%', '0 0,30% 45%,0 60%', '30% 45%,100% 35%,100% 70%,50% 65%', '0 60%,30% 45%,50% 65%,20% 100%,0 100%', '50% 65%,100% 70%,100% 100%,20% 100%'];
+    P.forEach((poly, k) => { const s = document.createElement('i'); s.className = 'bt-shard'; s.style.cssText = `background-image:url('${u.c.img}');clip-path:polygon(${poly});--dx:${(k % 2 ? 1 : -1) * (20 + Math.random() * 50)}px;--dy:${-30 + k * 14 + Math.random() * 20}px;--r:${(Math.random() - 0.5) * 80}deg`; cd.append(s); setTimeout(() => s.remove(), 900); });
+  };
   const fx = (u, kind) => { if (quick()) return; const e = el(u); if (!e) return; const x = document.createElement('i'); x.className = 'bt-fx fx-' + kind; $('.bt-cd', e).append(x); setTimeout(() => x.remove(), 1000); };
   const pop = (u, text, cls = '') => { if (quick()) return; const e = el(u); if (!e) return; const p = document.createElement('span'); p.className = 'bt-pop ' + cls; p.textContent = text; e.append(p); setTimeout(() => p.remove(), 1100); };
   const anim = (u, cls) => { if (quick()) return; const e = el(u); if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
@@ -2713,7 +2727,7 @@ function btRun(o) {
     dmg = Math.max(1, Math.round(dmg));
     if (t.st.shield > 0) { const s = Math.min(t.st.shield, dmg); t.st.shield -= s; dmg -= s; if (s) pop(t, `🔰${s}`, 'shield'); }
     t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); anim(t, 'hurt'); anim(t, crit ? 'hitc' : 'hit'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
-    if (t.hp <= 0) { pop(t, 'KO', 'ko'); fx(t, 'ko'); note(`${nm(t)} is knocked out!`); if (!quick()) sfx.tap(); }
+    if (t.hp <= 0) { pop(t, 'KO', 'ko'); fx(t, 'ko'); shatter(t); note(`${nm(t)} is knocked out!`); if (!quick()) sfx.tap(); }
     if (t.st.counter && t.hp > 0 && a.hp > 0) { const c = Math.round(t.atk * 0.8 * DM * (100 / (100 + a.def))); a.hp = Math.max(0, a.hp - c); pop(a, `⚔${c}`, 'crit'); anim(a, 'hurt'); }
     paint(t); paint(a); return dmg;
   }
@@ -2722,7 +2736,7 @@ function btRun(o) {
     if (kind === 'guard') { u.st.guard = 1; u.en = Math.min(100, u.en + 15); note(`${nm(u)} guards.`); anim(u, 'pulse'); fx(u, 'guard'); paint(u); return pause(500); }
     anim(u, u.side === my ? 'lunge-u' : 'lunge-d'); if (!quick()) sfx.whoosh();
     if (kind === 'attack') { note(`${nm(u)} attacks ${nm(t)}.`); streak(u, t); await pause(220); hit(u, t, u.atk); return pause(520); }
-    u.en = 0; const s = u.sk; note(`${nm(u)} uses <b>${s.icon} ${s.name}</b>${t && ['heavy', 'strat'].includes(s.k) ? ` on ${nm(t)}` : ''}!`); fx(u, 'cast'); if (!quick()) sfx.flip(); pop(u, s.name, 'skill'); await pause(300);
+    u.en = 0; const s = u.sk; note(`${nm(u)} uses <b>${s.icon} ${s.name}</b>${t && ['heavy', 'strat'].includes(s.k) ? ` on ${nm(t)}` : ''}!`); fx(u, 'cast'); cutIn(u); await pause(380); if (!quick()) sfx.flip(); pop(u, s.name, 'skill'); await pause(300);
     if (s.k === 'heavy') { streak(u, t, 'heavy'); fx(t, 'heavy'); hit(u, t, u.atk * 2.2, 0.5); }
     else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; const x = f[Math.floor(R() * f.length)]; streak(u, x, 'thin'); hit(u, x, u.atk * 0.8); await pause(180); }
     else if (s.k === 'sig') alive(foes(u)).forEach((f) => { fx(f, 'sig'); hit(u, f, u.abi * 0.95); });
@@ -3295,6 +3309,8 @@ if ('IntersectionObserver' in window) {
   const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('zz', !e.isIntersecting)), { rootMargin: '120px' });
   new MutationObserver(() => { for (const c of document.querySelectorAll('.card:not([data-io])')) { c.dataset.io = 1; io.observe(c); } }).observe(document.body, { childList: true, subtree: true });
 }
+// visual test hook (only with ?fxtest=1 in the address)
+if (/[?&]fxtest=1/.test(location.search)) window.__fx = { specialReveal, fxCanvas, BY_ID, CHARS };
 // ---------- start ----------
 seasonCheck(); route(); tickShards(); setInterval(tickShards, 1000); setTimeout(checkAch, 500);
 if (S.econGift) { delete S.econGift; persist(); setTimeout(() => toast('Packs now cost shards. Here’s 1,000 欠片 to start you off.'), 1200); }
