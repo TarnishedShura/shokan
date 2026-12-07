@@ -1823,7 +1823,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '16.0';
+const APP_VERSION = '16.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -2249,9 +2249,11 @@ function lookHTML() {
       <div><span class="muted small">Title (from your achievements)</span><select class="select" id="ptitle"><option value="">No title</option>${ach.map((a) => `<option${a.name === l.title ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></div>
       <div><span class="muted small">Avatar</span><p class="muted small" style="margin:4px 0 0">Open any card you own and press <b>🖼 Make avatar</b>.</p></div></div></section>`;
 }
+// redraws only the look panel and wires it again, so every banner or title change shows (not just the first)
+function redrawLook() { const el = $('.look'); if (!el) return; el.outerHTML = lookHTML(); wireLook(); acctChip(); }
 function wireLook() {
-  $$('[data-ban]').forEach((b) => (b.onclick = () => { look().banner = b.dataset.ban; persist(); sfx.tap(); if (signedIn()) syncUp(); refresh(); }));
-  $('#ptitle')?.addEventListener('change', (e) => { look().title = e.target.value; persist(); if (signedIn()) syncUp(); refresh(); });
+  $$('[data-ban]').forEach((b) => (b.onclick = () => { look().banner = b.dataset.ban; persist(); sfx.tap(); if (signedIn()) syncUp(); redrawLook(); }));
+  $('#ptitle')?.addEventListener('change', (e) => { look().title = e.target.value; persist(); if (signedIn()) syncUp(); redrawLook(); });
 }
 
 // ---------- activity feed from friends’ recent big pulls ----------
