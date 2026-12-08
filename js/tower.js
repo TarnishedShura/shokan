@@ -294,7 +294,7 @@ function pageTower(arg) {
   function layout() {
     const sn = $('#navSub'), top = Math.max($('.top')?.getBoundingClientRect().bottom || 60, sn && sn.offsetHeight ? sn.getBoundingClientRect().bottom : 0); root.style.top = `${Math.max(0, top)}px`;
     const col = $('.tw-col', root); Vh = root.clientHeight; Vw = Math.min(root.clientWidth, 640); col.style.width = `${Vw}px`;
-    const s0 = s; s = Math.min(Vw / 470, Vh / 700, (Vh - 235) / (G.FH + 320)); R = Math.min(matchMedia('(pointer: coarse)').matches ? 1.25 : 1.6, Math.min(2, devicePixelRatio || 1) * s);
+    const s0 = s; s = Math.min(Vw / 470, Vh / 700, (Vh - 235) / (G.FH + 320)); Vw = Math.min(Vw, Math.floor(G.W * s)); col.style.width = `${Vw}px`; // short screens: the column is only as wide as the painting, so nothing hangs past it R = Math.min(matchMedia('(pointer: coarse)').matches ? 1.25 : 1.6, Math.min(2, devicePixelRatio || 1) * s);
     if (laid && Math.abs(s0 - s) < 0.01) { dyn.style.width = `${Vw}px`; place(true); return; } laid = true;
     dyn.width = Math.round(Vw * Math.min(2, devicePixelRatio || 1)); dyn.height = Math.round(Vh * Math.min(2, devicePixelRatio || 1)); dyn.style.width = `${Vw}px`; dyn.style.height = `${Vh}px`;
     for (const L of Object.values(lays)) { L.el.style.height = `${G.WH * L.d + G.PAD * 2}px`; L.el.style.width = `${G.W}px`; L.ch.forEach((c) => c.remove()); L.ch.clear(); }
