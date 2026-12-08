@@ -46,11 +46,11 @@ Daniel's direction: like the edits people make from manga panels, with panels cu
   - **Next (Daniel's pick, Dec 7):**
     1. ✅ (v20.2) **Temple courtyard arena** for Draft: 2.5D painted layers in the same style as the rooftop, with `audio/music-temple.mp3` (samurai track, loop 13.96–40.44). The arena is picked at random per match, and the title card, colors and particles (petals or lanterns) match it.
     2. ✅ (v20.3) **Card battles on the stage:** both arenas and their songs. Gameplay and balance stay exactly the same; only the layout, sound effects and visual effects change to match the Draft cinematics (entrances, the VS slash, lunges and hits, panel cuts for skills, KO shatter).
-    3. Later: arenas 3–4 (ruined city, neon street) once more songs are picked., then the full entrance-effect list (D). Non-fighter support roles in card battles still to do.
+    3. Later: arenas 3–4 (ruined city, neon street) once more songs are picked., then the full entrance-effect list (D). Support roles done in v21.13.
 - **Non-fighters (slice of life, comedy, romance…):**
   - Raise Draft odds so about 75% of rolls are fighters (now about 60%), leaving 1–2 non-fighters per draft.
   - A **gag cinematic style** for them: shōjo sparkles and flowers, a chibi bounce, a giant sweat drop, a deadpan "…" panel, a record-scratch stop.
-  - **Support roles in card battles** (heal, shield, buff, taunt/"distract") so a good non-fighter is worth a deck slot.
+  - ✅ (v21.13) **Support roles in card battles:** Heal, Barrier, Rally, Distract (see README).
   - **New Draft category** for what non-fighters are good at, a broad one like Heart / Charisma / Plot armor, so their rolls have a clear home.
   - **"Bum" slot** (gag, from Daniel's Roblox reference): put your worst roll there, and the weaker the character, the more points it scores.
   - Both new slots need ratings for the 700 hand-rated characters, plus a plan for old saved battles that only have 6 picks.

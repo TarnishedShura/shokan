@@ -12,19 +12,30 @@ const SKILLS = [
   { k: 'strat', name: 'Strategize', icon: '🧠', desc: 'Your team deals +40% damage for 2 rounds and gains energy; strikes an enemy and drains its energy.', target: true },
   { k: 'taunt', name: 'Taunt', icon: '🛡', desc: 'Gains a shield and forces enemies to attack it for 2 rounds.' },
 ];
-const skillOf = (v) => SKILLS[v.slice(0, 6).reduce((b, x, i) => (x > v[b] ? i : b), 0)];
+// support roles (v21.13): non-fighters whose Heart beats every fighting rating get a team skill instead
+const SUPPORT = {
+  heal: { k: 'heal', name: 'Heal', icon: '💚', desc: 'Restores HP to the most hurt ally.', sup: 1 },
+  barrier: { k: 'barrier', name: 'Barrier', icon: '🔰', desc: 'Shields the whole team for 2 rounds.', sup: 1 },
+  rally: { k: 'rally', name: 'Rally', icon: '📣', desc: 'Allies deal +40% damage for a few turns and gain energy.', sup: 1 },
+  distract: { k: 'distract', name: 'Distract', icon: '🌀', desc: 'Enemies lose energy and their next attacks often miss.', sup: 1 },
+};
+const isSupport = (v) => { const fm = Math.max(v[0], v[1], v[2], v[3]); return v[6] !== undefined && fm < 60 && v[6] >= fm + 10; };
+const supportOf = (v) => SUPPORT[v[4] >= 70 ? 'rally' : v[6] >= 78 ? 'heal' : v[1] >= v[5] ? 'distract' : 'barrier'];
+const skillOf = (v) => (isSupport(v) ? supportOf(v) : SKILLS[v.slice(0, 6).reduce((b, x, i) => (x > v[b] ? i : b), 0)]);
 // each character's signature move name: hand-named for the most popular, otherwise picked from names that fit the skill
 const MOVES = window.SHOKAN_MOVES || {}, MOVE_POOL = {
   heavy: ['Heavy Blow', 'Crushing Strike', 'Full-Power Smash', 'Breaker', 'Meteor Fist', 'Earthsplitter'], flurry: ['Flurry', 'Rapid Barrage', 'Blitz', 'Thousand Cuts', 'Afterimage Rush', 'Storm Strikes'],
   sig: ['Ultimate Technique', 'Secret Art', 'Final Form', 'Hidden Power', 'Forbidden Technique', 'Awakening'], counter: ['Counter Stance', 'Perfect Parry', 'Read and React', 'Mirror Guard', 'Riposte'],
-  strat: ['Master Plan', 'Mind Game', 'Calculated Move', 'Gambit', 'Checkmate', 'Battle Plan'], taunt: ['Iron Wall', 'Stand Firm', 'Unbreakable', 'Come At Me', 'Fortress', 'Last Stand'] };
+  strat: ['Master Plan', 'Mind Game', 'Calculated Move', 'Gambit', 'Checkmate', 'Battle Plan'], taunt: ['Iron Wall', 'Stand Firm', 'Unbreakable', 'Come At Me', 'Fortress', 'Last Stand'],
+  heal: ['Healing Light', 'First Aid', 'Second Wind', 'Warm Smile', 'Patch Up', 'Get Well Soon'], barrier: ['Barrier', 'Guardian Wall', 'Safe Zone', 'Protective Charm', 'Hold the Line'],
+  rally: ['Rally', 'Pep Talk', 'Cheer Squad', 'Inspiring Speech', 'Battle Cry', 'Believe in Yourself'], distract: ['Distraction', 'Smoke Screen', 'Comic Relief', 'Dazzle', 'Look Over There!', 'Gag Attack'] };
 const moveOf = (c, sk) => MOVES[c.id] || MOVE_POOL[sk.k][c.id % MOVE_POOL[sk.k].length];
 // one fighter: character ratings scaled by tier, ★ level and finish
 function fighter(c, f = 'n', lv = 1, boost = 1, up = 0) {
   const v = rateOf(c).v, m = (1 + BT_TIER[c.t]) * (1 + 0.03 * (Math.max(1, lv) - 1)) * (1 + (BT_FIN[f] || 0)) * (1 + 0.02 * Math.max(0, Math.min(10, up))) * boost;
   const hp = Math.round((200 + v[5] * 4.5) * m);
   const sk = skillOf(v);
-  return { c, f, lv, m, v, sk, mv: moveOf(c, sk), hp, max: hp, atk: (24 + v[0] * 0.8) * m, abi: (24 + v[2] * 0.85) * m, def: v[5] * 0.35 * m, spd: v[1] * m, crit: 5 + v[3] / 5, egain: 20 + v[4] / 4, en: 0, st: {} };
+  return { c, f, lv, m, v, sk, mv: moveOf(c, sk), hp, max: hp, atk: (24 + v[0] * 0.8) * m, abi: (24 + v[2] * 0.85) * m, def: v[5] * 0.35 * m, spd: v[1] * m, crit: 5 + v[3] / 5, egain: 20 + v[4] / 4 + (sk.sup ? (v[6] || 0) / 5 : 0), heart: v[6] || 0, en: 0, st: {} };
 }
 const powerOf = (c, f, lv, up = 0) => { const x = fighter(c, f, lv, 1, up); return x.hp / 8 + x.atk + x.abi * 0.7 + x.spd * 0.5 + x.def; };
 function btS() {
@@ -158,7 +169,7 @@ function btRun(o) {
     e.classList.toggle('ko', u.hp <= 0); e.classList.toggle('turn', u === cur);
     const hb = $('.hp b', e), eb = $('.en b', e); if (hb) hb.style.width = `${(Math.max(0, u.hp) / u.max) * 100}%`; if (eb) eb.style.width = `${Math.min(100, u.en)}%`; e.classList.toggle('full', u.en >= 100);
     e.style.setProperty('--hp', Math.max(0, u.hp) / u.max); e.style.setProperty('--en', Math.min(100, u.en) / 100);
-    const s = u.st; $('.bt-st', e).textContent = [s.guard && '🛡', s.counter && '⚔', s.taunt && '📢', s.shield > 0 && '🔰', s.buff && '🔺'].filter(Boolean).join('');
+    const s = u.st; $('.bt-st', e).textContent = [s.guard && '🛡', s.counter && '⚔', s.taunt && '📢', s.shield > 0 && '🔰', s.buff && '🔺', s.daze && '🌀'].filter(Boolean).join('');
   };
   const paintAll = () => all.forEach(paint);
   const log = (t) => { const l = $('#btLog'); if (l) l.innerHTML = t; };
@@ -192,7 +203,7 @@ function btRun(o) {
   // damage with dodge, crit, defense, buffs, guard, shield and counters (all luck comes from R, so replays match)
   function hit(a, t, base, pierce = 0) {
     if (t.hp <= 0) return 0;
-    const dodge = R() * 100 < Math.max(2, Math.min(25, 5 + (t.spd - a.spd) / 4)), crit = R() * 100 < Math.min(30, a.crit), vr = 0.9 + R() * 0.2;
+    const dodge = R() * 100 < Math.max(2, Math.min(25, 5 + (t.spd - a.spd) / 4)) + (a.st.daze ? 30 : 0), crit = R() * 100 < Math.min(30, a.crit), vr = 0.9 + R() * 0.2;
     if (dodge) { pop(t, 'Dodge', 'miss'); anim(t, 'dodge'); return 0; }
     let dmg = base * DM * (crit ? 1.5 : 1) * (a.st.buff ? 1.4 : 1) * (100 / (100 + t.def * (1 - pierce))) * vr;
     if (t.st.guard) dmg *= 0.5; if (t.st.counter) dmg *= 0.5;
@@ -216,6 +227,10 @@ function btRun(o) {
     else if (s.k === 'counter') { u.st.counter = 2; fx(u, 'counter'); paint(u); }
     else if (s.k === 'strat') { alive(mates(u)).forEach((m) => { m.st.buff = 2; if (m !== u) m.en = Math.min(100, m.en + 20); fx(m, 'buff'); paint(m); pop(m, '+40%', 'buff'); }); if (t) { streak(u, t, 'thin'); hit(u, t, u.abi * 0.9, 0.5); t.en = Math.max(0, t.en - 40); pop(t, '−40 ⚡', 'miss'); paint(t); } }
     else if (s.k === 'taunt') { u.st.taunt = 2; u.st.shield = Math.round(u.max * 0.22); fx(u, 'shield'); paint(u); }
+    else if (s.k === 'heal') { const m = alive(mates(u)).sort((x, y) => x.hp / x.max - y.hp / y.max)[0], h = Math.min(m.max - m.hp, Math.round(m.max * (0.11 + u.heart / 700) + u.abi * 0.3)); m.hp += h; fx(m, 'heal'); pop(m, `+${fmt(h)}`, 'heal'); paint(m); }
+    else if (s.k === 'barrier') alive(mates(u)).forEach((m) => { m.st.shield = (m.st.shield || 0) + Math.round(m.max * (0.13 + u.heart / 1000)); m.st.bar = 2; fx(m, 'shield'); paint(m); });
+    else if (s.k === 'rally') alive(mates(u)).forEach((m) => { m.st.buff = 3; if (m !== u) m.en = Math.min(100, m.en + 35); fx(m, 'buff'); pop(m, '+40%', 'buff'); paint(m); });
+    else if (s.k === 'distract') alive(foes(u)).forEach((f) => { f.st.daze = 3; f.en = Math.max(0, f.en - 20); fx(f, 'daze'); pop(f, '🌀', 'miss'); paint(f); });
     paintAll(); return pause(650);
   }
   // AI: 0 = random, 1 = sensible, 2 = focuses the weakest and uses skills well (its own luck isn't part of the replay)
@@ -225,6 +240,7 @@ function btRun(o) {
       const k = u.sk.k;
       if (k === 'counter' && smart > 1 && u.st.counter) return ['attack', weakest];
       if (k === 'strat') return ['skill', f.slice().sort((x, y) => y.en - x.en)[0]];
+      if (k === 'heal' && smart && !alive(mates(u)).some((m) => m.hp < m.max * 0.7)) return ['attack', smart === 1 && Math.random() < 0.4 ? rnd : weakest];
       return ['skill', smart ? weakest : rnd];
     }
     if (smart > 1 && u.hp < u.max * 0.25 && !u.st.guard && Math.random() < 0.35) return ['guard'];
@@ -282,7 +298,7 @@ function btRun(o) {
       if (!alive(A).length || !alive(B).length || round > 40) break;
       if (!queue.length) { round++; $('#btRound').textContent = `Round ${round}`; queue = alive(all).sort((x, y) => y.spd - x.spd || x.side - y.side || x.i - y.i); }
       cur = queue.shift(); if (cur.hp <= 0) continue;
-      const s = cur.st; s.guard = 0; for (const k of ['counter', 'taunt', 'buff']) if (s[k]) s[k]--; if (!s.taunt) s.shield = 0;
+      const s = cur.st; s.guard = 0; for (const k of ['counter', 'taunt', 'buff', 'bar', 'daze']) if (s[k]) s[k]--; if (!s.taunt && !s.bar) s.shield = 0;
       cur.en = Math.min(100, cur.en + cur.egain); paintAll();
       const [kind, t] = await o.decide(cur, api);
       if (!here()) return;

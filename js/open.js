@@ -224,7 +224,7 @@ function showSummary(ov, cards, n, completed, close, gained = 0, gods = 0, pitie
   const list = [...stacks.values()].sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank);
   const bestX = list[0];
   const cell = (x, i) => `<div class="cell" style="animation-delay:${Math.min(i, 30) * 25}ms">${cardHTML(x.c, { fin: x.fin, count: x.count })}<div class="tagline" style="opacity:1">${x.bounty ? '<span class="tag bounty">🎯 BOUNTY</span>' : ''}${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}</div></div>`;
-  const FIRST = 40;
+  const FIRST = matchMedia('(pointer: coarse)').matches ? 20 : 40; // phones and tablets build fewer heavy cards up front
   const sum = document.createElement('div'); sum.className = 'summary';
   sum.innerHTML = `<div class="summary-head"><h2>Opened ${fmt(n)} ${curPack().name} pack${n > 1 ? 's' : ''}</h2>${gods ? `<div class="godline">神 ${gods > 1 ? fmt(gods) + ' GOD PACKS' : 'GOD PACK'}!</div>` : ''}${pities ? `<div class="muted small">Pity kicked in ${pities}×</div>` : ''}
     <div class="muted">Best pull: <b style="color:${TIER_HEX[bestX.c.t]}">${TIERS[bestX.c.t].name}</b> ${esc(bestX.c.name)} · ${fmt(cards.length)} cards saved</div>

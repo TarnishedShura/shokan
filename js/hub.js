@@ -74,15 +74,20 @@ function pagePlay() {
 }
 // Home: one panel with what's worth doing today
 function todayHTML() {
-  const items = [], d = daily(), done = d.list.filter((m) => m.claimed || m.prog >= m.goal).length;
-  items.push(['📋', `Daily missions <b>${done}/3</b>`, 'scroll']);
-  const e = eventAt(new Date()); if (e.active) items.push([e.icon, `<b>${e.name}</b> is live · ends in ${leftStr(e.end - new Date())}`, '']);
-  if (isUnl('draft')) items.push(['📅', S.draft?.daily?.k === dayKey() ? `Daily Draft done: <b>${S.draft.daily.score}</b>` : '<b>Daily Draft</b> is waiting', '#/draft/daily']);
-  if (isUnl('battle')) items.push(['🗼', `Tower: next is <b>${towerNextText()}</b> · 🎟 ${towerTixText()}`, '#/battle/tower']);
+  const items = [], d = daily(), done = d.list.filter((m) => m.claimed || m.prog >= m.goal).length, mid = new Date(); mid.setHours(24, 0, 0, 0);
+  const claim = d.list.some((m) => !m.claimed && m.prog >= m.goal);
+  items.push(['📋', `Daily missions <b>${done}/3</b>`, 'scroll', { p: done / 3, sub: claim ? 'Reward ready to claim!' : `Resets in ${leftStr(mid - new Date())}`, hot: claim }]);
+  const e = eventAt(new Date()); if (e.active) items.push([e.icon, `<b>${e.name}</b> is live`, '', { sub: `Ends in ${leftStr(e.end - new Date())}`, hot: true }]);
+  if (isUnl('draft')) { const dd = S.draft?.daily?.k === dayKey(); items.push(['📅', dd ? `Daily Draft done: <b>${S.draft.daily.score}</b>` : '<b>Daily Draft</b> is waiting', '#/draft/daily', { sub: dd ? `New rolls in ${leftStr(mid - new Date())}` : 'One try · same rolls for everyone', hot: !dd }]); }
+  if (isUnl('battle')) { const k = twTop(); items.push(['🗼', `Tower: next is <b>${towerNextText()}</b>`, '#/battle/tower', { p: twBest(k) / TOWER_N, sub: `🎟 ${towerTixText()}` }]); }
   const inv = (typeof duels !== 'undefined' ? duels.in.filter((x) => x.status === 'invite').length : 0) + (typeof bat !== 'undefined' ? bat.in.filter((x) => x.status === 'open').length : 0);
-  if (inv) items.push(['⚔', `<b>${inv}</b> challenge${inv > 1 ? 's' : ''} from friends`, '#/play']);
-  const next = UNLOCKS.find((u) => !isUnl(u.k)); if (next) { const [a, b] = next.prog(); items.push(['🔒', `Next unlock: <b>${next.name}</b> · ${next.need} (${fmt(Math.min(a, b))}/${fmt(b)})`, '']); }
-  return `<section class="section today"><h2>Today</h2><div class="today-list">${items.map(([i, t, h]) => (h === 'scroll' ? `<button class="td" data-scroll=".missions"><span>${i}</span><span>${t}</span><i>›</i></button>` : h ? `<a class="td" href="${h}"><span>${i}</span><span>${t}</span><i>›</i></a>` : `<div class="td"><span>${i}</span><span>${t}</span></div>`)).join('')}</div></section>`;
+  if (inv) items.push(['⚔', `<b>${inv}</b> challenge${inv > 1 ? 's' : ''} from friends`, '#/play', { hot: true }]);
+  const next = UNLOCKS.find((u) => !isUnl(u.k)); if (next) { const [a, b] = next.prog(); items.push(['🔒', `Next unlock: <b>${next.name}</b>`, '', { p: Math.min(1, a / b), sub: `${next.need} (${fmt(Math.min(a, b))}/${fmt(b)})` }]); }
+  const body = (i, t, o) => `<span>${i}</span><span class="td-t"><ins class="td-h">${t}</ins>${o.sub ? `<small>${o.sub}</small>` : ''}${o.p !== undefined ? `<em class="td-bar"><u style="width:${(o.p * 100).toFixed(1)}%"></u></em>` : ''}</span>`;
+  return `<section class="section today"><h2>Today</h2><div class="today-list">${items.map(([i, t, h, o = {}], n) => {
+    const a = `class="td${o.hot ? ' hot' : ''}" style="--n:${n}"`;
+    return h === 'scroll' ? `<button ${a} data-scroll=".missions">${body(i, t, o)}<i>›</i></button>` : h ? `<a ${a} href="${h}">${body(i, t, o)}<i>›</i></a>` : `<div ${a}>${body(i, t, o)}</div>`;
+  }).join('')}</div></section>`;
 }
 
 unlReady = true;
@@ -278,7 +283,8 @@ addEventListener('hashchange', () => { const p = location.hash.split('?')[0]; if
 // speed: cards scrolled out of view pause their foil and border animations
 if ('IntersectionObserver' in window) {
   const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('zz', !e.isIntersecting)), { rootMargin: '120px' });
-  new MutationObserver(() => { for (const c of document.querySelectorAll('.card:not([data-io])')) { c.dataset.io = 1; io.observe(c); } }).observe(document.body, { childList: true, subtree: true });
+  let ioQ = 0; // one scan per frame, however many nodes were added
+  new MutationObserver(() => { if (!ioQ) ioQ = requestAnimationFrame(() => { ioQ = 0; for (const c of document.querySelectorAll('.card:not([data-io])')) { c.dataset.io = 1; io.observe(c); } }); }).observe(document.body, { childList: true, subtree: true });
 }
 // visual test hook (only with ?fxtest=1 in the address)
 if (/[?&]fxtest=1/.test(location.search)) window.__fx = { specialReveal, fxCanvas, BY_ID, CHARS };

@@ -36,7 +36,7 @@ function initCarousel(box) {
       sl.style.opacity = (0.3 + 0.7 * ((f + 1) / 2) ** 1.4).toFixed(3);
       const z = Math.round(f * 100) + 100; if (sl._z !== z) { sl._z = z; sl.style.zIndex = z; }
       sl.classList.toggle('front', Math.abs(rel) < STEP / 2);
-      if (!LITE || Math.abs(rel) < STEP) packs[i].el.style.setProperty('--gx', `${50 - rel * 1.4}%`); // the foil shine sweeps as the ring turns
+      if (!LITE || (!box.classList.contains('spin') && Math.abs(rel) < STEP / 2)) packs[i].el.style.setProperty('--gx', `${50 - rel * 1.4}%`); // the foil shine sweeps as the ring turns
     });
     const n = Math.round(-a / STEP); if (n !== lastTick) { lastTick = n; sfx.tap(); }
     label();
@@ -49,11 +49,11 @@ function initCarousel(box) {
       else { v = 0; const k = 1 - Math.exp(-dt / 110); a += (target - a) * k; if (Math.abs(target - a) < 0.02) { a = target; twirl(); } }
     }
     paint();
-    if (drag || v || a !== target) raf = requestAnimationFrame(tick); else { last = 0; window.SCENE?.hold(false); }
+    if (drag || v || a !== target) raf = requestAnimationFrame(tick); else { last = 0; window.SCENE?.hold(false); box.classList.remove('spin'); if (LITE) paint(); }
   };
   let spun = idx();
   const twirl = () => { const i = idx(); if (i === spun || reduce()) { spun = i; return; } spun = i; const w = $('.cspin', slots[i]); w.getAnimations().forEach((x) => x.cancel()); w.animate([{ transform: 'rotateY(0) translateY(0)' }, { transform: 'rotateY(200deg) translateY(-18px)', offset: 0.55 }, { transform: 'rotateY(360deg) translateY(0)' }], { duration: 750, easing: 'cubic-bezier(.3,.7,.3,1)' }); sfx.whoosh(); };
-  const go = () => { if (!raf) { raf = requestAnimationFrame(tick); window.SCENE?.hold(true); } }; // the city freezes while the wheel turns
+  const go = () => { if (!raf) { raf = requestAnimationFrame(tick); window.SCENE?.hold(true); box.classList.add('spin'); } }; // the city freezes while the wheel turns
   const spinTo = (i) => { const cur = Math.round(-a / STEP), d = ((i - ((cur % N) + N) % N) % N + N + N / 2) % N - N / 2; target = -(cur + Math.round(d)) * STEP; v = 0; go(); };
   box.addEventListener('pointerdown', (e) => {
     e.preventDefault(); sfx.unlock(); box.setPointerCapture(e.pointerId);
@@ -496,15 +496,16 @@ function pageBinder() {
   const single = () => innerWidth < 760, per = () => (single() ? 9 : 18);
   let items = binderItems(), turning = false;
   const pages = () => Math.max(1, Math.ceil(items.length / per()));
-  const pocket = (c) => (c ? `<div class="pocket">${have(c) ? cardHTML(c, { fin: bestFin(own(c)), count: tot(own(c)), fav: anyFav(own(c)) }) : cardHTML(c, { missing: true })}</div>` : '<div class="pocket empty"></div>');
+  const pocket = (c) => (c ? `<div class="pocket${have(c) ? ' own' : ''}" style="--tc:${TIER_HEX[c.t]}">${have(c) && S.setsDone?.[seriesOf(c)?.id] ? '<i class="pk-set" title="Set complete">完</i>' : ''}${have(c) ? cardHTML(c, { fin: bestFin(own(c)), count: tot(own(c)), fav: anyFav(own(c)) }) : cardHTML(c, { missing: true })}</div>` : '<div class="pocket empty"></div>');
   // binder pictures load and decode right away so a turning page never shows blank cards
   const pageHTML = (pi) => { const a = pi * 9; return `<div class="pgrid">${Array.from({ length: 9 }, (_, i) => pocket(items[a + i])).join('')}</div><span class="pnum">${pi + 1}</span>`.replaceAll('loading="lazy" decoding="async"', 'decoding="sync"'); };
-  main().innerHTML = `<div class="sec-head"><div><h1>Binder</h1><p class="sub">${fmt(stats().unique)} of ${fmt(CHARS.length)} pockets filled</p></div></div>
+  main().innerHTML = `<div class="sec-head"><div><h1>Binder</h1><p class="sub">${fmt(stats().unique)} of ${fmt(CHARS.length)} pockets filled · ${fmt(Object.keys(S.setsDone || {}).length)} sets complete</p></div></div>
+    <div class="bd-prog" role="presentation"><i style="width:${(stats().unique / CHARS.length * 100).toFixed(2)}%"></i></div>
     <div class="toolbar"><div class="row"><select class="select" id="bsort" aria-label="Sort"><option value="rank">Number (1–${fmt(CHARS.length)})</option><option value="anime">Anime A–Z</option><option value="rarity">Rarity</option><option value="fin">Best finish</option><option value="name">Name A–Z</option><option value="newest">Newest pulls</option></select>
       <select class="select" id="bshow" aria-label="Show"><option value="all">Every pocket (missing shown)</option><option value="owned">Only cards I own</option></select>
       <input class="field" id="bjump" type="search" placeholder="Jump to a name, anime or #rank" aria-label="Jump to" style="flex:1 1 220px"></div></div>
     <div class="book-wrap"><div class="book${single() ? ' single' : ''}" id="book"><div class="page left" id="pl"></div>${single() ? '' : '<div class="page right" id="pr"></div>'}<div class="spine"></div></div></div>
-    <div class="pager"><button class="btn sm" id="bprev">← Prev</button><span class="muted" id="bpi"></span><button class="btn sm" id="bnext">Next →</button></div>
+    <div class="pager"><button class="btn sm" id="bprev">← Prev</button><span class="bd-led" id="bpi"></span><button class="btn sm" id="bnext">Next →</button></div>
     <p class="muted small" style="text-align:center">Drag a page to turn it · arrow keys work too</p>`;
   $('#bsort').value = bind.sort; $('#bshow').value = bind.show;
   const book = $('#book');

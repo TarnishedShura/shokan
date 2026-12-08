@@ -337,3 +337,10 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Minesweeper:** a green LCD board, red 7-segment mine counter and timer, a face button (tap it for a new game), cells opening in a ripple, mines going off in a chain, and a light sweep on a win. The level is picked on the start screen.
 - **Shard Clicker:** a glowing crystal with rings, sparks and a click combo; power-ups show an icon, level pips and a POWER UP flash; refining bursts into 欠片.
 - Sounds: real recorded effects for right and wrong answers, flips, matches, explosions, power-ups and wins; small code-made blips only for taps and the shard roll-up. Gameplay and payouts are unchanged, and everything stops with reduced motion.
+
+## v21.13: Binder, Today, pack speed, support roles
+- **Tower:** the tower picker (which looked like a notification) is hidden until Tower 2 unlocks, then shows kanji tiles (壱 弐 …) with a ✓ on cleared towers.
+- **Binder:** owned cards sit in sleeves glowing in their tier colour, completed sets get a gold 完 seal, a fill bar under the title, and an LED page counter.
+- **Today panel:** progress bars (missions, Tower floor, next unlock), countdowns (mission reset, events, Daily Draft), items slide in one by one, and anything ready (a reward to claim, an unplayed Daily Draft, a live event, friend challenges) glows.
+- **Pack speed on phones/tablets:** while the pack wheel spins, the blend-mode shine layers and glow switch off (back when it stops), and only the front pack's shine updates. Big-pack summaries build 20 cards up front instead of 40, and off-screen cards skip drawing. The card-pause observer now scans once per frame.
+- **Support roles in card battles:** non-fighters whose Heart beats all their fighting ratings (and are under 60 in all of them) get a support skill instead: 💚 Heal (most hurt ally), 🔰 Barrier (team shield, 2 rounds), 📣 Rally (+40% damage and +35 energy to allies), 🌀 Distract (enemies lose energy and often miss). They build energy faster with high Heart. Balanced with bot-vs-bot sims: a support in the 5th slot now wins 43–51% against an equal-power fighter (non-fighters used to win about 34%).
