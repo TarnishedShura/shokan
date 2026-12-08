@@ -1937,3 +1937,6 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 @keyframes wHop { 0% { scale: 1.2 0.8; } 40% { translate: 0 -40px; scale: 0.9 1.1; } 100% { translate: 0 0; scale: 1; } } @keyframes wHeart { to { translate: -50% -30px; opacity: 0; } }
 /* big screens: the info card, title and HUD grow with the window */
 .w.land .w-card, .w.land .w-title, .w.land .w-hud { zoom: var(--cz, 1); }
+/* landscape: no dark band across the top of the room; the title keeps its own shadow instead */
+.w.land .w-band { display: none; }
+.w.land .w-title b { text-shadow: 0 0 12px var(--w-c), 0 2px 0 #000, 0 2px 12px rgba(0, 0, 0, 0.9); } .w.land .w-title small { text-shadow: 0 1px 6px #000, 0 0 2px #000; }
