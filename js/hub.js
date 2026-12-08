@@ -66,7 +66,7 @@ function pagePlay() {
   main().innerHTML = `<h1>Play</h1><p class="sub">Every way to use your cards. New modes unlock as your collection grows.</p>
     <div class="play-grid section">
       ${tile('battle', '⚔', 'Battle', 'Decks of 5, turn-based fights vs bots and friends.', '#/battle', isUnl('battle') ? `${BT_PAID - btS().day.paid} paid wins left today` : '')}
-      ${tile('battle', '🗼', 'Tower', '50 floors, a boss every 10, one-time rewards.', '#/battle/tower', isUnl('battle') ? `Next: floor ${Math.min(TOWER_N, towerS().best + 1)}` : '')}
+      ${tile('battle', '🗼', 'Tower', 'Climb a painted tower floor by floor. A boss every 10.', '#/battle/tower', isUnl('battle') ? `Next: ${towerNextText()} · 🎟 ${towerTixText()}` : '')}
       ${tile('draft', '🎲', 'Draft Battle', 'Roll characters into eight categories. Highest total wins.', '#/draft', isUnl('draft') ? `${DR_PAID - drS().day.paid} paid wins left today` : '')}
       ${tile('draft', '📅', 'Daily Draft', 'Same rolls for everyone today. One try.', '#/draft/daily', isUnl('draft') ? (dd ? `Today: ${S.draft.daily.score}` : 'Not played yet today') : '')}
       ${tile('arcade', '🎮', 'Arcade', 'Five quick mini-games that pay shards.', '#/arcade', isUnl('arcade') ? `${fmt(Math.max(0, arcCap() - arc().earned))} 欠片 left at full rate` : '')}
@@ -78,7 +78,7 @@ function todayHTML() {
   items.push(['📋', `Daily missions <b>${done}/3</b>`, 'scroll']);
   const e = eventAt(new Date()); if (e.active) items.push([e.icon, `<b>${e.name}</b> is live · ends in ${leftStr(e.end - new Date())}`, '']);
   if (isUnl('draft')) items.push(['📅', S.draft?.daily?.k === dayKey() ? `Daily Draft done: <b>${S.draft.daily.score}</b>` : '<b>Daily Draft</b> is waiting', '#/draft/daily']);
-  if (isUnl('battle')) items.push(['🗼', `Tower: next is <b>floor ${Math.min(TOWER_N, towerS().best + 1)}</b>`, '#/battle/tower']);
+  if (isUnl('battle')) items.push(['🗼', `Tower: next is <b>${towerNextText()}</b> · 🎟 ${towerTixText()}`, '#/battle/tower']);
   const inv = (typeof duels !== 'undefined' ? duels.in.filter((x) => x.status === 'invite').length : 0) + (typeof bat !== 'undefined' ? bat.in.filter((x) => x.status === 'open').length : 0);
   if (inv) items.push(['⚔', `<b>${inv}</b> challenge${inv > 1 ? 's' : ''} from friends`, '#/play']);
   const next = UNLOCKS.find((u) => !isUnl(u.k)); if (next) { const [a, b] = next.prog(); items.push(['🔒', `Next unlock: <b>${next.name}</b> · ${next.need} (${fmt(Math.min(a, b))}/${fmt(b)})`, '']); }
@@ -100,9 +100,10 @@ const TOURS = {
     ['.bt-fight', 'Fight bots', 'Bots match your deck’s power. Easy, Normal or Hard: harder bots pay more.'],
     ['.tw-cta', 'Tower', '50 floors of fixed teams, with a boss every 10. Each floor pays once.'],
   ],
-  tower: [
-    ['.tw-map', 'The floors', 'Clear a floor to open the next. Every 10th floor (👑) is a boss team from one anime.'],
-    ['.tw-floor', 'Scout first', 'See the enemy team and its power next to yours before you fight. Tower fights run on Auto, so they’re quick.'],
+  tower2: [
+    ['.tw-fb', 'The climb', 'Your 5 stand on your landing, the next floor’s team waits above. Win to climb a floor. Cleared floors stay cleared.'],
+    ['.tw-tix', 'Tickets', 'A loss costs a 🎟 ticket, a win doesn’t. You hold up to 5 and get 1 back every 3 hours. Each boss gives +2.'],
+    ['.tw-go', 'Fight', 'Fights run on Auto. Every 10th floor is a boss; beat it to pick 1 of 3 buffs for the rest of this tower.'],
   ],
   fight: [
     ['#btActs', 'Your move', 'When it’s your card’s turn, pick Attack, its Skill (once the yellow energy bar is full) or Guard, then tap a target.'],
@@ -156,7 +157,7 @@ function tourFor(key) {
 if (!S.settings.tour1) { S.settings.tour1 = 1; if ((S.packs || 0) > 0) S.tours = Object.fromEntries(Object.keys(TOURS).map((k) => [k, 1])); persist(); }
 function tourAfterRoute(parts) {
   const k = parts[0] || '', s = parts[1];
-  const key = !k ? ((S.packs || 0) === 0 ? 'home' : null) : k === 'battle' ? (!s ? 'battle' : s === 'tower' ? 'tower' : ['bot', 'tfloor'].includes(s) ? 'fight' : null)
+  const key = !k ? ((S.packs || 0) === 0 ? 'home' : null) : k === 'battle' ? (!s ? 'battle' : s === 'tower' ? 'tower2' : ['bot'].includes(s) ? 'fight' : null)
     : k === 'draft' ? (!s ? 'draft' : ['bot', 'daily', 'vs', 'answer'].includes(s) ? 'drafting' : null) : k === 'arcade' && !s ? 'arcade' : null;
   if (key) setTimeout(() => { if (!document.querySelector('.modal-bg, .ov, .tour')) tourFor(key); }, key === 'fight' ? 900 : 600);
 }
@@ -212,13 +213,13 @@ async function shareLink(data, text) {
 }
 const shareCard = (c, f) => shareLink({ t: 'card', u: signedIn() ? prof.name : '', c: [[c.id, f, lvlOf(own(c))]] }, `My ${FIN[f].name === 'Normal' ? '' : FIN[f].name + ' '}${c.name} on SHŌKAN`);
 const shareDeck = (d) => shareLink({ t: 'deck', u: signedIn() ? prof.name : '', n: d.name, c: d.cards.map((x) => [x.id, x.f, lvlOf(own(BY_ID.get(x.id)))]), p: deckPower(d) }, `My SHŌKAN deck “${d.name}”`);
-const shareTower = () => shareLink({ t: 'tower', u: signedIn() ? prof.name : '', f: towerS().best, c: (btS().decks.find((d) => d.id === btS().sel)?.cards || []).map((x) => [x.id, x.f, lvlOf(own(BY_ID.get(x.id)))]) }, `I cleared floor ${towerS().best} of the SHŌKAN Tower`);
+const shareTower = () => shareLink({ t: 'tower', u: signedIn() ? prof.name : '', f: twBest(twTop()), k: twTop(), c: (btS().decks.find((d) => d.id === btS().sel)?.cards || []).map((x) => [x.id, x.f, lvlOf(own(BY_ID.get(x.id)))]) }, `I cleared floor ${twBest(twTop())} of${twTop() > 1 ? ` Tower ${twTop()} in` : ''} the SHŌKAN Tower`);
 function pageShare(params) {
   let d; try { d = JSON.parse(decodeURIComponent(escape(unb64u(params.get('d') || '')))); } catch { d = null; }
   const cards = (d?.c || []).map(([id, f, lv]) => ({ c: BY_ID.get(+id), f: FIN[f] ? f : 'n', lv: Math.max(0, Math.min(5, lv | 0)) })).filter((x) => x.c).slice(0, 5);
   if (!d || !cards.length && d.t !== 'tower') { main().innerHTML = '<div class="empty">This share link doesn’t work. <a href="#/">Go home</a></div>'; return; }
   const who = d.u ? esc(String(d.u).slice(0, 16)) : 'Someone';
-  const head = d.t === 'card' ? `${who} pulled this` : d.t === 'deck' ? `${who}’s deck · ${esc(String(d.n || '').slice(0, 24))}` : `${who} cleared Tower floor ${Math.max(0, Math.min(TOWER_N, d.f | 0))}`;
+  const head = d.t === 'card' ? `${who} pulled this` : d.t === 'deck' ? `${who}’s deck · ${esc(String(d.n || '').slice(0, 24))}` : `${who} cleared ${(d.k | 0) > 1 ? `Tower ${d.k | 0} · ` : 'Tower '}floor ${Math.max(0, Math.min(TOWER_N, d.f | 0))}`;
   main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in share-page"><span class="unl-tag">SHARED FROM SHŌKAN</span><h1>${head}</h1>
     <div class="share-cards n${cards.length}">${cards.map((x) => `<div class="share-c">${cardHTML(x.c, { tag: 'div', fin: x.f, lv: x.lv })}<small>${esc(x.c.name)}${x.f !== 'n' ? ` · ${FIN[x.f].name}` : ''}</small></div>`).join('')}</div>
     ${d.t === 'deck' && d.p ? `<p class="muted">Deck power ${fmt(d.p | 0)}</p>` : ''}${d.t === 'tower' && cards.length ? '<p class="muted">With this deck</p>' : ''}

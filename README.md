@@ -285,3 +285,13 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
+
+## v21: Tower revamp
+- **One tall painted tower** (`js/tower.js`), climbed floor by floor like Capybara Go's tower. Phones upright are the main layout; PC and iPad show a centred column.
+- **Painting:** four parallax layers (sky, far, tower, foreground) painted a section at a time as you climb, plus a particle layer. Height bands blend into each other: 1–10 giant trees, 11–20 town rooftops, 21–30 a cloud layer, 31–40 sunset over a cloud sea, 41–50 night and stars, an aurora at the top. Scenery crosses floor lines without seams. Drag or scroll to look around; it drifts back to your floor.
+- **Climbing:** your 5 are round medallion tokens (face, tier ring, HP ring) on your landing; the next team waits on the landing above. Fights happen on the floor (dash, bump, damage numbers) using the same fight math as before, on Auto. A win: your tokens hop up the stairs, the camera pans up, the next team drops in. **Auto-climb** keeps going until a loss.
+- **Bosses (every 10):** a gate, a banner flag, red lighting, a BOSS slam and the arena song. The boss stands as one big framed card with 4 guards. Each boss clear lets you pick 1 of 3 **tower buffs** (attack, HP, skill energy, …) that last for that tower; Auto-climb picks for you.
+- **Tickets 🎟:** hold up to 5, +1 every 3 hours. A loss uses one, a win doesn't (it's taken at the start and given back on a win, so leaving mid-fight counts as a loss). Each first boss clear gives +2. Buy up to 3 a day for 200 / 400 / 800 欠片. The dev account has unlimited.
+- **Tower 2 and up:** clearing floor 50 opens the next tower: same bands, a new palette and one new signature band (Tower 2: dusk shrine mountain with cherry trees and the temple song; Tower 3: neon city). Later towers are harder and pay more. Tower 1's floors and bosses are unchanged.
+- Cleared floors stay cleared. The leaderboard's Tower column now counts floors across all towers. New achievement: Second ascent (clear Tower 2).
+- `btRun` accepts `view` and `box` options so another layout can draw the same fight.

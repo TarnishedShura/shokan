@@ -49,11 +49,11 @@ function pageBattle(sub, arg, params) {
   if (sub === 'bot') return btBot(+arg, params.get('deck'));
   if (sub === 'duel') return pageDuel(arg);
   if (sub === 'tower') return pageTower(arg);
-  if (sub === 'tfloor') return towerFight(arg);
+  if (sub === 'tfloor') { location.replace('#/battle/tower'); return; }
   if (sub === 'decks') return pageDecks();
   const b = btS(), ok = b.decks.filter(deckOK), sel = ok.find((d) => d.id === b.sel) || ok[0];
   if (sel && b.sel !== sel.id) { b.sel = sel.id; persist(); }
-  const tw = towerS().best, online = cfgOK() && (hosted || EMU);
+  const tw = { k: twTop(), b: twBest(twTop()) }, online = cfgOK() && (hosted || EMU);
   main().innerHTML = `<h1>Battle</h1><p class="sub">Pick a deck of 5 cards, then fight bots, climb the Tower or battle your friends.</p>
     <div class="section stats"><div class="stat"><b>${b.w}–${b.l}</b><span>Battle record</span></div><div class="stat"><b>${b.bw[2]}</b><span>Hard bots beaten</span></div><div class="stat"><b>${b.day.paid} / ${BT_PAID}</b><span>Paid wins today</span></div></div>
     <section class="section panel bt-deckbar">${ok.length ? `<span class="muted small">Your deck</span><select class="select" id="btDeck">${ok.map((d) => `<option value="${d.id}"${d === sel ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))} power</option>`).join('')}</select>
@@ -63,8 +63,8 @@ function pageBattle(sub, arg, params) {
     <div class="dr-modes section">
       <section class="panel dr-mode"><h2>🤖 vs Bot</h2><p class="muted small">The bot builds a team near your deck’s power. Harder bots pay more.</p>
         <div class="dr-bots">${BT_BOTS.map((x, i) => `<button class="btn${i === 1 ? ' neon' : ''}" data-bot="${i}"${ok.length ? '' : ' disabled'}>${x.name}<small>win +${x.pay}</small></button>`).join('')}</div></section>
-      <section class="panel dr-mode"><h2>🗼 Tower</h2><p class="muted small">50 floors of fixed teams, with a boss every 10.</p>
-        <div class="tw-prog"><span style="width:${(tw / TOWER_N) * 100}%"></span></div><div class="row"><span class="muted small">Floor ${tw} / ${TOWER_N} cleared</span><span style="flex:1"></span><a class="btn neon" href="#/battle/tower">Climb</a></div></section>
+      <section class="panel dr-mode"><h2>🗼 Tower</h2><p class="muted small">Climb floor by floor, with a boss every 10. 🎟 ${towerTixText()}</p>
+        <div class="tw-prog"><span style="width:${(tw.b / TOWER_N) * 100}%"></span></div><div class="row"><span class="muted small">${tw.k > 1 ? `Tower ${tw.k} · ` : ''}Floor ${tw.b} / ${TOWER_N} cleared</span><span style="flex:1"></span><a class="btn neon" href="#/battle/tower">Climb</a></div></section>
       <section class="panel dr-mode"><h2>🤝 vs Friend</h2>${duelHubHTML(ok)}</section>
     </div>
     <details class="section panel dr-how"><summary>How battles work</summary><p class="muted small">Each card’s stats come from its Draft ratings, boosted by its tier, ★ level, finish and training. The fastest card moves first. Each turn a card can Attack, use its signature skill, or Guard.</p>
@@ -138,8 +138,8 @@ function btRun(o) {
     <div class="bt-bars"><i class="hp"><b></b></i><i class="en"><b></b></i></div><small class="bt-nm">${esc(u.c.name)}</small></div>`;
   const names = [o.nameA, o.nameB];
   // on the cinematic stage (bigger screens, Cinematics on), else the page layout
-  const mode = cineMode(), onStage = mode !== 'off' && !o.noStage && !matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
-  let box = main();
+  const mode = cineMode(), V = o.view || null, onStage = !V && mode !== 'off' && !o.noStage && !matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
+  let box = o.box || main();
   const ctlHTML = `<div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button>${o.forfeit ? '<button class="chip" id="btFf">Forfeit</button>' : ''}</div>`;
   const stageHTML = () => `<div class="cnb-head"><span class="who l">${esc(names[my])}</span><b id="btRound">Round 1</b><span class="who r">${esc(names[1 - my])}<small id="btOppSt"></small></span></div>
     <div class="bt-field"><div class="bt-team ally"><div class="bt-row">${team(my).map(unitHTML).join('')}</div></div><div class="bt-team foe"><div class="bt-row">${team(1 - my).map(unitHTML).join('')}</div></div>
@@ -151,12 +151,13 @@ function btRun(o) {
         <div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button>${o.forfeit ? '<button class="chip" id="btFf">Forfeit</button>' : '<button class="chip" id="btSkip" title="Finish the fight instantly on Auto">Skip ⏭</button>'}</div><details class="bt-hist"><summary>Battle log</summary><ol id="btHist"></ol></details></div>
       <div class="bt-team ally"><div class="bt-row">${team(my).map(unitHTML).join('')}</div><span class="bt-tn">${esc(names[my])}</span></div></div>
     <div id="btEnd"></div></div></div>`;
-  const render = () => { box.innerHTML = onStage ? stageHTML() : pageHTML(); if (!onStage) { const top = all.reduce((a, u) => Math.max(a, u.c.t), 0); $('.dr-arena')?.style.setProperty('--glow', TIER_HEX[top]); } wire(); };
+  const render = () => { box.innerHTML = V ? V.html(all) : onStage ? stageHTML() : pageHTML(); if (!onStage && !V) { const top = all.reduce((a, u) => Math.max(a, u.c.t), 0); $('.dr-arena')?.style.setProperty('--glow', TIER_HEX[top]); } wire(); };
   const el = (u) => $(`.bt-u[data-s="${u.side}"][data-i="${u.i}"]`);
   const paint = (u) => {
     const e = el(u); if (!e) return;
     e.classList.toggle('ko', u.hp <= 0); e.classList.toggle('turn', u === cur);
-    $('.hp b', e).style.width = `${(Math.max(0, u.hp) / u.max) * 100}%`; $('.en b', e).style.width = `${Math.min(100, u.en)}%`; e.classList.toggle('full', u.en >= 100);
+    const hb = $('.hp b', e), eb = $('.en b', e); if (hb) hb.style.width = `${(Math.max(0, u.hp) / u.max) * 100}%`; if (eb) eb.style.width = `${Math.min(100, u.en)}%`; e.classList.toggle('full', u.en >= 100);
+    e.style.setProperty('--hp', Math.max(0, u.hp) / u.max); e.style.setProperty('--en', Math.min(100, u.en) / 100);
     const s = u.st; $('.bt-st', e).textContent = [s.guard && '🛡', s.counter && '⚔', s.taunt && '📢', s.shield > 0 && '🔰', s.buff && '🔺'].filter(Boolean).join('');
   };
   const paintAll = () => all.forEach(paint);
@@ -174,7 +175,7 @@ function btRun(o) {
   };
   // a skill gets a quick anime-style cut-in; a knockout shatters the card
   const cutIn = (u) => {
-    if (quick()) return; const f = $('.bt-field'); if (!f) return; const d = document.createElement('div');
+    if (quick()) return; if (V?.cut) return V.cut(u, speed); const f = $('.bt-field'); if (!f) return; const d = document.createElement('div');
     d.className = `bt-cut ${u.side === my ? 'mine' : 'theirs'}`; d.style.setProperty('--tc', TIER_HEX[u.c.t]); d.style.setProperty('--dur', `${0.95 / speed}s`);
     d.innerHTML = `<div class="bc-art" style="background-image:url('${u.c.img}')"></div><div class="bc-txt"><b>${u.sk.icon} ${esc(u.mv)}</b><small>${esc(u.c.name)} · ${esc(u.sk.name)}</small></div>`;
     f.append(d); setTimeout(() => d.remove(), 1000 / speed);
@@ -198,6 +199,7 @@ function btRun(o) {
     dmg = Math.max(1, Math.round(dmg));
     if (t.st.shield > 0) { const s = Math.min(t.st.shield, dmg); t.st.shield -= s; dmg -= s; if (s) pop(t, `🔰${s}`, 'shield'); }
     t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); if (onStage && !quick() && dmg) CINE.hitFx(crit, base > a.atk * 1.5); anim(t, 'hurt'); anim(t, crit ? 'hitc' : 'hit'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
+    if (V && !quick()) V.hit?.(t, dmg, crit);
     if (t.hp <= 0) { pop(t, 'KO', 'ko'); fx(t, 'ko'); shatter(t); note(`${nm(t)} is knocked out!`); if (!quick()) { if (onStage) CINE.koFx(); else sfx.tap(); } }
     if (t.st.counter && t.hp > 0 && a.hp > 0) { const c = Math.round(t.atk * 0.8 * DM * (100 / (100 + a.def))); a.hp = Math.max(0, a.hp - c); pop(a, `⚔${c}`, 'crit'); anim(a, 'hurt'); }
     paint(t); paint(a); return dmg;
@@ -205,7 +207,7 @@ function btRun(o) {
   const targetable = (u) => { const f = alive(foes(u)), t = f.filter((x) => x.st.taunt); return t.length ? t : f; };
   async function act(u, kind, t) {
     if (kind === 'guard') { u.st.guard = 1; u.en = Math.min(100, u.en + 15); note(`${nm(u)} guards.`); anim(u, 'pulse'); fx(u, 'guard'); paint(u); return pause(500); }
-    anim(u, u.side === my ? 'lunge-u' : 'lunge-d'); if (!quick() && !onStage) sfx.whoosh();
+    anim(u, u.side === my ? 'lunge-u' : 'lunge-d'); if (!quick() && !onStage && !V) sfx.whoosh(); if (V && !quick()) V.dash?.(u, t, kind, speed);
     if (kind === 'attack') { note(`${nm(u)} attacks ${nm(t)}.`); streak(u, t); await pause(220); hit(u, t, u.atk); return pause(520); }
     u.en = 0; const s = u.sk; note(`${nm(u)} uses <b>${s.icon} ${esc(u.mv)}</b>${t && ['heavy', 'strat'].includes(s.k) ? ` on ${nm(t)}` : ''}!`); fx(u, 'cast'); if (onStage) { if (!quick()) await CINE.skillCut({ ...cineChar(u.c), move: u.mv, skill: `${s.icon} ${s.name}` }, 1100 / speed, u.side === my); } else { cutIn(u); await pause(380); } if (!quick() && !onStage) sfx.flip(); pop(u, u.mv, 'skill'); await pause(300);
     if (s.k === 'heavy') { streak(u, t, 'heavy'); fx(t, 'heavy'); hit(u, t, u.atk * 2.2, 0.5); }
@@ -253,6 +255,7 @@ function btRun(o) {
     if (finished) return; finished = true; over = true; cur = null; paintAll(); const acts = $('#btActs'); if (acts) acts.innerHTML = '';
     if (!box.isConnected || !box.contains($('.bt-field'))) { o.end(win); return; }
     const extra = o.end(win);
+    if (V) { V.end(win, why, extra); return; }
     if (onStage) { CINE.slam(win, why).then(() => { if (location.hash.split('?')[0] !== startHash) return; musicSync(); main().innerHTML = `<div class="dr-arena cn">${CINE.pageBG()}<div class="dr-in"><div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${o.title}</h1></div><div id="btEnd"></div></div></div>`; showEnd(win, why, extra); }); return; }
     if (win) sfx.setDone(); else sfx.done();
     showEnd(win, why, extra);
@@ -427,76 +430,6 @@ function wireDuelHub() {
   $$('[data-dcan]').forEach((x) => (x.onclick = () => db.doc(`duels/${x.dataset.dcan}`).delete().catch((e) => toast(e.message, true))));
 }
 
-// ---------- Tower: 50 fixed floors of bot fights, a boss every 10, one-time rewards ----------
-const TOWER_N = 50;
-const towerS = () => (S.tower ||= { best: 0 });
-const towerPow = (n) => Math.round((780 + (n - 1) * 24) * (n % 10 ? 1 : 1.06));
-// boss floors are pinned to their anime so data updates don't reshuffle the Tower
-const TOWER_BOSS = { 10: 14813, 20: 3588, 30: 97986, 40: 6045, 50: 108465 };
-const BOSS_SERIES = SERIES.filter((s) => s.members.filter((c) => c.rank <= 1500).length >= 5);
-// the same floor is the same team for everyone
-function towerFloor(n) {
-  const r = rngOf('tower' + n), boss = n % 10 === 0;
-  let picks, name;
-  if (boss) {
-    const pin = TOWER_BOSS[n] && SERIES.find((x) => x.id === TOWER_BOSS[n]);
-    const s = pin || BOSS_SERIES[Math.floor(r() * BOSS_SERIES.length)];
-    picks = s.members.filter((c) => c.rank <= 1500).sort((a, b) => a.rank - b.rank).slice(0, 5); name = `👑 ${seriesName(s)}`;
-  } else {
-    const lo = Math.max(1, 1200 - n * 22), pool = DR_POOL.filter((c) => c.rank >= lo - 400 && c.rank <= lo + 400), used = new Set(); picks = [];
-    while (picks.length < 5) { const c = pool[Math.floor(r() * pool.length)]; if (!used.has(c.id)) { used.add(c.id); picks.push(c); } }
-    name = `Floor ${n}`;
-  }
-  const fins = picks.map(() => (r() < 0.1 + n / 120 ? ['h', 'fa', 'alt'][Math.floor(r() * 3)] : 'n')), lvs = picks.map(() => 1 + Math.floor(r() * Math.min(5, 1 + n / 10)));
-  const raw = picks.reduce((a, c, i) => a + powerOf(c, fins[i], lvs[i]), 0), boost = towerPow(n) / raw;
-  return { n, boss, name, smart: boss || n > 30 ? 2 : 1, cards: picks.map((c, i) => ({ c, f: fins[i], lv: lvs[i] })), boost, reward: 40 + n * 8 + (boss ? 500 * (n / 10) : 0) };
-}
-ACH.push(
-  { id: 'tw10', name: 'Tower climber', desc: 'Clear Tower floor 10', reward: 300, test: () => towerS().best >= 10 },
-  { id: 'tw20', name: 'Sky walker', desc: 'Clear Tower floor 20', reward: 500, test: () => towerS().best >= 20 },
-  { id: 'tw30', name: 'Cloud breaker', desc: 'Clear Tower floor 30', reward: 800, test: () => towerS().best >= 30 },
-  { id: 'tw40', name: 'Heaven’s gate', desc: 'Clear Tower floor 40', reward: 1200, test: () => towerS().best >= 40 },
-  { id: 'tw50', name: 'Tower master', desc: 'Clear all 50 Tower floors', reward: 2500, test: () => towerS().best >= 50 },
-);
-function pageTower(sel) {
-  const t = towerS(), b = btS(), ok = b.decks.filter(deckOK), deck = ok.find((d) => d.id === b.sel) || ok[0];
-  const next = Math.min(TOWER_N, t.best + 1), n = Math.max(1, Math.min(next, +sel || next)), f = towerFloor(n), cleared = n <= t.best;
-  const pw = deck ? deckPower(deck) : 0, ep = towerPow(n), odds = !pw ? '' : pw >= ep * 1.1 ? 'You’re stronger' : pw >= ep * 0.95 ? 'An even fight' : pw >= ep * 0.8 ? 'Tough' : 'Very tough';
-  main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in">
-    <div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>🗼 Tower</h1><span class="arc-score">Best: floor ${t.best} / ${TOWER_N}</span>${t.best ? '<button class="btn sm" id="twShare">🔗 Share</button>' : ''}</div>
-    <p class="sub">50 floors of fixed teams that get stronger as you climb, with a boss team every 10 floors. Each floor pays once, the first time you clear it.</p>
-    <div class="tw-wrap section">
-      <section class="panel tw-floor${f.boss ? ' boss' : ''}"><h2>${esc(f.name)}${f.boss ? ` <small>Floor ${n} boss</small>` : ''}</h2>
-        <div class="tw-team">${f.cards.map((x) => `<div class="tw-c">${cardHTML(x.c, { tag: 'div', fin: x.f, lv: x.lv })}</div>`).join('')}</div>
-        <p class="muted small">Enemy power <b>${fmt(ep)}</b>${pw ? ` · your deck <b>${fmt(pw)}</b> · <b>${odds}</b>` : ''} · ${f.smart > 1 ? 'smart AI' : 'normal AI'}</p>
-        ${ok.length ? `<div class="row"><select class="select" id="twDeck">${ok.map((d) => `<option value="${d.id}"${d === deck ? ' selected' : ''}>${esc(d.name)} · ${fmt(deckPower(d))}</option>`).join('')}</select>
-          <button class="btn neon" id="twGo">${cleared ? 'Replay' : `Fight · +${fmt(f.reward)} 欠片`}</button></div>` : '<p class="muted">Make a deck on the <a href="#/battle">Battle</a> page first.</p>'}</section>
-      <div class="tw-map" aria-label="Floors">${Array.from({ length: TOWER_N }, (_, i) => TOWER_N - i).map((k) => `<button class="tw-f${k <= t.best ? ' done' : ''}${k === next && t.best < TOWER_N ? ' next' : ''}${k % 10 ? '' : ' boss'}${k === n ? ' on' : ''}" data-fl="${k}"${k > next ? ' disabled' : ''}>${k % 10 ? k : '👑'}</button>`).join('')}</div>
-    </div></div></div>`;
-  $$('[data-fl]').forEach((x) => (x.onclick = () => pageTower(+x.dataset.fl)));
-  $('#twShare')?.addEventListener('click', shareTower);
-  { const m = $('.tw-map'), on = $('.tw-f.on'); if (m && on) m.scrollTop = on.offsetTop - m.clientHeight / 2; }
-  $('#twDeck')?.addEventListener('change', (e) => { b.sel = e.target.value; persist(); pageTower(n); });
-  $('#twGo')?.addEventListener('click', () => { b.sel = $('#twDeck').value; persist(); location.hash = `#/battle/tfloor/${n}`; });
-  refresh = () => pageTower(n);
-}
-function towerFight(n) {
-  const t = towerS(), b = btS(), d = b.decks.find((x) => x.id === b.sel) || b.decks.find(deckOK);
-  n = +n; if (!deckOK(d) || !(n >= 1 && n <= Math.min(TOWER_N, t.best + 1))) { location.hash = '#/battle/tower'; return; }
-  const f = towerFloor(n), A = d.cards.map((x) => { const c = BY_ID.get(x.id); return mine(c, x.f); }), B = f.cards.map((x) => fighter(x.c, x.f, x.lv, f.boost));
-  // Tower fights are quick: Auto on, at least 2× speed, hits land harder, and enemies have a bit less HP
-  B.forEach((u) => { u.hp = u.max = Math.round(u.max * 0.85); });
-  btRun({ A, B, auto: true, tower: true, minSpeed: 2, dmg: 1.8, nameA: d.name, nameB: f.name, title: `🗼 ${f.boss ? 'Boss · ' : ''}Floor ${n}`, again: `#/battle/tfloor/${n}`,
-    decide: async (cur, api) => (cur.side === 0 && !api.auto() ? api.ask(cur) : (await api.pause(250), api.think(cur, cur.side ? f.smart : 2))),
-    end: (win) => {
-      let html = '';
-      if (win && n > t.best) { t.best = n; S.shards += f.reward; tickShards(); html = `<div class="arc-pay">+${fmt(f.reward)} 欠片</div>${n < TOWER_N ? `<a class="btn cyan" href="#/battle/tfloor/${n + 1}">Next floor →</a>` : '<p>You conquered the Tower!</p>'}`; }
-      else if (win) html = '<p class="muted small">Already cleared: no reward this time.</p>';
-      persist(); checkAch(); if (signedIn()) syncUp();
-      return html + '<p><a href="#/battle/tower">Back to the Tower</a></p>';
-    } });
-}
-
 // ---------- dev tools: only the owner's account sees them ----------
 function isDev() { return !!(prof && prof.nameLower === 'tarnishedshura'); }
 var ROVR = {};
@@ -521,7 +454,7 @@ function devPanelHTML() {
   return `<section class="section panel dev-panel"><h2>🛠 Dev tools</h2><p class="muted small">Only your account sees this.</p>
     <label class="toggle">Unlimited packs<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
     <label class="toggle">Arena<select class="select" id="setArena">${['random', ...CINE.arenas()].map((k) => `<option value="${k}"${(S.settings.arenaDev || 'random') === k ? ' selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></label>
-    <div class="row"><button class="btn sm" data-dev="shards">+10,000 欠片</button><button class="btn sm" data-dev="caps">Reset today’s paid wins</button><button class="btn sm" data-dev="tower">Tower: clear all floors</button><button class="btn sm" data-dev="tower0">Tower: reset</button></div>
+    <div class="row"><button class="btn sm" data-dev="shards">+10,000 欠片</button><button class="btn sm" data-dev="caps">Reset today’s paid wins</button><button class="btn sm" data-dev="tower">Tower: clear current tower</button><button class="btn sm" data-dev="tower9">Tower: to floor 9</button><button class="btn sm" data-dev="tower0">Tower: reset</button></div>
     <div class="row"><button class="btn sm" data-dev="tours">Replay tutorials</button><button class="btn sm" data-dev="season">End season now (test)</button><button class="btn sm" data-dev="boot">Preview loading screen</button></div>
     <div class="row"><span class="muted small">${Object.keys(ROVR).length} rating edits saved online.</span><button class="btn sm" data-dev="export">Copy rating edits</button></div>${fbBanListHTML()}</section>`;
 }
@@ -534,8 +467,9 @@ function wireDevPanel() {
     const k = x.dataset.dev;
     if (k === 'shards') { S.shards += 10000; tickShards(); }
     if (k === 'caps') { btS().day.paid = 0; drS().day.paid = 0; arc().earned = 0; }
-    if (k === 'tower') towerS().best = TOWER_N;
-    if (k === 'tower0') towerS().best = 0;
+    if (k === 'tower') twSetBest(twTop(), TOWER_N);
+    if (k === 'tower9') twSetBest(twTop(), 9);
+    if (k === 'tower0') S.tower = { best: 0 };
     if (k === 'boot') { persist(); location.href = location.pathname + '?boothold=1' + location.hash; return; }
     if (k === 'tours') S.tours = {};
     if (k === 'season') { S.season = { k: '2000-01', played: { draft: 1, battle: 1 } }; seasonCheck(); }

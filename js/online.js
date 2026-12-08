@@ -46,7 +46,7 @@ function cloudDirty() { if (applying) return; S.editedAt = Date.now(); if (me &&
 function invMap() { const m = {}; for (const id in S.owned) { const o = S.owned[id]; if (tot(o)) m[(+id).toString(36)] = FINS.map((f) => o[f.k] || 0).join(','); } return m; }
 function publicStats() {
   const st = stats();
-  return { unique: st.unique, points: st.score, sets: st.sets, packs: S.packs, divines: ownedInTier(6), mythics: ownedInTier(5), ach: Object.keys(S.ach || {}).length, elo: S.draft?.elo || 1000, belo: S.btl?.elo || 1000, tower: S.tower?.best || 0, lv5: CHARS.reduce((a, c) => a + (lvlOf(own(c)) >= 5 ? 1 : 0), 0) };
+  return { unique: st.unique, points: st.score, sets: st.sets, packs: S.packs, divines: ownedInTier(6), mythics: ownedInTier(5), ach: Object.keys(S.ach || {}).length, elo: S.draft?.elo || 1000, belo: S.btl?.elo || 1000, tower: typeof towerTotal === 'function' ? towerTotal() : S.tower?.best || 0, lv5: CHARS.reduce((a, c) => a + (lvlOf(own(c)) >= 5 ? 1 : 0), 0) };
 }
 async function syncUp() {
   if (!signedIn()) return; clearTimeout(upT);
@@ -218,7 +218,7 @@ function pageFriends(sub) {
       <section class="section"><h2>Friends hunting cards you have</h2>${wants.length ? `<div class="mk">${wants.map((x) => `<div class="mk-row">${mini({ id: x.c.id, f: x.b.f === 'n' ? bestFin(own(x.c)) : x.b.f })}<div><b>${esc(x.c.name)}</b><span class="muted small">${esc(x.f.name)} is hunting ${x.b.f === 'n' ? 'any copy' : FIN[x.b.f].name}</span></div><a class="btn sm" href="#/trade/${x.f.uid}?give=${x.c.id}.${x.b.f === 'n' ? bestFin(own(x.c)) : x.b.f}">Offer it</a></div>`).join('')}</div>` : '<p class="muted">Nobody is hunting your spares right now.</p>'}</section>`;
   } else {
     const all = [{ uid: me.uid, name: prof.name, stats: publicStats(), look: look() }, ...friends];
-    const cols = [['points', 'Points'], ['unique', 'Characters'], ['divines', 'Divines'], ['lv5', '5★ cards'], ['packs', 'Packs'], ['elo', 'Draft rating'], ['belo', 'Battle rating'], ['tower', 'Tower floor']];
+    const cols = [['points', 'Points'], ['unique', 'Characters'], ['divines', 'Divines'], ['lv5', '5★ cards'], ['packs', 'Packs'], ['elo', 'Draft rating'], ['belo', 'Battle rating'], ['tower', 'Tower floors']];
     const key = board.k; all.sort((a, b) => (b.stats?.[key] || 0) - (a.stats?.[key] || 0));
     body = `<section class="section"><div class="row">${cols.map(([k, n]) => `<button class="chip" data-lb="${k}" aria-pressed="${k === key}">${n}</button>`).join('')}</div>
       <div class="board">${all.map((u, i) => `<a class="brow${u.uid === me.uid ? ' me' : ''}" href="#/u/${u.uid}"><span class="bpos">${i + 1}</span>${avHTML(u.look, u.name)}<b>${esc(u.name || '…')}</b><span class="bval">${fmt(u.stats?.[key] || 0)}</span></a>`).join('')}</div></section>`;
