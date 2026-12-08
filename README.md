@@ -345,6 +345,12 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Pack speed on phones/tablets:** while the pack wheel spins, the blend-mode shine layers and glow switch off (back when it stops), and only the front pack's shine updates. Big-pack summaries build 20 cards up front instead of 40, and off-screen cards skip drawing. The card-pause observer now scans once per frame.
 - **Support roles in card battles:** non-fighters whose Heart beats all their fighting ratings (and are under 60 in all of them) get a support skill instead: 💚 Heal (most hurt ally), 🔰 Barrier (team shield, 2 rounds), 📣 Rally (+40% damage and +35 energy to allies), 🌀 Distract (enemies lose energy and often miss). They build energy faster with high Heart. Balanced with bot-vs-bot sims: a support in the 5th slot now wins 43–51% against an equal-power fighter (non-fighters used to win about 34%).
 
+## v22.2 — wide screens and Your Room rework
+- Street: wide screens show more of the street instead of zooming the road off the bottom; tap a building to walk to it, tap again to go in.
+- Rooms on wide screens: walls, floor and sky continue past the room's edges (softly blurred and shaded) instead of black bars.
+- Your Room rebuilt: banner colour tints the walls, bed, rug and lights; the window shows the real time of day; poster wall of your best-progress series; glass display case with floating holo cards; trophy shelf with a Tower model that grows, draft medal, battle belt and achievement rosette; CRT showing your last big pull on loop; Mochi the blob pet (tap to pet; earns a bow, hat and crown at 10/25/50 achievements); plants, manga, beanbag.
+- Favourite frame name tags sit inside the outline.
+
 ## v22.1 — four more rooms
 - **Your Room** (Profile): framed favourite cards (your Showcase, else your rarest), best-pulls shelf, trophy shelf (battle record, Tower floor, draft tier, achievements), a live stats PC, and your name plate with avatar.
 - **Notice Board** (Feedback): the top posts pinned up as flyers with kind tag, votes, replies and a screenshot marker. Tapping one opens its thread in List view.
