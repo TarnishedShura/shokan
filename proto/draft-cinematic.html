@@ -96,7 +96,7 @@ canvas.layer { width: 100%; height: 100%; }
 .bcol { position: absolute; top: 84px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 300px; }
 .bcol.l { left: 34px; } .bcol.r { right: 34px; }
 .ds { position: relative; --c: #8fd6ff; }
-.ds .dl { display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 9px 9px 0 0; background: linear-gradient(90deg, var(--c), transparent); font-weight: 900; font-size: 10.5px; letter-spacing: .1em; white-space: nowrap; overflow: hidden; }
+.ds .dl { display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 9px 9px 0 0; background: linear-gradient(90deg, var(--c), transparent); font-weight: 900; font-size: 9px; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ds .dl em { font-style: normal; color: #07070f; background: var(--yellow); padding: 0 5px; border-radius: 999px; font-size: 8.5px; }
 .ds .dc { position: relative; aspect-ratio: 5 / 7; width: 100%; border-radius: 0 0 10px 10px; border: 2px dashed color-mix(in srgb, var(--c) 55%, transparent); overflow: hidden; background: rgba(6,5,16,.85); display: grid; place-items: center; }
 .ds .dc::before { content: attr(data-ic); font-size: 30px; opacity: .45; }
@@ -106,7 +106,7 @@ canvas.layer { width: 100%; height: 100%; }
 .ds .dv { position: absolute; right: 5px; bottom: 5px; min-width: 36px; padding: 0 6px; border-radius: 999px; background: #07070f; border: 2px solid var(--c); font-family: 'Dela Gothic One'; font-size: 16px; text-align: center; z-index: 2; }
 .ds .dv:empty { display: none; }
 .ds.won .dc { border-color: var(--yellow); box-shadow: 0 0 18px rgba(255,225,77,.6); } .ds.won .dv { border-color: var(--yellow); color: var(--yellow); }
-.bcol { gap: 10px 10px; width: 236px; top: 78px; } .bcol.l { left: 40px; } .bcol.r { right: 40px; }
+.bcol { gap: 5px 10px; width: 184px; top: 70px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .bcol.l { left: 40px; } .bcol.r { right: 40px; }
 /* C: manga frame */
 .manga .ds .dl { position: relative; z-index: 2; display: inline-flex; margin-left: 2px; background: #f4f1ff; color: #07070f; border-radius: 0; transform: skewX(-12deg); box-shadow: 3px 3px 0 var(--c); }
 .manga .ds .dc { border: 0; border-radius: 4px; margin-top: 4px; background: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 7px, transparent 7px 14px); outline: 2px solid transparent; box-shadow: none !important; }
