@@ -30,4 +30,12 @@ Daniel's direction: like the edits people make from manga panels, with panels cu
 - **C: 3–4 arenas** (rooftop at night, temple courtyard, ruined city, neon street), picked at random.
 - **D: entrance effects:** about 15 effect styles (fire, lightning, ice, shadow, blood, wind, tech/math, blades, divine…). Hand-assign the top 700 using their signature moves; everyone else gets an effect based on their tier and finish.
 - A **Cinematics: Full / Short / Off** setting, with Skip always available (iPad performance).
+- **Preview approved (Dec 7):** `proto/cinematic.html` (arena title, panel-cut entrances, VS slash, ink "THE DRAFT", draw splashes in tech / lightning / fire styles, battle lunge plus a skill panel cut). Daniel and a friend liked it. Keep that quality for every arena and effect. Some AniList art doesn't suit hype moments (e.g. Gojo's goofy face), so effects need per-character crop choices or fallbacks.
+- **Non-fighters (slice of life, comedy, romance…):**
+  - Raise Draft odds so about 75% of rolls are fighters (now about 60%), leaving 1–2 non-fighters per draft.
+  - A **gag cinematic style** for them: shōjo sparkles and flowers, a chibi bounce, a giant sweat drop, a deadpan "…" panel, a record-scratch stop.
+  - **Support roles in card battles** (heal, shield, buff, taunt/"distract") so a good non-fighter is worth a deck slot.
+  - **New Draft category** for what non-fighters are good at, a broad one like Heart / Charisma / Plot armor, so their rolls have a clear home.
+  - **"Bum" slot** (gag, from Daniel's Roblox reference): put your worst roll there, and the weaker the character, the more points it scores.
+  - Both new slots need ratings for the 700 hand-rated characters, plus a plan for old saved battles that only have 6 picks.
 - Start after the first round of friend playtest feedback.
