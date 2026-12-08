@@ -14,11 +14,14 @@ const ownedCount = () => { let n = 0; for (const id in S.owned) if (tot(S.owned[
 const UNLOCKS = [
   { k: 'arcade', name: 'Arcade', icon: '🎮', href: '#/arcade', need: 'Open 3 packs', prog: () => [S.packs || 0, 3], desc: 'Five quick mini-games that pay shards from a daily pool.' },
   { k: 'draft', name: 'Draft Battle', icon: '🎲', href: '#/draft', need: 'Open 10 packs', prog: () => [S.packs || 0, 10], desc: 'Roll characters one at a time and place each in one of eight categories. Highest total wins. Play bots, friends and a Daily Draft.' },
+  { k: 'street', name: 'The Street', icon: '🏙', href: '#/play', need: 'Open 10 packs', prog: () => [S.packs || 0, 10], desc: 'Play turns into a neon street. Walk between the Arcade, Dojo and Draft Hall, and each mode gets its own room. Prefer plain menus? Turn on Simple menus in Settings.' },
   { k: 'battle', name: 'Battle & Tower', icon: '⚔', href: '#/battle', need: 'Collect 25 characters', prog: () => [ownedCount(), 25], desc: 'Build decks of 5 of your cards and fight turn-based battles against bots, friends and the 50-floor Tower.' },
 ];
 const UNL = Object.fromEntries(UNLOCKS.map((u) => [u.k, u]));
 const isUnl = (k) => !!S.unl?.[k] || (() => { const [a, b] = UNL[k].prog(); return a >= b; })();
 // existing players keep everything they already qualify for, without a pile of intros
+// players who already had the street keep it, without an intro or tour
+if (!S.settings.unl2) { S.settings.unl2 = 1; if ((S.packs || 0) >= 10) { (S.unl ||= {}).street = 1; (S.tours ||= {}).street = 1; } persist(); }
 if (!S.settings.unl1) { S.settings.unl1 = 1; S.unl ||= {}; for (const u of UNLOCKS) { const [a, b] = u.prog(); if (a >= b) S.unl[u.k] = 1; } persist(); }
 let unlockQ = [];
 function checkUnlocks() {
@@ -121,6 +124,12 @@ const TOURS = {
   drafting: [
     ['.dr-center', 'Your roll', 'This is the character you rolled. You get one reroll per draft.'],
     ['.dr-team.you', 'Place it', 'Tap a category to put the character there. Ratings stay hidden until the reveal, so trust your anime knowledge.'],
+  ],
+  street: [
+    ['.w-bld.on', 'Your street', 'Each building is a game mode. Tap one to look at it, tap it again to go in.'],
+    ['.w-dots', 'Jump around', 'Drag or scroll to walk, or use these buttons to jump straight to a place.'],
+    ['#wCard', 'What it is', 'This card says what the place is, what you can earn there today, and goes in.'],
+    ['.w-alt', 'Prefer lists?', 'List view shows plain menus for any place. Settings has Simple menus to turn the street off.'],
   ],
   arcade: [['.arc-grid', 'Arcade', 'Quick games that pay shards. The first part of each day’s earnings pays in full.']],
 };
@@ -253,7 +262,8 @@ function route() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?'), params = new URLSearchParams(qs || ''), parts = path.split('/').filter(Boolean);
   navRender(parts); checkUnlocks();
   refresh = () => {}; arcStop();
-  if (typeof worldRoute === 'function' && worldRoute(parts, params)) { /* the street and the rooms (js/world.js) */ }
+  if (parts[0] === 'ptstats' && typeof pageBetaStats === 'function') pageBetaStats();
+  else if (typeof worldRoute === 'function' && worldRoute(parts, params)) { /* the street and the rooms (js/world.js) */ }
   else if (!parts.length) pageHome();
   else if (parts[0] === 'collection') pageCollection(params);
   else if (parts[0] === 'sets') pageSets();

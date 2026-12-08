@@ -1953,3 +1953,25 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 .shop-dais { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 46, 136, 0.28), rgba(34, 228, 255, 0.1) 60%, transparent); mix-blend-mode: screen; animation: shopDais 4s ease-in-out infinite; }
 @keyframes shopDais { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .shop-dais { animation: none; } }
+/* beta: chip, feedback/about modal, nudge, owner stats */
+.beta-chip { align-self: center; margin-left: -6px; padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(34, 228, 255, 0.6); background: rgba(34, 228, 255, 0.1); color: var(--cyan); font: 900 10px/1.4 var(--body); letter-spacing: 0.12em; cursor: pointer; }
+.beta-chip:hover { background: rgba(34, 228, 255, 0.2); }
+.linkish { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.modal.beta { width: min(460px, calc(100vw - 24px)); text-align: left; display: grid; grid-template-columns: 1fr; gap: 14px; padding: 20px; align-content: start; }
+.beta-tabs { display: flex; gap: 6px; } .beta-tabs button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--mute); font: 800 14px var(--body); cursor: pointer; }
+.beta-tabs button[aria-pressed='true'] { color: #fff; border-color: var(--pink); background: rgba(255, 46, 136, 0.15); } .beta-tabs .x { margin-left: auto; }
+.beta-pane { display: grid; gap: 12px; } .beta-pane p { margin: 0; }
+.beta-q { display: grid; gap: 6px; } .beta-q b { font-size: 15px; }
+.beta-opts { display: flex; flex-wrap: wrap; gap: 6px; } .beta-opts button { flex: 1; min-width: 52px; padding: 9px 8px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--ink); font: 700 15px var(--body); cursor: pointer; }
+.beta-opts button.on { border-color: var(--cyan); background: rgba(34, 228, 255, 0.16); box-shadow: 0 0 12px rgba(34, 228, 255, 0.3); }
+.beta-q textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); color: var(--ink); font: 15px var(--body); resize: vertical; }
+.beta-nudge { position: fixed; z-index: 60; left: 50%; bottom: 18px; translate: -50% 0; display: flex; gap: 10px; align-items: center; padding: 10px 12px 10px 16px; border-radius: 14px; background: rgba(12, 8, 24, 0.96); border: 1px solid rgba(255, 46, 136, 0.5); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); width: max-content; max-width: calc(100vw - 24px); animation: betaIn 0.4s ease-out; }
+.beta-nudge span { font-weight: 700; font-size: 14px; } @keyframes betaIn { from { translate: -50% 30px; opacity: 0; } }
+@media (max-width: 560px) { .beta-nudge { flex-wrap: wrap; justify-content: center; text-align: center; } }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; } .pt-k { padding: 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); display: grid; gap: 4px; } .pt-k b { font: 400 26px var(--display); color: var(--cyan); } .pt-k span { color: var(--mute); font-size: 13px; }
+.pt-funnel { display: grid; gap: 6px; } .pt-funnel div { display: grid; grid-template-columns: 110px 1fr 46px 60px; gap: 10px; align-items: center; font-size: 13px; }
+.pt-funnel i { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--pink) var(--p), rgba(255, 255, 255, 0.06) var(--p)); } .pt-funnel small { color: var(--mute); }
+.pt-fb { display: grid; gap: 10px; } .pt-fb > div { padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); } .pt-fb p { margin: 6px 0 0; }
+.beta-pane[hidden] { display: none; }
+/* the walk hint sits in the sky, clear of the shop signs */
+.w-hint { top: 26%; }

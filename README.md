@@ -345,6 +345,13 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Pack speed on phones/tablets:** while the pack wheel spins, the blend-mode shine layers and glow switch off (back when it stops), and only the front pack's shine updates. Big-pack summaries build 20 cards up front instead of 40, and off-screen cards skip drawing. The card-pause observer now scans once per frame.
 - **Support roles in card battles:** non-fighters whose Heart beats all their fighting ratings (and are under 60 in all of them) get a support skill instead: 💚 Heal (most hurt ally), 🔰 Barrier (team shield, 2 rounds), 📣 Rally (+40% damage and +35 energy to allies), 🌀 Distract (enemies lose energy and often miss). They build energy faster with high Heart. Balanced with bot-vs-bot sims: a support in the 5th slot now wins 43–51% against an equal-power fighter (non-fighters used to win about 34%).
 
+## v23.1 — beta / playtest ready
+- **Beta chip** by the logo (and footer links): a no-account feedback form (fun 1–5, knew what to do, would come back, optional comment; up to 5 per browser) and an About note: made by one student with help from AI (Claude), free forever, no ads or payments, never for profit.
+- **Anonymous play stats** (js/beta.js): a random id per browser; active minutes, sessions, days visited, packs, pages reached and minutes-to-milestone (first pack, 10 packs, big pull, each unlock, first arcade game, daily draft, first battle). Skipped for the owner and on localhost. Owner-only summary at **#/ptstats** (return rates, funnel, page reach, all feedback).
+- **Firestore rules**: `pt` and `ptfb` are write-only with strict shapes; only the owner can read them. Publish firestore.rules in the Firebase console.
+- **The street is now an unlock** (Open 10 packs, alongside Draft). New players get the classic pages first; the street brings a 4-step tour, and a first visit starts at the Arcade. Players who already had 10+ packs keep it with no intro.
+- Link previews (Open Graph + preview.png), new footer wording, walk hint moved into the sky.
+
 ## v23.0.1
 - Home: back to the city backdrop. The shop scene is gone; the wheel keeps a soft glowing dais and light pool that fade into the city.
 

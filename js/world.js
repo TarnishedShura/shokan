@@ -358,8 +358,10 @@
       rg.clearRect(0, 0, rc.width, rc.height); rg.strokeStyle = 'rgba(190,200,255,.28)'; rg.lineWidth = 1; rg.beginPath();
       for (const d of drops) { d.y += d.v * 16; d.x -= d.v * 3; if (d.y > rc.height) { d.y = -20; d.x = Math.random() * (rc.width + 100); } rg.moveTo(d.x, d.y); rg.lineTo(d.x - d.l * 0.2, d.y + d.l); } rg.stroke();
     };
+    if (!S.tours?.street) WD.last = 'arcade'; // first visit: start at the Arcade, the first mode a new player has
     layout(); const from = PLACES.findIndex((p) => p.k === WD.last); cam = centre(from >= 0 ? from : 1) - VW / 2; apply();
     if (!reduce()) lraf = requestAnimationFrame(life);
+    setTimeout(() => { if (alive && !document.querySelector('.modal-bg, .ov, .tour')) tourFor('street'); }, 900);
   }
 
   // =================================================================================================
@@ -1034,7 +1036,7 @@
 
   // ---------- routing: called by the router before the classic pages ----------
   window.worldRoute = (parts, params) => {
-    if (S.settings.simple || params.get('list')) return false;
+    if (S.settings.simple || params.get('list') || !isUnl('street')) return false;
     const [a, b] = parts;
     if (a === 'play' && !b) { street(); return true; }
     if (a === 'battle' && !b && isUnl('battle')) { dojo(); return true; }

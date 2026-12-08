@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SHŌKAN · Anime gacha</title>
-<meta name="description" content="Open packs of 5,000+ of the most-loved anime characters.">
+<meta name="description" content="A free anime card gacha in your browser: open packs of 5,000+ of the most-loved anime characters, build a binder, battle, draft and play the arcade. No ads, no payments.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="SHŌKAN">
+<meta property="og:title" content="SHŌKAN · Free anime card gacha (beta)">
+<meta property="og:description" content="Open packs of 5,000+ of the most-loved anime characters, build your binder, battle and draft. Free, no ads, no payments.">
+<meta property="og:url" content="https://tarnishedshura.github.io/shokan/">
+<meta property="og:image" content="https://tarnishedshura.github.io/shokan/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://tarnishedshura.github.io/shokan/preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -59,7 +65,7 @@ setTimeout(function(){goal=Math.max(goal,30)},400);})();
   <span class="packchip" id="packchip"></span>
 </header>
 <main id="main"><p class="muted">Loading…</p></main>
-<footer>Fan project for personal use. Character data and art from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Not affiliated with AniList or any anime studio.</footer>
+<footer>SHŌKAN beta · a free fan project made by one student with help from AI. No ads, no payments, never for profit. <button class="linkish" type="button" onclick="betaOpen('about')">About</button> · <button class="linkish" type="button" onclick="betaOpen('fb')">Give feedback</button><br>Character data and art from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Not affiliated with AniList or any anime studio.</footer>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script src="data.js" onload="__bootStep(70)"></script>
 <script src="ratings.js" onload="__bootStep(80)"></script>
@@ -77,5 +83,6 @@ setTimeout(function(){goal=Math.max(goal,30)},400);})();
 <script src="js/tower.js"></script>
 <script src="js/world.js"></script>
 <script src="js/hub.js"></script>
+<script src="js/beta.js"></script>
 </body>
 </html>

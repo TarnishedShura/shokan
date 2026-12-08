@@ -107,6 +107,32 @@ service cloud.firestore {
         && request.resource.data.img.size() < 600000 && request.resource.data.img.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
       allow delete: if owner() || (signedIn() && resource.data.uid == me());
     }
+    // beta: anonymous play stats, one doc per browser; anyone may write their own shape, only the owner can read
+    match /pt/{dev} {
+      allow read: if owner();
+      allow create, update: if dev.matches('^[a-z0-9]{4,12}$')
+        && request.resource.data.keys().hasOnly(['first', 'last', 'days', 'sess', 'mins', 'packs', 'chars', 'pages', 'steps', 'unl', 'v', 'w'])
+        && request.resource.data.first is number && request.resource.data.last == request.time
+        && request.resource.data.days is list && request.resource.data.days.size() <= 90
+        && request.resource.data.sess is number && request.resource.data.mins is number && request.resource.data.packs is number && request.resource.data.chars is number
+        && request.resource.data.pages is map && request.resource.data.pages.size() <= 20
+        && request.resource.data.steps is map && request.resource.data.steps.size() <= 20
+        && request.resource.data.unl is list && request.resource.data.unl.size() <= 10
+        && request.resource.data.v is string && request.resource.data.v.size() <= 12
+        && request.resource.data.w in ['phone', 'tablet', 'desktop'];
+    }
+    // beta: quick feedback with no account, at most 5 per browser, never overwritten
+    match /ptfb/{id} {
+      allow read: if owner();
+      allow create: if id.matches('^[a-z0-9]{4,12}_[0-4]$')
+        && request.resource.data.keys().hasOnly(['fun', 'clear', 'again', 'text', 'v', 'w', 'packs', 'page', 't'])
+        && request.resource.data.fun is int && request.resource.data.fun >= 1 && request.resource.data.fun <= 5
+        && request.resource.data.clear in ['yes', 'mostly', 'no'] && request.resource.data.again in ['yes', 'maybe', 'no']
+        && request.resource.data.text is string && request.resource.data.text.size() <= 600 && (request.resource.data.text.size() == 0 || clean(request.resource.data.text))
+        && request.resource.data.v is string && request.resource.data.v.size() <= 12 && request.resource.data.w in ['phone', 'tablet', 'desktop']
+        && request.resource.data.packs is number && request.resource.data.page is string && request.resource.data.page.size() <= 40
+        && request.resource.data.t == request.time;
+    }
     match /config/{doc} {
       allow read: if true;
       allow write: if signedIn() && get(/databases/$(database)/documents/usernames/tarnishedshura).data.uid == me();
