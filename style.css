@@ -1525,3 +1525,9 @@ button.td { --ac: var(--yellow); } a.td[href*="draft"] { --ac: #b66bff; } a.td[h
 .achd-bar { flex: 1 0 100%; height: 6px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); overflow: hidden; } .achd-bar b { display: block; height: 100%; background: linear-gradient(90deg, var(--yellow), #ffb02e); }
 .achd[open] > .achs { margin-top: 12px; }
 .book-wrap { overflow-x: clip; }
+/* v21.10 binder turn: cards stay flat on their page (no per-card 3D) and touch screens don't keep the tap tilt */
+.leaf .lf { will-change: transform; }
+.leaf .lf *, .book .pgrid * { transform-style: flat !important; }
+.leaf .card, .leaf .pocket { transform: none !important; transition: none !important; }
+.leaf .c-glare, .leaf .pocket::after { display: none; }
+@media (hover: none) { .pocket:not(.empty):hover { transform: none; } }

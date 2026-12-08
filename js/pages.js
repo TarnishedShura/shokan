@@ -497,7 +497,8 @@ function pageBinder() {
   let items = binderItems(), turning = false;
   const pages = () => Math.max(1, Math.ceil(items.length / per()));
   const pocket = (c) => (c ? `<div class="pocket">${have(c) ? cardHTML(c, { fin: bestFin(own(c)), count: tot(own(c)), fav: anyFav(own(c)) }) : cardHTML(c, { missing: true })}</div>` : '<div class="pocket empty"></div>');
-  const pageHTML = (pi) => { const a = pi * 9; return `<div class="pgrid">${Array.from({ length: 9 }, (_, i) => pocket(items[a + i])).join('')}</div><span class="pnum">${pi + 1}</span>`; };
+  // binder pictures load and decode right away so a turning page never shows blank cards
+  const pageHTML = (pi) => { const a = pi * 9; return `<div class="pgrid">${Array.from({ length: 9 }, (_, i) => pocket(items[a + i])).join('')}</div><span class="pnum">${pi + 1}</span>`.replaceAll('loading="lazy" decoding="async"', 'decoding="sync"'); };
   main().innerHTML = `<div class="sec-head"><div><h1>Binder</h1><p class="sub">${fmt(stats().unique)} of ${fmt(CHARS.length)} pockets filled</p></div></div>
     <div class="toolbar"><div class="row"><select class="select" id="bsort" aria-label="Sort"><option value="rank">Number (1–${fmt(CHARS.length)})</option><option value="anime">Anime A–Z</option><option value="rarity">Rarity</option><option value="fin">Best finish</option><option value="name">Name A–Z</option><option value="newest">Newest pulls</option></select>
       <select class="select" id="bshow" aria-label="Show"><option value="all">Every pocket (missing shown)</option><option value="owned">Only cards I own</option></select>

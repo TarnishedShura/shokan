@@ -321,3 +321,6 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - Auto-save: uploads 12s after your last change but never waits more than a minute while you keep playing, and also saves when the page is closed.
 - Binder: the pictures of the pages on either side are loaded ahead, so turning a page doesn't land on blank cards.
 - Achievements: a Show all / Hide button makes it clear the section opens.
+
+## v21.10: binder page turn
+- Cards are flattened onto their page while it turns (no per-card 3D tilt or glare), binder pictures load and decode right away instead of lazily, and a tapped card no longer stays tilted on touch screens.
