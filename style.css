@@ -1493,3 +1493,18 @@ button.td { --ac: var(--yellow); } a.td[href*="draft"] { --ac: #b66bff; } a.td[h
 @keyframes apBlink { 50% { opacity: 0.35; } }
 .arc-tile:hover { border-color: var(--ac); box-shadow: 0 12px 34px color-mix(in srgb, var(--ac) 25%, transparent); } .arc-tile:hover .abg { transform: scale(1.12) rotate(6deg); } .arc-tile:hover .ap { animation: none; }
 @media (prefers-reduced-motion: reduce) { .arc-tile .ap { animation: none; } }
+/* Binder as a real collector's binder (v21.5): leather cover with stitching and gold corners, paper pages, sleeve pockets */
+.book { background: radial-gradient(120% 80% at 30% 0%, #3a2140, transparent 60%), linear-gradient(135deg, #24122a, #140a18 60%, #1d0f22); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 0 40px rgba(0, 0, 0, 0.6); }
+.book::before { content: ''; position: absolute; inset: 7px; border-radius: 13px; border: 2px dashed rgba(255, 200, 120, 0.28); pointer-events: none; }
+.book::after { content: ''; position: absolute; inset: 0; border-radius: 18px; pointer-events: none; background: radial-gradient(circle at 0 0, #e8c46a 0 10px, transparent 11px), radial-gradient(circle at 100% 0, #e8c46a 0 10px, transparent 11px), radial-gradient(circle at 0 100%, #e8c46a 0 10px, transparent 11px), radial-gradient(circle at 100% 100%, #e8c46a 0 10px, transparent 11px); filter: drop-shadow(0 0 4px rgba(255, 200, 100, 0.5)); }
+.page { background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 4px), radial-gradient(140% 100% at 50% 0%, #241c30, #17111f 70%); }
+.page.left { background-color: #1a1322; } .page.right { background-color: #1a1322; }
+.pocket { background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), inset 0 -10px 18px rgba(0, 0, 0, 0.25); transition: transform 0.2s; }
+.pocket.empty, .pocket:has(.missing) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+.pocket.empty::before { content: ''; position: absolute; inset: 8px; border: 1.5px dashed rgba(255, 255, 255, 0.08); border-radius: 6px; }
+.pocket:not(.empty):hover { transform: translateY(-3px) rotate(-0.6deg); z-index: 6; }
+.pnum { min-width: 30px; padding: 3px 8px; border-radius: 0 0 8px 8px; bottom: auto; top: auto; bottom: 4px; color: #2a1a06; background: linear-gradient(#f4d98a, #c99a3a); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); font: 400 12px/1 var(--display); text-align: center; border-radius: 6px; }
+.spine { background: linear-gradient(90deg, #07050a, #4a2a52 35%, #6a3e70 50%, #4a2a52 65%, #07050a); box-shadow: 0 0 10px rgba(0, 0, 0, 0.6); }
+.spine::before, .spine::after { content: ''; position: absolute; left: 50%; width: 20px; height: 20px; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2c0, #c99a3a 55%, #6a4a10); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6); }
+.spine::before { top: 18%; } .spine::after { bottom: 18%; }
+@media (prefers-reduced-motion: reduce) { .pocket { transition: none; } }

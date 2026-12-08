@@ -305,3 +305,6 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 ## v21.4: Arcade cabinets
 - The Arcade's game tiles look like arcade cabinets: each game has its own neon colour, scanlines, a big faded icon in the corner and a blinking ▶ PLAY.
+
+## v21.5: Binder look
+- The binder looks like a collector's binder: a purple leather cover with gold stitching and gold corners, ring clips on the spine, paper-grain pages, sleeve pockets with dashed outlines when empty, a gold page-number tab, and cards lift slightly on hover.
