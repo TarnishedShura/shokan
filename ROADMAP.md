@@ -55,3 +55,15 @@ Daniel's direction: like the edits people make from manga panels, with panels cu
   - **"Bum" slot** (gag, from Daniel's Roblox reference): put your worst roll there, and the weaker the character, the more points it scores.
   - Both new slots need ratings for the 700 hand-rated characters, plus a plan for old saved battles that only have 6 picks.
 - Start after the first round of friend playtest feedback.
+
+## Next: Tower revamp (planned Dec 7, not started)
+Its own format, not Draft or battle. The same 2.5D art style, styled after Capybara Go's tower.
+- **Look:** one tall painted tower. Fighters are round medallion tokens (face crop, tier ring, HP ring around the edge): your 5 on your landing, enemies on the landing above. Boss floors show the boss as one big framed card. Phones upright are the main layout; PC and iPad are centered.
+- **Climbing:** when you clear a floor, the camera pans up, your tokens hop up the stairs and the enemies drop in. Fights happen on the floor: tokens dash and bump, with damage numbers and shrinking HP rings, a few seconds per floor. Auto works throughout.
+- **Background:** one continuous painting, never split per floor. Anything that crosses a floor line keeps going (very tall trunks; canopies opening around floors 8–12). Bands blend over a couple of floors: 1–10 tall trees, 11–20 town rooftops, 21–30 a cloud layer you climb through, 31–40 sunset above the cloud sea, 41–50 night and stars. Parallax layers, painted a section at a time for iPad.
+- **Bosses (every 10):** a banner flag, a gate, red lighting, a slam intro and a music cue.
+- **Combat (Claude's call):** keep the current Tower fight math. Add a pick of 1 of 3 tower buffs after each boss clear (e.g. +attack, +HP, a starting skill charge), kept for that tower; Auto picks for you.
+- **Progress (Daniel):** cleared floors stay cleared, and attempts cost tickets.
+  - Proposed: up to 5 tickets, +1 every 3 hours. A loss uses a ticket; a win doesn't. Each boss clear gives +2.
+  - Up to 3 extra tickets a day can be bought with shards at a rising price (e.g. 200 / 400 / 800 欠片). Dev tools get unlimited.
+- **After floor 50 (to decide):** Tower 2+ rather than an endless climb. Each tower reuses the band system with a new palette plus one new signature band (e.g. Tower 2: a shrine mountain in the temple palette), so new towers cost little art. Endless would need new scenery forever.
