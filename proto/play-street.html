@@ -49,11 +49,12 @@ html, body { margin: 0; height: 100%; background: #04030b; overflow: hidden; col
 .tagf::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 22px; background: var(--pink); box-shadow: 0 0 8px var(--pink); }
 .beacon { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff, 0 0 30px var(--pink), 0 0 60px var(--pink); translate: -50% -50%; animation: beat 1.6s ease-in-out infinite; }
 @keyframes beat { 50% { scale: 1.6; opacity: 0.6; } }
-.car { position: absolute; top: 790px; width: 300px; height: 70px; pointer-events: none; }
-.car i { position: absolute; inset: 14px 0 0; border-radius: 30px 40px 10px 10px; background: #07060f; }
-.car b { position: absolute; top: 34px; width: 120px; height: 24px; border-radius: 50%; }
-.car .hl { right: -100px; background: radial-gradient(closest-side, rgba(255, 250, 220, 0.9), transparent); }
-.car .tl { left: -40px; width: 60px; background: radial-gradient(closest-side, rgba(255, 40, 60, 0.9), transparent); }
+.car { position: absolute; left: -170px; width: 340px; height: 130px; pointer-events: none; will-change: transform; }
+.car img, .car i { position: absolute; transform: scale(calc(var(--sc) * var(--fl)), var(--sc)); transform-origin: 50% 100%; }
+.car img { left: 0; top: 0; width: 340px; height: 130px; }
+.car .beam { left: 0; top: 70px; width: 340px; height: 60px; background: radial-gradient(60% 50% at 120% 50%, rgba(255, 248, 210, 0.55), transparent 70%); translate: calc(var(--fl) * 230px) 0; }
+.car .tail { left: 0; top: 62px; width: 340px; height: 40px; background: radial-gradient(14% 40% at 4% 50%, rgba(255, 40, 60, 0.7), transparent 70%); }
+.car .refl { left: 0; top: 128px; width: 340px; height: 50px; background: linear-gradient(rgba(255, 248, 210, 0.18), transparent), radial-gradient(10% 60% at 92% 0, rgba(255, 248, 210, 0.45), transparent 70%), radial-gradient(8% 60% at 6% 0, rgba(255, 40, 60, 0.45), transparent 70%); filter: blur(3px); opacity: 0.8; }
 .steam { position: absolute; width: 60px; height: 160px; pointer-events: none; background: radial-gradient(closest-side, rgba(220, 220, 255, 0.18), transparent); filter: blur(6px); animation: steam 4s ease-in infinite; transform-origin: 50% 100%; }
 @keyframes steam { from { translate: 0 30px; scale: 0.6 0.4; opacity: 0; } 30% { opacity: 1; } to { translate: 10px -80px; scale: 1.4 1.2; opacity: 0; } }
 
@@ -86,9 +87,10 @@ html, body { margin: 0; height: 100%; background: #04030b; overflow: hidden; col
 <body>
 <div id="view"><div id="stage">
   <div class="L" id="Lsky"><canvas class="paint"></canvas></div>
-  <div class="L" id="Lfar"><canvas class="paint"></canvas><canvas id="towerCv" style="position:absolute;top:0"></canvas><i class="beacon" id="beacon"></i><span class="tagf" id="floorTag">17F</span></div>
+  <div class="L" id="Lfar"><canvas class="paint"></canvas></div><div class="L" id="Ltw"><canvas id="towerCv" style="position:absolute;top:0"></canvas><i class="beacon" id="beacon"></i><span class="tagf" id="floorTag">17F</span></div>
   <div class="L" id="Lmid"><canvas class="paint"></canvas></div>
-  <div class="L" id="Lst"><canvas class="paint"></canvas><div id="dom"></div></div>
+  <div class="L" id="Lst"><canvas class="paint"></canvas><div id="dom"></div><div id="dom2" style="position:absolute;left:3700px;top:0"></div></div>
+  <div class="L" id="Lcar"></div>
   <div class="L" id="Lfg"><svg id="fg" height="900"></svg></div>
 </div></div>
 <canvas id="rain"></canvas><div class="vig"></div>
@@ -123,7 +125,7 @@ const PLACES = [
 
 // ---------- painting (once, into canvases; the camera only slides them) ----------
 const K = Math.min(COARSE ? 1 : 1.4, devicePixelRatio || 1); // canvas resolution per design unit
-const layerW = (d) => Math.ceil(W * d + MAXV * (1 - d));
+const PER = (d) => Math.round(W * d); // the street loops: each layer repeats every W·depth
 function canvasFor(el, w, h = H) { const cv = el.tagName === 'CANVAS' ? el : el.querySelector('canvas.paint'); cv.width = Math.round(w * K); cv.height = Math.round(h * K); cv.style.width = `${w}px`; cv.style.height = `${h}px`; const g = cv.getContext('2d'); g.scale(K, K); return g; }
 const rnd = mulberry(77);
 function block(g, x, top, w, base, col, dark, opt = {}) {
@@ -138,6 +140,10 @@ function block(g, x, top, w, base, col, dark, opt = {}) {
   }
   if (opt.fade) { const f = g.createLinearGradient(0, top, 0, base); f.addColorStop(0, opt.fade); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(x, top, w, base - top); }
 }
+function tile(sel, d) {
+  const L = $(sel), cv = L.querySelector('canvas.paint'), P = PER(d);
+  return new Promise((res) => cv.toBlob((b) => { L.style.backgroundImage = `url(${URL.createObjectURL(b)})`; L.style.backgroundRepeat = 'repeat-x'; L.style.backgroundSize = `${P}px ${H}px`; L.style.width = `${P * (Math.ceil(MAXV / P) + 1)}px`; cv.remove(); res(); }));
+}
 function paintSky() {
   const g = canvasFor($('#Lsky'), MAXV);
   const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#04051a'); sk.addColorStop(0.45, '#121446'); sk.addColorStop(0.72, '#2c2264'); sk.addColorStop(1, '#4b2c6a'); g.fillStyle = sk; g.fillRect(0, 0, MAXV, H);
@@ -147,8 +153,8 @@ function paintSky() {
   g.save(); g.filter = 'blur(16px)'; for (const [x, y, w, h, a] of [[400, 260, 300, 24, 0.45], [900, 220, 260, 20, 0.35], [1400, 300, 320, 26, 0.4], [200, 380, 260, 22, 0.3]]) { g.fillStyle = `rgba(80,66,150,${a})`; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill(); } g.restore();
 }
 function paintFar() {
-  const d = 0.14, w = layerW(d), g = canvasFor($('#Lfar'), w);
-  for (let x = -20; x < w; x += 40 + rnd() * 50) { const bw = 40 + rnd() * 80, h = 120 + rnd() * 240; block(g, x, 600 - h, bw, 760, '#20245e', '#1a1d52', { p: 0.12, fade: 'rgba(80,70,160,.5)', ww: 5, wh: 7, gx: 11, gy: 15 }); if (rnd() < 0.25) { g.fillStyle = '#20245e'; g.fillRect(x + bw / 2, 600 - h - 34, 2, 34); g.fillStyle = 'rgba(255,60,80,.9)'; g.fillRect(x + bw / 2 - 1, 600 - h - 36, 4, 4); } }
+  const d = 0.14, w = PER(d), g = canvasFor($('#Lfar'), w);
+  for (let x = 4; x < w - 50; x += 40 + rnd() * 50) { const bw = Math.min(40 + rnd() * 80, w - 4 - x), h = 120 + rnd() * 240; block(g, x, 600 - h, bw, 760, '#20245e', '#1a1d52', { p: 0.12, fade: 'rgba(80,70,160,.5)', ww: 5, wh: 7, gx: 11, gy: 15 }); if (rnd() < 0.25) { g.fillStyle = '#20245e'; g.fillRect(x + bw / 2, 600 - h - 34, 2, 34); g.fillStyle = 'rgba(255,60,80,.9)'; g.fillRect(x + bw / 2 - 1, 600 - h - 36, 4, 4); } }
   const hz = g.createLinearGradient(0, 460, 0, 760); hz.addColorStop(0, 'rgba(70,56,140,0)'); hz.addColorStop(1, 'rgba(100,64,150,.65)'); g.fillStyle = hz; g.fillRect(0, 460, w, 300);
 }
 // the Tower, standing behind its gate: same stone-and-stairs idea as the Tower mode, in night colours
@@ -165,15 +171,15 @@ function paintTower() {
   const hz = g.createLinearGradient(0, th - 260, 0, th); hz.addColorStop(0, 'rgba(100,64,150,0)'); hz.addColorStop(1, 'rgba(100,64,150,.7)'); g.fillStyle = hz; g.fillRect(0, th - 260, tw, 260);
 }
 function paintMid() {
-  const d = 0.45, w = layerW(d), g = canvasFor($('#Lmid'), w);
-  for (let x = -10; x < w; x += 70 + rnd() * 60) { const bw = 80 + rnd() * 110, h = 220 + rnd() * 260; block(g, x, 720 - h, bw, 760, '#161842', '#101233', { p: 0.28, rim: 'rgba(180,170,255,.35)', fade: null }); if (rnd() < 0.35) { const sx = x + 10, sy = 720 - h + 40, col = ['#ff2e88', '#22e4ff', '#ffb84a', '#b66bff'][(rnd() * 4) | 0]; g.save(); g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = 'rgba(8,6,20,.95)'; g.fillRect(sx, sy, 24, 86); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(sx, sy, 24, 86); g.fillStyle = col; g.font = "18px 'Yuji Syuku', serif"; ['居', '酒', '屋', '薬', '湯', '店', '麺'].sort(() => rnd() - 0.5).slice(0, 3).forEach((ch, i) => g.fillText(ch, sx + 3, sy + 24 + i * 26)); g.restore(); } }
+  const d = 0.45, w = PER(d), g = canvasFor($('#Lmid'), w);
+  for (let x = 6; x < w - 70; x += 70 + rnd() * 60) { const bw = Math.min(80 + rnd() * 110, w - 6 - x), h = 220 + rnd() * 260; block(g, x, 720 - h, bw, 760, '#161842', '#101233', { p: 0.28, rim: 'rgba(180,170,255,.35)', fade: null }); if (rnd() < 0.35) { const sx = x + 10, sy = 720 - h + 40, col = ['#ff2e88', '#22e4ff', '#ffb84a', '#b66bff'][(rnd() * 4) | 0]; g.save(); g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = 'rgba(8,6,20,.95)'; g.fillRect(sx, sy, 24, 86); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(sx, sy, 24, 86); g.fillStyle = col; g.font = "18px 'Yuji Syuku', serif"; ['居', '酒', '屋', '薬', '湯', '店', '麺'].sort(() => rnd() - 0.5).slice(0, 3).forEach((ch, i) => g.fillText(ch, sx + 3, sy + 24 + i * 26)); g.restore(); } }
   g.fillStyle = 'rgba(12,10,32,.4)'; g.fillRect(0, 0, w, H);
 }
 // street level: the five places, the filler buildings between them, the pavement and the wet road
 function paintStreet() {
   const g = canvasFor($('#Lst'), W);
   // filler buildings, so the places sit in a real street
-  for (let x = -40; x < W; x += 140 + rnd() * 120) { const bw = 150 + rnd() * 120, h = 300 + rnd() * 260; block(g, x, 720 - h, bw, 720, '#14143a', '#0e0e2c', { p: 0.3, rim: 'rgba(190,180,255,.3)' }); }
+  for (let x = 0; x < W - 140; x += 140 + rnd() * 120) { const bw = Math.min(150 + rnd() * 120, W - x), h = 300 + rnd() * 260; block(g, x, 720 - h, bw, 720, '#14143a', '#0e0e2c', { p: 0.3, rim: 'rgba(190,180,255,.3)' }); }
   // the places
   arcade(g, PLACES[0]); dojo(g, PLACES[1]); hall(g, PLACES[2]); kiosk(g, PLACES[3]); gate(g, PLACES[4]);
   // pavement and road
@@ -251,7 +257,7 @@ function gate(g, p) {
 }
 // foreground: utility poles, sagging wires and street lamps, closer than the street so they slide faster
 function paintFG() {
-  const d = 1.12, w = layerW(d), svg = $('#fg'); svg.setAttribute('width', w); svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
+  const d = 1.12, P = PER(d), w = P * 2, svg = $('#fg'); svg.setAttribute('width', w); svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
   let s = '<defs><radialGradient id="lg"><stop offset="0" stop-color="#fff2c8" stop-opacity=".9"/><stop offset=".25" stop-color="#ffcf7a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>';
   const gaps = [140, ...PLACES.slice(1).map((p, i) => (PLACES[i].x + PLACES[i].w + p.x) / 2), W - 120], poles = gaps.filter((_, i) => i % 2 === 0 || i === 3).map((x) => x * d - 640 * (d - 1));
   poles.forEach((x, i) => {
@@ -259,7 +265,7 @@ function paintFG() {
     if (i % 2) s += `<path d="M${x} 300 q40 -10 70 10" stroke="#03030a" stroke-width="6" fill="none"/><circle cx="${x + 74}" cy="318" r="120" fill="url(#lg)"/><rect x="${x + 60}" y="308" width="28" height="10" rx="4" fill="#ffe9b0"/>`;
     const nx = poles[i + 1]; if (nx) for (const [y, sag] of [[100, 70], [104, 90], [132, 60]]) s += `<path d="M${x + (y === 132 ? 40 : 56)} ${y} Q${(x + nx) / 2} ${y + sag} ${nx - (y === 132 ? 40 : 56)} ${y}" stroke="#05050f" stroke-width="2.5" fill="none"/>`;
   });
-  svg.innerHTML = s;
+  const defs = s.slice(0, s.indexOf('</defs>') + 7), body = s.slice(defs.length); svg.innerHTML = defs + body + `<g transform="translate(${P} 0)">${body}</g>`;
 }
 
 // ---------- DOM on the street: signs, lanterns, bulbs, tap targets ----------
@@ -272,40 +278,45 @@ function buildDom() {
     if (p.k === 'battle') inner += sign(150, 30, 'BATTLE', p.c, 54) + `<span class="neon always brush" style="left:${p.w / 2 - 40}px;top:300px;font-size:58px;color:#ffe9d0;text-shadow:0 2px 0 #000">戦</span>` + [60, 170, 360, 470].map((lx, i) => `<i class="lantern" style="left:${lx}px;top:186px;animation-delay:${-i * 0.7}s"></i>`).join('') + sign(-6, 80, '道場', '#ffb84a', 34, 'v');
     if (p.k === 'draft') inner += sign(p.w / 2 - 150, 40, 'DRAFT 🎲', p.c, 60, 'h') + `<div class="bulbs" style="left:-10px;right:-10px;top:4px">${Array.from({ length: 30 }, (_, i) => `<i style="--k:${i % 3}"></i>`).join('')}</div>` + sign(p.w - 30, 90, '籤', '#ffe14d', 40, 'v');
     if (p.k === 'daily') inner += sign(20, 60, 'DAILY', p.c, 46, 'h flick') + sign(p.w - 10, 20, '今日', '#ff2e88', 32, 'v') + `<div class="shutter" style="top:170px;left:16px;right:16px;max-height:190px"><span>また明日 · back tomorrow</span></div>` + `<span class="neon h open-sign" style="left:${p.w / 2 - 40}px;top:190px;--c:#3ee08f;font-size:26px">OPEN</span>`;
-    if (p.k === 'tower') inner += sign(p.w / 2 - 110, 40, 'TOWER 塔', p.c, 50, 'h') + `<span class="neon h always" id="gateFloor" style="left:${p.w / 2 - 38}px;top:126px;--c:#ffe14d;font-size:22px">17F</span>`;
+    if (p.k === 'tower') inner += sign(p.w / 2 - 110, 40, 'TOWER 塔', p.c, 50, 'h') + `<span class="neon h always gateFloor" style="left:${p.w / 2 - 38}px;top:126px;--c:#ffe14d;font-size:22px">17F</span>`;
     if (p.lockText) inner += `<div class="lock"><b>🔒</b><span>${p.lockText}</span></div>`;
     const top = { arcade: 300, battle: 300, draft: 250, daily: 400, tower: 360 }[p.k];
     h += `<div class="bld" data-k="${p.k}" style="left:${p.x}px;top:${top}px;width:${p.w}px;height:${720 - top}px;--c:${p.c}">${inner}</div>`;
   }
   h += `<i class="steam" style="left:880px;top:620px"></i><i class="steam" style="left:2380px;top:640px;animation-delay:-2s"></i>`;
-  h += `<div class="car" id="car"><i></i><b class="hl"></b><b class="tl"></b></div>`;
-  dom.innerHTML = h;
+  dom.innerHTML = h; $('#dom2').innerHTML = h;
 }
 
-// ---------- camera: drag / wheel / keys, with coasting and a gentle snap to the nearest place ----------
+// ---------- camera: drag / wheel / keys, with coasting and a gentle snap. The street loops: keep walking and you come round again ----------
 let TOP = 0, s = 1, VW = 1200, cam = 0, vel = 0, target = null, drag = null, focus = -1, raf = 0, last = 0;
-const lays = [['#Lsky', 0], ['#Lfar', 0.14], ['#Lmid', 0.45], ['#Lst', 1], ['#Lfg', 1.12]].map(([q, d]) => ({ el: $(q), d }));
-const camOf = (i) => PLACES[i].x + PLACES[i].w / 2 - VW / 2;
-const clamp = (c) => Math.max(0, Math.min(W - VW, c));
+const lays = [['#Lfar', 0.14], ['#Lmid', 0.45], ['#Lst', 1], ['#Lfg', 1.12]].map(([q, d]) => ({ el: $(q), d, P: PER(d) }));
+const mod = (a, n) => ((a % n) + n) % n, wrapD = (dd) => mod(dd + W / 2, W) - W / 2;
+const centre = (i) => PLACES[i].x + PLACES[i].w / 2;
+const camOf = (i) => cam + wrapD(centre(i) - mod(cam + VW / 2, W)); // nearest way round to put place i in the middle
+const clamp = (c) => c;
+const GC = centre(4);
 function layout() {
   // landscape: the street fills the height. Portrait phones: it fills the width (about one building and its neighbours) and the card sits below it
   s = Math.min(innerHeight / H, innerWidth / 640); VW = innerWidth / s;
   if (VW > MAXV) { s = innerWidth / MAXV; VW = MAXV; }
   TOP = innerHeight - H * s < 40 ? 0 : Math.max(56, innerHeight - H * s - 210);
   $('#stage').style.transform = `translate(0,${TOP}px) scale(${s})`; $('#stage').style.width = `${VW}px`;
-  // the tower sits where it lines up behind its gate when the gate is centred
-  const gc = PLACES[4].x + PLACES[4].w / 2, tx = VW / 2 + (gc - VW / 2) * 0.14; $('#towerCv').style.left = `${tx - 120}px`; $('#towerCv').style.top = '0px';
-  setFloor(STATE.floor); cam = clamp(cam); apply(); rainSize();
+  $('#towerCv').style.left = `${VW / 2 - 120}px`; setFloor(STATE.floor); apply(); rainSize();
 }
 function setFloor(f) {
-  STATE.floor = f; const gc = PLACES[4].x + PLACES[4].w / 2, tx = VW / 2 + (gc - VW / 2) * 0.14, y = 800 - 30 - (f / 50) * 680;
-  Object.assign($('#beacon').style, { left: `${tx}px`, top: `${y}px` }); Object.assign($('#floorTag').style, { left: `${tx + 70}px`, top: `${y - 34}px` });
-  $('#floorTag').textContent = f >= 50 ? 'TOP!' : `${f}F`; $('#gateFloor').textContent = `${f} / 50`;
+  STATE.floor = f; const y = 800 - 30 - (f / 50) * 680;
+  Object.assign($('#beacon').style, { left: `${VW / 2}px`, top: `${y}px` }); Object.assign($('#floorTag').style, { left: `${VW / 2 + 70}px`, top: `${y - 34}px` });
+  $('#floorTag').textContent = f >= 50 ? 'TOP!' : `${f}F`; document.querySelectorAll('.gateFloor').forEach((e) => (e.textContent = `${f} / 50`));
 }
-function apply() { for (const L of lays) L.el.style.transform = `translate3d(${(-cam * L.d).toFixed(1)}px,0,0)`; pickFocus(); }
+function apply() {
+  for (const L of lays) L.el.style.transform = `translate3d(${(-mod(cam * L.d, L.P)).toFixed(1)}px,0,0)`;
+  // the tower stands behind its gate; far away along the street it drops out of sight behind the buildings
+  const d0 = wrapD(mod(cam + VW / 2, W) - GC), tw = $('#Ltw'); tw.style.transform = `translate3d(${(-d0 * 0.14).toFixed(1)}px,0,0)`; tw.style.opacity = Math.max(0, Math.min(1, (1700 - Math.abs(d0)) / 500)).toFixed(2);
+  pickFocus();
+}
 function pickFocus() {
-  const mid = cam + VW / 2; let best = 0, bd = 1e9; PLACES.forEach((p, i) => { const dd = Math.abs(p.x + p.w / 2 - mid); if (dd < bd) { bd = dd; best = i; } });
-  if (best !== focus) { focus = best; document.querySelectorAll('.bld').forEach((b, i) => b.classList.toggle('on', i === best)); showCard(); }
+  const mid = mod(cam + VW / 2, W); let best = 0, bd = 1e9; PLACES.forEach((p, i) => { const dd = Math.abs(wrapD(centre(i) - mid)); if (dd < bd) { bd = dd; best = i; } });
+  if (best !== focus) { focus = best; document.querySelectorAll('.bld').forEach((b) => b.classList.toggle('on', b.dataset.k === PLACES[best].k)); showCard(); }
 }
 function showCard() {
   const p = PLACES[focus], locked = p.k === 'arcade' && STATE.arcadeLocked, card = $('#cardIn');
@@ -318,40 +329,41 @@ function tick(now) {
   raf = 0; const dt = Math.min(40, now - (last || now)); last = now;
   if (!drag) {
     if (target !== null) { const k = 1 - Math.exp(-dt / 140); cam += (target - cam) * k; if (Math.abs(target - cam) < 0.5) { cam = target; target = null; } }
-    else if (Math.abs(vel) > 0.02) { cam = clamp(cam + vel * dt); vel *= Math.exp(-dt / 380); if (Math.abs(vel) <= 0.06) { vel = 0; snap(); } }
+    else if (Math.abs(vel) > 0.02) { cam += vel * dt; vel *= Math.exp(-dt / 380); if (Math.abs(vel) <= 0.06) { vel = 0; snap(); } }
   }
   apply();
   if (drag || target !== null || vel) raf = requestAnimationFrame(tick); else last = 0;
 }
 const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
-function snap() { const mid = cam + VW / 2, p = PLACES[focus], c = p.x + p.w / 2; if (Math.abs(c - mid) < VW * 0.35) { target = clamp(camOf(focus)); go(); } }
+function snap() { const t = camOf(focus); if (Math.abs(t - cam) < VW * 0.35) { target = t; go(); } }
 const view = $('#view');
 view.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, x0: e.clientX, t: performance.now(), moved: 0, id: e.pointerId }; vel = 0; target = null; go(); });
 view.addEventListener('pointermove', (e) => {
   if (!drag) return; const dx = (e.clientX - drag.x) / s, now = performance.now();
   drag.moved += Math.abs(e.clientX - drag.x); if (drag.moved > 6 && !view.classList.contains('drag')) { view.classList.add('drag'); view.setPointerCapture(drag.id); hideHint(); }
-  cam = clamp(cam - dx); vel = vel * 0.4 + (-dx / Math.max(8, now - drag.t)) * 0.6; drag.x = e.clientX; drag.t = now;
+  cam -= dx; vel = vel * 0.4 + (-dx / Math.max(8, now - drag.t)) * 0.6; drag.x = e.clientX; drag.t = now;
 });
 const up = (e) => {
   if (!drag) return; const d = drag; drag = null; view.classList.remove('drag');
   if (performance.now() - d.t > 90) vel = 0;
-  if (d.moved < 6) { const b = e.target.closest?.('.bld'); if (b) { const i = PLACES.findIndex((p) => p.k === b.dataset.k); if (i === focus) enter(i); else { target = clamp(camOf(i)); } } }
+  if (d.moved < 6) { const b = e.target.closest?.('.bld'); if (b) { const i = PLACES.findIndex((p) => p.k === b.dataset.k); if (i === focus) enter(i); else target = camOf(i); } }
   else if (!vel) snap();
   go();
 };
 view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
-view.addEventListener('wheel', (e) => { e.preventDefault(); hideHint(); target = null; vel = 0; cam = clamp(cam + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / s); apply(); clearTimeout(view._w); view._w = setTimeout(snap, 180); }, { passive: false });
-addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') jump(Math.min(4, focus + 1)); else if (e.key === 'ArrowLeft') jump(Math.max(0, focus - 1)); else if (e.key === 'Enter') enter(focus); });
-const jump = (i) => { hideHint(); target = clamp(camOf(i)); vel = 0; go(); };
+view.addEventListener('wheel', (e) => { e.preventDefault(); hideHint(); target = null; vel = 0; cam += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / s; apply(); clearTimeout(view._w); view._w = setTimeout(snap, 180); }, { passive: false });
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') jump((focus + 1) % 5, 1); else if (e.key === 'ArrowLeft') jump((focus + 4) % 5, -1); else if (e.key === 'Enter') enter(focus); });
+// arrow keys keep walking the same way round, even past the end of the loop
+const jump = (i, dir) => { hideHint(); let t = camOf(i); if (dir && Math.sign(t - cam) !== dir && Math.abs(t - cam) > 1) t += dir * W; target = t; vel = 0; go(); };
 $('#dots').innerHTML = PLACES.map((p, i) => `<button aria-label="${p.name}" title="${p.name}">${p.icon}</button>`).join('');
 document.querySelectorAll('#dots button').forEach((b, i) => (b.onclick = () => jump(i)));
 let hinted = false; const hideHint = () => { if (!hinted) { hinted = true; $('#hint').style.opacity = 0; } };
 
-// ---------- going in: the camera pushes into the doorway, then the mode would open ----------
+// ---------- going in: the camera pushes into the doorway, then the mode opens ----------
 function enter(i) {
   const p = PLACES[i]; if (p.k === 'arcade' && STATE.arcadeLocked) return;
-  if (camOf(i) !== cam) { cam = clamp(camOf(i)); apply(); }
-  const st = $('#stage'), ox = (p.x + p.w / 2 - cam), oy = 640;
+  cam = camOf(i); target = null; vel = 0; apply();
+  const st = $('#stage'), ox = VW / 2, oy = 640;
   st.animate([{ transform: `translate(0,${TOP}px) scale(${s})` }, { transform: `translate(${innerWidth / 2 - ox * s * 2.2}px, ${TOP + innerHeight * 0.55 - oy * s * 2.2}px) scale(${s * 2.2})` }], { duration: 700, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
   const f = $('#fade'); f.style.setProperty('--c', p.c); f.textContent = `→ ${p.name}  (${p.href})`;
   f.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 700, fill: 'forwards' });
@@ -359,12 +371,54 @@ function enter(i) {
   setTimeout(() => { st.getAnimations().forEach((a) => a.cancel()); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 700, fill: 'forwards' }); }, 1300);
 }
 
-// ---------- life: a car now and then, rain ----------
-function carLoop() { const car = $('#car'), dir = Math.random() < 0.5 ? 1 : -1, x0 = dir > 0 ? cam - 400 : cam + VW + 400, x1 = dir > 0 ? cam + VW + 400 : cam - 400; car.style.scale = dir > 0 ? '1 1' : '-1 1'; car.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], { duration: 3800, easing: 'linear' }); setTimeout(carLoop, 7000 + Math.random() * 9000); }
-const rc = $('#rain'), rg = rc.getContext('2d'); let drops = [];
+// ---------- life: cars drive the street at their own pace and leave once they're off your screen; rain ----------
+// each car is painted once (taxi, sedan, kei van), then driven in world space so it passes you whichever way you walk
+const CAR_KINDS = [{ k: 'taxi', body: '#f2c230', dark: '#a87e10', roof: 'taxi' }, { k: 'sedan', body: '#2a2f4a', dark: '#141728' }, { k: 'van', body: '#e8e6ef', dark: '#9a98a8', tall: true }, { k: 'sport', body: '#d4243a', dark: '#7a0a18', low: true }];
+const carImg = {};
+function paintCar(c) {
+  const cv = document.createElement('canvas'), w = 340, h = 130; cv.width = w * K; cv.height = h * K; const g = cv.getContext('2d'); g.scale(K, K);
+  const base = 104, top = c.tall ? 26 : c.low ? 56 : 44, cabin0 = c.tall ? 70 : 96, cabin1 = c.tall ? 262 : c.low ? 220 : 236;
+  // body
+  g.beginPath(); g.moveTo(18, base - 8); g.quadraticCurveTo(14, base - 40, 40, base - 46); g.lineTo(cabin0, base - 48); g.lineTo(c.tall ? cabin0 + 6 : cabin0 + 34, top); g.lineTo(cabin1 - 20, top); g.lineTo(cabin1 + 18, base - 48); g.lineTo(304, base - 44); g.quadraticCurveTo(326, base - 40, 324, base - 10); g.lineTo(18, base - 8); g.closePath();
+  const bg = g.createLinearGradient(0, top, 0, base); bg.addColorStop(0, c.body); bg.addColorStop(0.55, c.body); bg.addColorStop(1, c.dark); g.fillStyle = bg; g.fill(); g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,0,0,.7)'; g.stroke();
+  // neon picked up along the top edge from the shop signs
+  g.strokeStyle = 'rgba(255,120,220,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(42, base - 46); g.lineTo(cabin0, base - 48); g.stroke(); g.strokeStyle = 'rgba(120,230,255,.6)'; g.beginPath(); g.moveTo(cabin1 + 18, base - 48); g.lineTo(304, base - 44); g.stroke();
+  // windows reflecting the street
+  g.beginPath(); g.moveTo(cabin0 + 8, base - 50); g.lineTo(c.tall ? cabin0 + 12 : cabin0 + 38, top + 6); g.lineTo(cabin1 - 24, top + 6); g.lineTo(cabin1 + 8, base - 50); g.closePath();
+  const wg = g.createLinearGradient(cabin0, top, cabin1, base); wg.addColorStop(0, '#2a1a4a'); wg.addColorStop(0.45, '#8a4aa8'); wg.addColorStop(0.55, '#22e4ff'); wg.addColorStop(0.62, '#3a2a6a'); wg.addColorStop(1, '#120c28'); g.fillStyle = wg; g.fill();
+  g.fillStyle = c.dark; g.fillRect((cabin0 + cabin1) / 2 - 3, top + 4, 6, base - 50 - top - 2);
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo((cabin0 + cabin1) / 2, base - 48); g.lineTo((cabin0 + cabin1) / 2, base - 14); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(30, base - 34, 280, 3);
+  if (c.roof === 'taxi') { g.fillStyle = '#fff4c0'; g.beginPath(); g.roundRect((cabin0 + cabin1) / 2 - 22, top - 14, 44, 14, 4); g.fill(); g.fillStyle = '#7a5a00'; g.font = "bold 10px sans-serif"; g.fillText('TAXI', (cabin0 + cabin1) / 2 - 13, top - 3); g.fillStyle = '#2a2a2a'; for (let x = 24; x < 320; x += 16) g.fillRect(x, base - 26, 8, 4); }
+  // lights
+  g.fillStyle = '#fff8dc'; g.beginPath(); g.roundRect(310, base - 38, 14, 10, 3); g.fill(); g.fillStyle = '#ff2a40'; g.beginPath(); g.roundRect(16, base - 38, 10, 12, 3); g.fill();
+  // wheels with a rim catching the light
+  for (const wx of [76, 266]) { g.fillStyle = '#05050a'; g.beginPath(); g.arc(wx, base - 6, 21, 0, 7); g.fill(); const rg2 = g.createRadialGradient(wx - 4, base - 10, 2, wx, base - 6, 12); rg2.addColorStop(0, '#d8d8e8'); rg2.addColorStop(1, '#4a4a5a'); g.fillStyle = rg2; g.beginPath(); g.arc(wx, base - 6, 11, 0, 7); g.fill(); g.fillStyle = '#1a1a24'; g.beginPath(); g.arc(wx, base - 6, 4, 0, 7); g.fill(); }
+  return cv.toDataURL();
+}
+const cars = [];
+function spawnCar() {
+  const dir = Math.random() < 0.5 ? 1 : -1, kind = CAR_KINDS[(Math.random() * CAR_KINDS.length) | 0], near = dir < 0, el = document.createElement('div');
+  el.className = 'car'; el.innerHTML = `<i class="beam"></i><img src="${carImg[kind.k]}" alt=""><i class="tail"></i><i class="refl"></i>`;
+  el.style.top = `${near ? 758 : 736}px`; el.style.setProperty('--sc', near ? 1.08 : 0.9); el.style.setProperty('--fl', dir);
+  $('#Lcar').append(el);
+  cars.push({ el, dir, x: dir > 0 ? cam - 420 : cam + VW + 420, v: (0.32 + Math.random() * 0.2) * dir });
+}
+function driveCars(dt) {
+  for (let i = cars.length - 1; i >= 0; i--) {
+    const c = cars[i]; c.x += c.v * dt;
+    if (c.x < cam - 700 || c.x > cam + VW + 700) { c.el.remove(); cars.splice(i, 1); continue; } // gone past the edge of your screen: it drives on out of sight
+    c.el.style.transform = `translate3d(${(c.x - cam).toFixed(1)}px,0,0)`;
+  }
+}
+let nextCar = 2500;
+const rc = $('#rain'), rg = rc.getContext('2d'); let drops = [], lastL = 0;
 function rainSize() { rc.width = innerWidth; rc.height = innerHeight; const n = COARSE ? 70 : 140; drops = Array.from({ length: n }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, v: 0.6 + Math.random() * 0.5, l: 10 + Math.random() * 14 })); }
 function rain(now) {
-  requestAnimationFrame(rain); if (!STATE.rain) { if (rc._on) { rg.clearRect(0, 0, rc.width, rc.height); rc._on = false; } return; } rc._on = true;
+  requestAnimationFrame(rain); const dt = Math.min(50, now - (lastL || now)); lastL = now;
+  nextCar -= dt; if (nextCar <= 0 && cars.length < 2) { spawnCar(); nextCar = 5000 + Math.random() * 8000; }
+  driveCars(dt);
+  if (!STATE.rain) { if (rc._on) { rg.clearRect(0, 0, rc.width, rc.height); rc._on = false; } return; } rc._on = true;
   rg.clearRect(0, 0, rc.width, rc.height); rg.strokeStyle = 'rgba(190,200,255,.28)'; rg.lineWidth = 1; rg.beginPath();
   for (const d of drops) { d.y += d.v * 16; d.x -= d.v * 3; if (d.y > rc.height) { d.y = -20; d.x = Math.random() * (rc.width + 100); } rg.moveTo(d.x, d.y); rg.lineTo(d.x - d.l * 0.2, d.y + d.l); }
   rg.stroke();
@@ -372,15 +426,18 @@ function rain(now) {
 STATE.rain = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- preview toggles ----------
-$('#dDaily').onchange = (e) => { STATE.daily = e.target.checked; document.querySelector('.bld[data-k=daily]').classList.toggle('done', STATE.daily); document.querySelector('.open-sign').style.display = STATE.daily ? 'none' : ''; showCard(); };
-$('#dLock').onchange = (e) => { STATE.arcadeLocked = e.target.checked; document.querySelector('.bld[data-k=arcade]').classList.toggle('locked', STATE.arcadeLocked); showCard(); };
+$('#dDaily').onchange = (e) => { STATE.daily = e.target.checked; document.querySelectorAll('.bld[data-k=daily]').forEach((b) => b.classList.toggle('done', STATE.daily)); document.querySelectorAll('.open-sign').forEach((o) => (o.style.display = STATE.daily ? 'none' : '')); showCard(); };
+$('#dLock').onchange = (e) => { STATE.arcadeLocked = e.target.checked; document.querySelectorAll('.bld[data-k=arcade]').forEach((b) => b.classList.toggle('locked', STATE.arcadeLocked)); showCard(); };
 $('#dFloor').oninput = (e) => { setFloor(+e.target.value); showCard(); };
 $('#dRain').checked = STATE.rain; $('#dRain').onchange = (e) => (STATE.rain = e.target.checked);
 
 // ---------- start: paint once fonts are in, so the painted signs use the right faces ----------
-(document.fonts?.ready || Promise.resolve()).then(() => {
+(document.fonts?.ready || Promise.resolve()).then(async () => {
   paintSky(); paintFar(); paintTower(); paintMid(); paintStreet(); paintFG(); buildDom();
-  layout(); const from = PLACES.findIndex((p) => p.k === new URLSearchParams(location.search).get('from')); cam = clamp(camOf(from >= 0 ? from : 1)); apply(); requestAnimationFrame(rain); setTimeout(carLoop, 2500);
+  for (const c of CAR_KINDS) carImg[c.k] = paintCar(c);
+  layout(); const from = PLACES.findIndex((p) => p.k === new URLSearchParams(location.search).get('from')); cam = centre(from >= 0 ? from : 1) - VW / 2; apply();
+  await Promise.all([tile('#Lfar', 0.14), tile('#Lmid', 0.45), tile('#Lst', 1)]); apply();
+  requestAnimationFrame(rain);
 });
 addEventListener('resize', () => { layout(); });
 </script>
