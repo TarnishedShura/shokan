@@ -122,7 +122,7 @@ const PLACES = [
   { k: 'daily', x: 2500, w: 320, c: '#ffe14d', icon: '📅', name: 'Daily Draft', jp: '今日', desc: 'Same rolls for everyone today. One try.', status: () => (STATE.daily ? 'Done today: 612 · back tomorrow' : 'Open now · not played yet'), href: '#/draft/daily' },
   { k: 'tower', x: 2990, w: 470, c: '#22e4ff', icon: '🗼', name: 'The Tower', jp: '塔', desc: 'Climb floor by floor. A boss every 10.', status: () => `Next: floor ${Math.min(50, STATE.floor + 1)} · 🎟 5/5`, href: '#/battle/tower' },
   { k: 'board', x: 830, w: 140, c: '#ffe14d', icon: '📌', name: 'Notice Board', jp: '掲示板', desc: 'Ideas, bugs and replies, pinned up for everyone.', status: () => '3 new notes since you last looked', href: '#/feedback' },
-  { k: 'home', x: 2878, w: 110, c: '#22e4ff', icon: '🏠', name: 'Your Room', jp: '部屋', desc: 'Your profile: favourite cards, best pulls, trophies.', status: () => 'Level 23 · 279 collected', href: '#/profile' },
+  { k: 'home', x: 2856, w: 150, c: '#22e4ff', icon: '🏠', name: 'Your Room', jp: '部屋', desc: 'Your profile: favourite cards, best pulls, trophies.', status: () => 'Level 23 · 279 collected', href: '#/profile' },
 ];
 
 // ---------- painting (once, into canvases; the camera only slides them) ----------
@@ -205,10 +205,28 @@ function noticeBoard(g, p) {
   glow(g, x + w / 2, 560, 120, 'rgba(255,230,170,A)', 0.18);
 }
 function aptDoor(g, p) {
-  const { x, w } = p; g.fillStyle = '#1e1e3a'; g.fillRect(x, 420, w, 300); g.fillStyle = 'rgba(190,180,255,.3)'; g.fillRect(x, 420, w, 2);
-  g.fillStyle = '#0c0c1c'; g.fillRect(x + 22, 560, 76, 160); const dg = g.createLinearGradient(0, 560, 0, 720); dg.addColorStop(0, '#3a6ab8'); dg.addColorStop(1, '#22406e'); g.fillStyle = dg; g.fillRect(x + 28, 566, 64, 154);
-  g.fillStyle = '#ffe9b0'; g.fillRect(x + 36, 576, 48, 30); g.fillStyle = '#d8d8e8'; g.beginPath(); g.arc(x + 82, 650, 4, 0, 7); g.fill();
-  g.fillStyle = '#8a8aa8'; for (let i = 0; i < 4; i++) g.fillRect(x + 4, 470 + i * 22, 20, 16); g.fillStyle = '#ffe9b0'; glow(g, x + 60, 552, 60, 'rgba(255,230,170,A)', 0.4); g.fillRect(x + 50, 546, 20, 8);
+  // a small apartment block entrance: tiled facade, lit lobby behind glass doors, an awning, steps, a plant and the mailboxes
+  const { x, w } = p, cx = x + w / 2;
+  block(g, x, 300, w, 720, '#24244a', '#1a1a3a', { p: 0.45, rim: 'rgba(190,200,255,.35)', wBase: 520, gx: 15, gy: 22, ww: 9, wh: 12 });
+  g.fillStyle = '#2e2e56'; g.fillRect(x, 520, w, 200); g.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = 528; yy < 720; yy += 14) g.fillRect(x, yy, w, 1); for (let xx = x + 14; xx < x + w; xx += 14) g.fillRect(xx, 520, 1, 200);
+  // lobby: warm light, a pot plant and a little stairwell glimpse
+  const lx = cx - 46; g.fillStyle = '#0c0c1c'; g.fillRect(lx - 6, 578, 104, 132);
+  const lg = g.createLinearGradient(0, 584, 0, 708); lg.addColorStop(0, '#ffe2a8'); lg.addColorStop(1, '#e8a85a'); g.fillStyle = lg; g.fillRect(lx, 584, 92, 124);
+  g.fillStyle = 'rgba(120,70,30,.55)'; for (let k = 0; k < 5; k++) g.fillRect(lx + 52 + k * 8, 690 - k * 14, 40 - k * 8, 6);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(lx, 584); g.lineTo(lx + 26, 584); g.lineTo(lx + 8, 708); g.lineTo(lx, 708); g.fill(); g.beginPath(); g.moveTo(lx + 46, 584); g.lineTo(lx + 64, 584); g.lineTo(lx + 52, 708); g.lineTo(lx + 46, 708); g.fill();
+  g.fillStyle = '#16162a'; g.fillRect(lx + 44, 584, 4, 124); g.fillRect(lx - 6, 578, 104, 6);
+  g.fillStyle = '#c8c8d8'; g.fillRect(lx + 36, 640, 3, 18); g.fillRect(lx + 53, 640, 3, 18);
+  glow(g, cx, 650, 110, 'rgba(255,200,120,A)', 0.35);
+  // awning with the building's name
+  g.fillStyle = '#1a3a6a'; g.beginPath(); g.moveTo(lx - 22, 556); g.lineTo(lx + 114, 556); g.lineTo(lx + 104, 578); g.lineTo(lx - 12, 578); g.fill(); g.fillStyle = 'rgba(140,200,255,.5)'; g.fillRect(lx - 22, 556, 136, 2);
+  g.fillStyle = '#e8ecf8'; g.font = "bold 10px sans-serif"; g.textAlign = 'center'; g.fillText('SHŌKAN HEIGHTS', cx, 571); g.textAlign = 'left';
+  // steps
+  g.fillStyle = '#3a3a5e'; g.fillRect(lx - 14, 708, 120, 6); g.fillStyle = '#2e2e50'; g.fillRect(lx - 20, 714, 132, 6);
+  // mailboxes on the left, a plant on the right, a little lamp over the door
+  g.fillStyle = '#9a9ab8'; g.fillRect(x + 6, 600, 20, 56); g.fillStyle = '#5a5a78'; for (let k = 0; k < 4; k++) g.fillRect(x + 8, 604 + k * 13, 16, 9);
+  g.fillStyle = '#5a3a22'; g.beginPath(); g.moveTo(x + w - 30, 690); g.lineTo(x + w - 8, 690); g.lineTo(x + w - 12, 712); g.lineTo(x + w - 26, 712); g.fill();
+  g.fillStyle = '#2a6a3a'; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(x + w - 19 + Math.sin(k * 1.4) * 8, 676 - k * 5, 8, 4, k * 0.7, 0, 7); g.fill(); }
+  g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(cx, 540, 5, 0, 7); g.fill(); glow(g, cx, 540, 40, 'rgba(255,230,170,A)', 0.5);
 }
 function glass(g, x, y, w, h, c1, c2) { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.35, y); g.lineTo(x + w * 0.1, y + h); g.lineTo(x, y + h); g.fill(); }
 function arcade(g, p) {
@@ -274,7 +292,7 @@ function gate(g, p) {
 function paintFG() {
   const d = 1.12, P = PER(d), w = P * 2, svg = $('#fg'); svg.setAttribute('width', w); svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
   let s = '<defs><radialGradient id="lg"><stop offset="0" stop-color="#fff2c8" stop-opacity=".9"/><stop offset=".25" stop-color="#ffcf7a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>';
-  const gaps = [140, ...PLACES.slice(1).map((p, i) => (PLACES[i].x + PLACES[i].w + p.x) / 2), W - 120], poles = gaps.filter((_, i) => i % 2 === 0 || i === 3).map((x) => x * d - 640 * (d - 1));
+  const srt = PLACES.slice().sort((a, b) => a.x - b.x), gaps = [srt[0].x / 2, ...srt.slice(1).map((p, i) => [srt[i].x + srt[i].w, p.x]).filter(([a, b]) => b - a > 120).map(([a, b]) => (a + b) / 2), (srt[srt.length - 1].x + srt[srt.length - 1].w + W) / 2], poles = gaps.map((x) => x * d - 640 * (d - 1));
   poles.forEach((x, i) => {
     s += `<rect x="${x - 9}" y="40" width="18" height="${H}" fill="#03030a"/><rect x="${x - 60}" y="96" width="120" height="8" fill="#03030a"/><rect x="${x - 44}" y="130" width="88" height="6" fill="#03030a"/>`;
     if (i % 2) s += `<path d="M${x} 300 q40 -10 70 10" stroke="#03030a" stroke-width="6" fill="none"/><circle cx="${x + 74}" cy="318" r="120" fill="url(#lg)"/><rect x="${x + 60}" y="308" width="28" height="10" rx="4" fill="#ffe9b0"/>`;
@@ -296,7 +314,7 @@ function buildDom() {
     if (p.k === 'tower') inner += sign(p.w / 2 - 110, 40, 'TOWER 塔', p.c, 50, 'h') + `<span class="neon h always gateFloor" style="left:${p.w / 2 - 38}px;top:126px;--c:#ffe14d;font-size:22px">17F</span>`;
     if (p.lockText) inner += `<div class="lock"><b>🔒</b><span>${p.lockText}</span></div>`;
     if (p.k === 'board') inner += sign(-40, 40, '掲示板', p.c, 24, 'v');
-    if (p.k === 'home') inner += sign(36, -20, '部屋', p.c, 26, 'v') + sign(10, 76, 'ROOM', p.c, 22);
+    if (p.k === 'home') inner += sign(p.w - 34, -10, '部屋', p.c, 26, 'v') + sign(18, 88, 'ROOM', p.c, 26);
     const top = { arcade: 300, battle: 300, draft: 250, daily: 400, tower: 360, board: 480, home: 420 }[p.k];
     h += `<div class="bld" data-k="${p.k}" style="left:${p.x}px;top:${top}px;width:${p.w}px;height:${720 - top}px;--c:${p.c}">${inner}</div>`;
   }
