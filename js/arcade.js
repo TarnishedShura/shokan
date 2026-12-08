@@ -467,7 +467,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '23.1';
+const APP_VERSION = '23.1.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });

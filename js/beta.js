@@ -93,6 +93,8 @@ function ptAsk() {
 { const lg = $('.top .logo'); if (lg && !$('.beta-chip')) { lg.insertAdjacentHTML('afterend', '<button class="beta-chip" type="button" title="SHŌKAN is in beta: about and feedback">BETA</button>'); $('.beta-chip').onclick = () => betaOpen('fb'); } }
 
 // ---------- owner-only: what testers did (#/ptstats) ----------
+const PT_WORD = { yes: 'Yes', mostly: 'Mostly', no: 'No', maybe: 'Maybe' };
+const ptWhere = (h) => { const k = (h || '#/').replace(/^#\/?/, '').split(/[/?]/)[0]; return k ? k[0].toUpperCase() + k.slice(1) : 'Home'; };
 async function pageBetaStats() {
   main().innerHTML = '<div class="page-head"><h1>Playtest stats</h1></div><p class="muted">Loading…</p>';
   if (!isDev() || !db) { main().innerHTML = '<p class="muted">Sign in as the owner to see playtest stats.</p>'; return; }
@@ -114,6 +116,10 @@ async function pageBetaStats() {
     <section class="section"><h2>How far they got</h2><p class="muted small">Share of testers reaching each step, and the median minutes after their first visit.</p>
       <div class="pt-funnel">${steps.map((k) => { const h = ps.filter((p) => p.steps?.[k] != null); return `<div><span>${k}</span><i style="--p:${pct(h.length)}%"></i><b>${pct(h.length)}%</b><small>${med(h.map((p) => p.steps[k]))} min</small></div>`; }).join('')}</div></section>
     <section class="section"><h2>Pages visited</h2><div class="pt-funnel">${PT_PAGES.map((k) => { const h = ps.filter((p) => p.pages?.[k] != null).length; return `<div><span>${k}</span><i style="--p:${pct(h)}%"></i><b>${pct(h)}%</b></div>`; }).join('')}</div></section>
-    <section class="section"><h2>Feedback (${fs.length})</h2><p class="muted small">Fun ${avg('fun')} / 5 · knew what to do: ${cnt('clear', 'yes')} yes, ${cnt('clear', 'mostly')} mostly, ${cnt('clear', 'no')} no · come back: ${cnt('again', 'yes')} yes, ${cnt('again', 'maybe')} maybe, ${cnt('again', 'no')} no</p>
-      <div class="pt-fb">${fs.sort((a, b) => (b.t?.seconds || 0) - (a.t?.seconds || 0)).map((f) => `<div><b>${'★'.repeat(+f.fun || 0)}</b> <span class="muted small">${esc(f.clear)} · ${esc(f.again)} · ${esc(f.w || '')} · ${f.packs} packs · ${esc(f.page || '')} · v${esc(f.v || '')}</span>${f.text ? `<p>${esc(f.text)}</p>` : ''}</div>`).join('') || '<p class="muted">None yet.</p>'}</div></section>`;
+    <section class="section"><h2>Feedback (${fs.length})</h2>
+      <div class="pt-sum"><span>Average fun <b>${avg('fun')} / 5</b></span><span>Knew what to do next <b>${cnt('clear', 'yes')} yes · ${cnt('clear', 'mostly')} mostly · ${cnt('clear', 'no')} no</b></span><span>Would come back tomorrow <b>${cnt('again', 'yes')} yes · ${cnt('again', 'maybe')} maybe · ${cnt('again', 'no')} no</b></span></div>
+      <div class="pt-fb">${fs.sort((a, b) => (b.t?.seconds || 0) - (a.t?.seconds || 0)).map((f) => `<div>
+        <div class="pt-ans"><span>Fun <b class="st">${'★'.repeat(+f.fun || 0)}<i>${'★'.repeat(5 - (+f.fun || 0))}</i></b></span><span>Knew what to do <b>${PT_WORD[f.clear] || esc(f.clear)}</b></span><span>Come back tomorrow <b>${PT_WORD[f.again] || esc(f.again)}</b></span></div>
+        ${f.text ? `<p>“${esc(f.text)}”</p>` : '<p class="muted small">No comment.</p>'}
+        <small class="muted">${f.t?.seconds ? new Date(f.t.seconds * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' : ''}${esc(f.w || '')} · ${f.packs} pack${f.packs === 1 ? '' : 's'} opened · sent from ${ptWhere(f.page)} · v${esc(f.v || '')}</small></div>`).join('') || '<p class="muted">None yet.</p>'}</div></section>`;
 }

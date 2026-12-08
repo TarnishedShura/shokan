@@ -1975,3 +1975,6 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 .beta-pane[hidden] { display: none; }
 /* the walk hint sits in the sky, clear of the shop signs */
 .w-hint { top: 26%; }
+.pt-sum { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; } .pt-sum span, .pt-ans span { padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); font-size: 13px; color: var(--mute); }
+.pt-sum b, .pt-ans b { color: var(--ink); margin-left: 4px; } .pt-ans { display: flex; flex-wrap: wrap; gap: 6px; } .pt-ans .st { color: #ffd84d; letter-spacing: 1px; } .pt-ans .st i { font-style: normal; color: #3a3450; }
+.pt-fb > div { display: grid; gap: 8px; }
