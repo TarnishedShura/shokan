@@ -314,6 +314,13 @@ function clkCrew(k) {
     cw = c.width; ch = c.height; cx = c.left - r.left + cw / 2; cy = c.top - r.top + ch / 2;
   };
   const n = (key) => Math.min(CAP[key], k.up[key]);
+  const POLY = [[0.5, 0], [0.92, 0.3], [0.76, 1], [0.24, 1], [0.08, 0.3]];
+  const edge = (a) => { // distance from the crystal's centre to its outline along angle a
+    const dx = Math.cos(a), dy = Math.sin(a); let best = 1e9;
+    for (let i = 0; i < 5; i++) { const [ax, ay] = POLY[i], [bx, by] = POLY[(i + 1) % 5], px = (ax - 0.5) * cw, py = (ay - 0.5) * ch, ex = (bx - ax) * cw, ey = (by - ay) * ch, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-6) continue;
+      const tt = (px * ey - py * ex) / den, u = (px * dy - py * dx) / den; if (tt > 0 && u >= 0 && u <= 1) best = Math.min(best, tt); }
+    return best;
+  };
   const pop = (key, i, now) => (born[key] === i && now - born.t < 500 ? 1 - (now - born.t) / 500 : 0); // newest helper scales in
   const spark = (x, y, tx, ty, col) => { if (parts.length < 90) parts.push({ x, y, tx, ty, t: 0, col }); };
   const badge = (g, x, y, txt) => { g.font = '800 12px ui-monospace, monospace'; const tw = g.measureText(txt).width + 12; g.fillStyle = 'rgba(10,6,24,.85)'; g.beginPath(); g.roundRect(x - tw / 2, y - 10, tw, 20, 10); g.fill(); g.strokeStyle = '#b66bff'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#f0e2ff'; g.textAlign = 'center'; g.fillText(txt, x, y + 4); g.textAlign = 'left'; };
@@ -332,7 +339,7 @@ function clkCrew(k) {
     g.restore();
   }
   function miner(g, x, y, t, ph, s) {
-    const sw = Math.sin(t * 6 + ph), up = Math.max(0, sw);
+    const raw = Math.sin(t * 5 + ph), sw = Math.sign(raw) * Math.abs(raw) ** 0.6, up = Math.max(0, sw);
     g.save(); g.translate(x, y - up * 1.5); g.scale(s, s);
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 1.5, 10, 3, 0, 0, 7); g.fill();
     g.fillStyle = '#3a4a8a'; g.beginPath(); g.roundRect(-7, -18, 14, 16, 4); g.fill();
@@ -340,9 +347,13 @@ function clkCrew(k) {
     g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(0, -27, 7.5, Math.PI, 0); g.fill(); g.fillRect(-9, -27, 18, 2.5);
     g.fillStyle = '#fff6b0'; g.shadowColor = '#ffe14d'; g.shadowBlur = 8; g.beginPath(); g.arc(0, -30, 2, 0, 7); g.fill(); g.shadowBlur = 0;
     g.fillStyle = '#1a1a1a'; g.fillRect(-3, -25, 1.6, 2); g.fillRect(1.6, -25, 1.6, 2);
-    g.save(); g.translate(5, -12); g.rotate(-0.4 + sw * 0.9); g.strokeStyle = '#8a5a30'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -16); g.stroke(); g.strokeStyle = '#c8d0e8'; g.lineWidth = 3; g.beginPath(); g.moveTo(-7, -15); g.quadraticCurveTo(0, -20, 7, -15); g.stroke(); g.restore();
+    g.save(); g.translate(5, -12); g.rotate(0.2 + sw * 1.4); g.strokeStyle = '#8a5a30'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -16); g.stroke(); g.strokeStyle = '#c8d0e8'; g.lineWidth = 3; g.beginPath(); g.moveTo(-7, -15); g.quadraticCurveTo(0, -20, 7, -15); g.stroke(); g.restore();
     g.restore();
-    return sw > 0.97;
+    return raw > 0.985;
+  }
+  function shard(g, x, y, s, i) {
+    g.save(); g.translate(x, y); g.scale(s, s); g.shadowColor = '#22e4ff'; g.shadowBlur = 8; const sg = g.createLinearGradient(-6, -18, 6, 0); sg.addColorStop(0, '#b9f6ff'); sg.addColorStop(1, i % 3 ? '#2a6bff' : '#b66bff'); g.fillStyle = sg;
+    g.beginPath(); g.moveTo(-7, 0); g.lineTo(-5, -10); g.lineTo(0, -18); g.lineTo(5, -11); g.lineTo(7, 0); g.closePath(); g.fill(); g.restore();
   }
   function pick(g, x, y, ang, s) {
     g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s);
@@ -360,17 +371,23 @@ function clkCrew(k) {
     if (k.up.shrine > 3) badge(gb, cx, base - ch * 0.55 - 96 * s, `⛩ ×${k.up.shrine}`);
     // pickaxes orbit and tap in, like cursors round a cookie
     const np = n('pick');
-    for (let i = 0; i < np; i++) { const a = t * 0.25 + (i / np) * Math.PI * 2, tap = Math.max(0, Math.sin(t * 3.2 - i * 0.9)) ** 6, rr = R - tap * 14, sc = s * (1 - pop('pick', i, now)); pick(gf, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.92, a + Math.PI, sc); if (tap > 0.9 && Math.random() < 0.15) spark(cx + Math.cos(a) * (R - 26), cy + Math.sin(a) * (R - 26) * 0.92, cx, cy, '#e8d8ff'); }
+    const A0 = Math.PI / 2 + 1.15, SPAN = Math.PI * 2 - 2.3;
+    for (let i = 0; i < np; i++) { const a = A0 + ((i + 0.5) / np) * SPAN + Math.sin(t * 0.4 + i) * 0.02, tap = Math.max(0, Math.sin(t * 3.2 - i * 0.9)) ** 8, e = edge(a), rr = e + 13 * s + (1 - tap) * 14 * s, sc = s * (1 - pop('pick', i, now)); pick(gf, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, a + Math.PI, sc); if (tap > 0.93 && Math.random() < 0.35) { const hx = cx + Math.cos(a) * e, hy = cy + Math.sin(a) * e; spark(hx, hy, hx + Math.cos(a) * 26, hy + Math.sin(a) * 26, '#e8d8ff'); } }
     if (k.up.pick > CAP.pick) badge(gf, cx + R * 0.75, cy - R * 0.8, `⛏ ×${k.up.pick}`);
     // drills bite into the base
-    const nd = n('drill'), DP = [[-1, 0.05, 0.25], [1, 0.05, Math.PI - 0.25], [-1, 0.32, -0.15], [1, 0.32, Math.PI + 0.15]];
-    for (let i = 0; i < nd; i++) { const [sd, oy, ang] = DP[i], x = cx + sd * (cw * 0.44 + 30 * s), y = cy + ch * oy + 40 * s, jit = Math.sin(t * 40 + i) * 0.8; drill(gf, x + jit, y, ang, t, s * (1 - pop('drill', i, now))); if (Math.random() < 0.3) { const tx = x + Math.cos(ang) * 16 * s, ty = y + Math.sin(ang) * 16 * s; spark(tx, ty, tx - sd * (10 + Math.random() * 30), ty - 20 - Math.random() * 30, '#22e4ff'); } }
+    const nd = n('drill'), DA = [Math.PI - 0.52, 0.52, Math.PI - 0.74, 0.74];
+    for (let i = 0; i < nd; i++) { const a = DA[i], e = edge(a), jit = Math.sin(t * 40 + i) * 0.7, rr = e + 12 * s, x = cx + Math.cos(a) * rr + jit, y = cy + Math.sin(a) * rr; drill(gf, x, y, a + Math.PI, t, s * (1 - pop('drill', i, now))); if (Math.random() < 0.35) { const hx = cx + Math.cos(a) * e, hy = cy + Math.sin(a) * e; spark(hx, hy, hx + Math.cos(a) * (14 + Math.random() * 26), hy - 10 - Math.random() * 26, '#22e4ff'); } }
     if (k.up.drill > CAP.drill) badge(gf, cx - R, base + 4, `🔩 ×${k.up.drill}`);
     // miners along the floor
-    const nm = n('miner'), fy = Math.max(base + 30 * s, cy + R * 0.92 + 34 * s);
-    if (nm) { gf.fillStyle = 'rgba(182,107,255,.14)'; gf.fillRect(cx - R * 1.15, fy + 1, R * 2.3, 2); }
-    for (let i = 0; i < nm; i++) { const slot = (i % 2 ? 1 : -1) * (Math.floor(i / 2) + 0.6), x = cx + slot * Math.min(46 * s, (R * 1.1) / 4.6); if (miner(gf, x, fy, t, i * 1.3, s * (1 - pop('miner', i, now))) && Math.random() < 0.5) spark(x + 10, fy - 4, x + 14, fy - 30, '#ffe14d'); }
-    if (k.up.miner > CAP.miner) badge(gf, cx + R * 1.05, fy - 30, `👷 ×${k.up.miner}`);
+    const nm = n('miner'), fy = base;
+    gb.fillStyle = 'rgba(182,107,255,.18)'; gb.fillRect(cx - R * 1.15, fy, R * 2.3, 2);
+    for (let i = 0; i < nm; i++) {
+      const sd = i % 2 ? 1 : -1, j = Math.floor(i / 2), reach = 21 * s, x = cx + sd * (cw * 0.26 + reach + 2 + j * 44 * s), sc = s * (1 - pop('miner', i, now));
+      if (j) shard(gf, x - sd * reach, fy, s, i);
+      gf.save(); gf.translate(x, 0); gf.scale(-sd, 1); const hit = miner(gf, 0, fy, t, i * 1.3, sc); gf.restore();
+      if (hit && Math.random() < 0.6) { const hx = x - sd * reach, hy = fy - 12 * s; spark(hx, hy, hx + sd * (8 + Math.random() * 14), hy - 16 - Math.random() * 20, j ? '#9ff3ff' : '#ffe14d'); }
+    }
+    if (k.up.miner > CAP.miner) badge(gf, cx + R * 1.05, fy - 52 * s, `👷 ×${k.up.miner}`);
     // passive income: a puff of sparks into the crystal each second
     inc += dt; if (inc >= 1) { inc = 0; const ps = perSec(); if (ps) for (let i = 0; i < Math.min(6, 1 + Math.log2(ps + 1)); i++) { const a = Math.random() * Math.PI * 2; spark(cx + Math.cos(a) * R * 1.1, cy + Math.sin(a) * R, cx, cy, '#b66bff'); } }
     gf.save(); gf.globalCompositeOperation = 'lighter';
@@ -450,7 +467,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '22.5';
+const APP_VERSION = '23.0';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });

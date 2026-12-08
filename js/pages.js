@@ -91,6 +91,79 @@ function ownedStacks() {
   for (const id in S.owned) { const c = BY_ID.get(+id), o = S.owned[id]; if (!c) continue; for (const f of FINS) if (o[f.k]) out.push({ c, fin: f.k, count: o[f.k], fav: !!o.fav[f.k], last: o.lastF?.[f.k] || o.last }); }
   return out;
 }
+// ---------- the pack shop: a painted backdrop behind the pack wheel (static, painted on load and resize) ----------
+function shopBackdrop(hero) {
+  if (!hero) return; let bg = $('.shop-bg', hero);
+  if (!bg) { hero.insertAdjacentHTML('afterbegin', '<div class="shop-bg" aria-hidden="true"><canvas></canvas><i class="shop-dais"></i></div>'); bg = $('.shop-bg', hero); }
+  const box = $('#carousel', hero), cv = $('canvas', bg), hr = hero.getBoundingClientRect(), br = box.getBoundingClientRect();
+    const top = 0, w = document.documentElement.clientWidth, h = hr.height + 60, L = Math.max(0, hr.left), Rr = Math.min(w, hr.right); bg.style.top = `${top}px`; bg.style.height = `${h}px`;
+  const D = Math.min(matchMedia('(pointer: coarse)').matches ? 1.25 : 2, devicePixelRatio || 1); cv.width = Math.round(w * D); cv.height = Math.round(h * D);
+  const g = cv.getContext('2d'); g.setTransform(D, 0, 0, D, 0, 0);
+  const cx = w / 2, dy = br.top - hr.top + br.height * 0.8, rx = Math.max(110, Math.min((br.width || hr.width) * 0.5, 700)), ry = rx * 0.17, fl = Math.max(h * 0.42, dy - ry * 3.2);
+  const r = (() => { let a = 99; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
+  const glow = (x, y, rad, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
+  // back wall
+  const wl = g.createLinearGradient(0, 0, 0, fl); wl.addColorStop(0, '#07040f'); wl.addColorStop(1, '#1a0f2e'); g.fillStyle = wl; g.fillRect(0, 0, w, fl);
+  for (let x = 0; x < w; x += 46) { g.fillStyle = 'rgba(255,255,255,.018)'; g.fillRect(x, 0, 23, fl); }
+  // the shop window behind the wheel, with the city outside
+  const P0 = Math.max(26, L - 34), P1 = Math.min(w - 26, Rr + 34), wx = P0 + 40, ww = P1 - 40 - wx, wy = Math.min(fl - 120, Math.max(30, br.top - hr.top - 10)), wh = fl - wy - 18;
+  const sk = g.createLinearGradient(0, wy, 0, wy + wh); sk.addColorStop(0, '#05061c'); sk.addColorStop(1, '#2a1650'); g.fillStyle = sk; g.fillRect(wx, wy, ww, wh);
+  for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + r() * 0.5})`; g.fillRect(wx + r() * ww, wy + r() * wh * 0.4, 1.2, 1.2); }
+  glow(wx + ww * 0.86, wy + wh * 0.28, 90, 'rgba(220,215,255,A)', 0.3); g.fillStyle = '#efeaff'; g.beginPath(); g.arc(wx + ww * 0.86, wy + wh * 0.28, Math.min(26, wh * 0.1), 0, 7); g.fill();
+  for (let x = wx; x < wx + ww; x += 18 + r() * 26) { const bw = 18 + r() * 40, bh = wh * (0.25 + r() * 0.5); g.fillStyle = r() < 0.5 ? '#151438' : '#100f2e'; g.fillRect(x, wy + wh - bh, bw, bh); for (let y = wy + wh - bh + 6; y < wy + wh - 4; y += 9) for (let xx = x + 3; xx < x + bw - 3; xx += 6) if (r() < 0.25) { g.fillStyle = r() < 0.7 ? 'rgba(255,205,140,.75)' : 'rgba(140,230,255,.75)'; g.fillRect(xx, y, 3, 4); } }
+  g.strokeStyle = 'rgba(180,190,255,.16)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 60; i++) { const x = wx + r() * ww, y = wy + r() * wh; g.moveTo(x, y); g.lineTo(x - 3, y + 14); } g.stroke();
+  g.fillStyle = 'rgba(8,4,18,.35)'; g.fillRect(wx, wy, ww, wh);
+  g.fillStyle = '#120a1e'; g.fillRect(wx - 14, wy - 14, ww + 28, 14); g.fillRect(wx - 14, wy + wh, ww + 28, 14); g.fillRect(wx - 14, wy, 14, wh); g.fillRect(wx + ww, wy, 14, wh);
+  for (let k = 1; k < 4; k++) g.fillRect(wx + (ww * k) / 4 - 3, wy, 6, wh);
+  g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(wx + ww * 0.1, wy); g.lineTo(wx + ww * 0.22, wy); g.lineTo(wx + ww * 0.05, wy + wh); g.lineTo(wx - ww * 0.07, wy + wh); g.fill();
+  // neon pillars either side of the window
+  for (const [px, col, txt] of [[P0, '#22e4ff', '召喚屋'], [P1, '#ff2e88', 'パック']]) {
+    g.fillStyle = '#0c0716'; g.fillRect(px - 22, 0, 44, fl); g.save(); g.shadowColor = col; g.shadowBlur = 18; g.fillStyle = col; g.fillRect(px - 2, 0, 4, fl); g.restore();
+    if (w < 700) continue; const sy = Math.max(70, wy - 160), sh = 34 * txt.length + 24; g.fillStyle = 'rgba(6,4,14,.92)'; g.beginPath(); g.roundRect(px - 24, sy, 48, sh, 6); g.fill(); g.save(); g.shadowColor = col; g.shadowBlur = 14; g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#fff'; g.font = "26px 'Yuji Syuku', serif"; g.textAlign = 'center'; [...txt].forEach((ch, i) => g.fillText(ch, px, sy + 42 + i * 34)); g.restore(); g.textAlign = 'left';
+  }
+  // shelves of pack boxes on both side walls
+  const box1 = (x, y, p, s) => { const bw = 22 * s, bh = 32 * s, gr = g.createLinearGradient(x, y, x + bw, y + bh); gr.addColorStop(0, p.a); gr.addColorStop(1, p.b); g.fillStyle = gr; g.fillRect(x, y - bh, bw, bh); g.fillStyle = p.g; g.fillRect(x, y - bh, bw, 4 * s); g.fillRect(x + bw * 0.25, y - bh * 0.55, bw * 0.5, bh * 0.28); g.globalAlpha = 0.5; g.fillRect(x, y - 2 * s, bw, 2 * s); g.globalAlpha = 1; };
+  for (const [x0, x1] of [[0, P0 - 30], [P1 + 30, w]]) {
+    if (x1 - x0 < 60) continue; const rows = 5, sp = (fl - 70) / rows;
+    for (let row = 0; row < rows; row++) { const y = 70 + sp * (row + 1) - 10; g.fillStyle = '#2a1830'; g.fillRect(x0, y, x1 - x0, 7); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x0, y + 7, x1 - x0, 6);
+      const s = Math.min(1.3, sp / 46); for (let x = x0 + 14; x < x1 - 26 * s; x += 26 * s + 4) if (r() < 0.86) box1(x, y, PACKS[Math.floor(r() * PACKS.length)], s);
+      const lg = g.createLinearGradient(0, y - sp + 14, 0, y); lg.addColorStop(0, 'rgba(255,200,140,.10)'); lg.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = lg; g.fillRect(x0, y - sp + 14, x1 - x0, sp - 14); }
+  }
+  // gacha capsule machines on wide screens
+  if (P0 > 220) for (const mx of [Math.min(150, P0 * 0.4), w - Math.min(150, P0 * 0.4)]) {
+    const my = fl + 8; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(mx, my + 6, 70, 12, 0, 0, 7); g.fill();
+    g.fillStyle = '#c41a3a'; g.beginPath(); g.roundRect(mx - 50, my - 110, 100, 110, 10); g.fill(); g.fillStyle = '#e8e2f0'; g.fillRect(mx - 34, my - 86, 68, 30); g.fillStyle = '#1a1022'; g.beginPath(); g.arc(mx, my - 40, 14, 0, 7); g.fill(); g.fillStyle = '#ffe14d'; g.fillRect(mx - 3, my - 52, 6, 24);
+    g.fillStyle = 'rgba(160,220,255,.18)'; g.beginPath(); g.arc(mx, my - 160, 58, 0, 7); g.fill(); g.strokeStyle = 'rgba(220,240,255,.5)'; g.lineWidth = 2; g.stroke();
+    for (let i = 0; i < 16; i++) { const a = r() * Math.PI * 2, d = r() * 42; g.fillStyle = ['#ff2e88', '#22e4ff', '#ffe14d', '#3ee08f', '#b66bff'][i % 5]; g.beginPath(); g.arc(mx + Math.cos(a) * d, my - 150 + Math.abs(Math.sin(a)) * d * 0.7, 9, 0, 7); g.fill(); }
+    g.fillStyle = '#c41a3a'; g.fillRect(mx - 30, my - 222, 60, 12); g.fillStyle = '#fff'; g.font = '800 11px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('ガチャ', mx, my - 230); g.textAlign = 'left';
+  }
+  // floor: glossy perspective tiles with neon reflections
+  const flg = g.createLinearGradient(0, fl, 0, h); flg.addColorStop(0, '#160c26'); flg.addColorStop(1, '#0a0614'); g.fillStyle = flg; g.fillRect(0, fl, w, h - fl);
+  const vx = cx, vy = fl - (h - fl) * 1.6, xAt = (bx, y) => vx + (bx - vx) * (y - vy) / (h - vy);
+  g.strokeStyle = 'rgba(182,107,255,.10)'; g.lineWidth = 1; for (let i = -40; i <= 40; i++) { const b = cx + i * 90; g.beginPath(); g.moveTo(xAt(b, fl), fl); g.lineTo(b, h); g.stroke(); }
+  for (let y = fl + 8, k = 8; y < h; k *= 1.28, y += k) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.save(); g.globalCompositeOperation = 'lighter'; for (const [px, col] of [[P0, '34,228,255'], [P1, '255,46,136']]) { const rg = g.createLinearGradient(0, fl, 0, Math.min(h, fl + 260)); rg.addColorStop(0, `rgba(${col},.22)`); rg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = rg; g.fillRect(px - 10, fl, 20, 260); } g.restore();
+  g.fillStyle = '#0c0716'; g.fillRect(0, fl - 4, w, 6);
+  // pendant lights and spotlight cones onto the dais
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const dx of [-0.55, 0, 0.55]) { const lx = cx + dx * rx * 0.9, ly = wy + 8; g.strokeStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(lx, wy - 40); g.lineTo(lx, ly); g.stroke();
+    const cone = g.createLinearGradient(0, ly, 0, dy); cone.addColorStop(0, 'rgba(255,225,170,.16)'); cone.addColorStop(1, 'rgba(255,225,170,0)'); g.fillStyle = cone; g.beginPath(); g.moveTo(lx - 10, ly); g.lineTo(lx + 10, ly); g.lineTo(lx + rx * 0.32, dy); g.lineTo(lx - rx * 0.32, dy); g.fill(); glow(lx, ly + 4, 40, 'rgba(255,230,180,A)', 0.6); }
+  g.restore();
+  // the dais the wheel stands on
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(cx, dy + ry * 0.5, rx * 1.08, ry * 1.25, 0, 0, 7); g.fill();
+  const dg = g.createLinearGradient(0, dy - ry, 0, dy + ry); dg.addColorStop(0, '#2a1840'); dg.addColorStop(1, '#120a20'); g.fillStyle = dg; g.beginPath(); g.ellipse(cx, dy, rx, ry, 0, 0, 7); g.fill();
+  g.fillStyle = '#0a0614'; g.beginPath(); g.ellipse(cx, dy + 10, rx, ry, 0, 0, Math.PI); g.lineTo(cx - rx, dy); g.fill();
+  g.save(); g.shadowColor = '#ff2e88'; g.shadowBlur = 16; g.strokeStyle = '#ff2e88'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, dy, rx - 4, ry - 2, 0, 0, 7); g.stroke(); g.shadowColor = '#22e4ff'; g.strokeStyle = 'rgba(34,228,255,.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, dy, rx * 0.78, ry * 0.78, 0, 0, 7); g.stroke(); g.restore();
+  // keep the headline and shard count readable, and melt into the page below
+  const tl = g.createLinearGradient(0, 0, w * 0.5, 0); tl.addColorStop(0, 'rgba(5,3,12,.7)'); tl.addColorStop(1, 'rgba(5,3,12,0)'); g.fillStyle = tl; g.fillRect(0, 0, w * 0.5, fl);
+  const tr = g.createLinearGradient(w, 0, w * 0.55, 0); tr.addColorStop(0, 'rgba(5,3,12,.55)'); tr.addColorStop(1, 'rgba(5,3,12,0)'); g.fillStyle = tr; g.fillRect(w * 0.55, 0, w * 0.45, fl);
+  g.save(); g.globalCompositeOperation = 'destination-out';
+  const bt = g.createLinearGradient(0, h - 140, 0, h); bt.addColorStop(0, 'rgba(0,0,0,0)'); bt.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = bt; g.fillRect(0, h - 140, w, 140);
+  const tp = g.createLinearGradient(0, 0, 0, 90); tp.addColorStop(0, 'rgba(0,0,0,1)'); tp.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = tp; g.fillRect(0, 0, w, 90); g.restore();
+  Object.assign($('.shop-dais', bg).style, { left: `${cx - rx}px`, top: `${dy - ry}px`, width: `${rx * 2}px`, height: `${ry * 2}px` });
+}
+let shopRT = 0; addEventListener('resize', () => { clearTimeout(shopRT); shopRT = setTimeout(() => { const h = $('.hero'); if (h && $('.shop-bg', h)) shopBackdrop(h); }, 200); });
 function pageHome() {
   const stacks = ownedStacks();
   const latest = [...stacks].sort((a, b) => b.last - a.last).slice(0, 16);
@@ -103,7 +176,7 @@ function pageHome() {
     ${missionsHTML()}
     ${bountyHTML()}
     ${near.length ? `<section class="section"><div class="sec-head"><h2>Almost complete</h2><a href="#/sets">All sets →</a></div><div class="sets">${near.map((x) => setTile(x.s)).join('')}</div></section>` : ''}`;
-  initCarousel($('#carousel'));
+  initCarousel($('#carousel')); if (!S.settings.simple) requestAnimationFrame(() => shopBackdrop($('.hero')));
   $('[data-scroll]')?.addEventListener('click', (e) => $(e.currentTarget.dataset.scroll)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   tickShards();
 }
