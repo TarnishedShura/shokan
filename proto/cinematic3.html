@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHŌKAN · Cinematic preview 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root { --pink: #ff2e88; --cyan: #22e4ff; --yellow: #ffe14d; --ink: #f4f1ff; --mute: #9a95b8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--ink); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; }
+#wrap { position: fixed; inset: 0; display: grid; place-items: center; }
+#stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #05040d; transform-origin: center; }
+.layer { position: absolute; inset: 0; }
+canvas.layer { width: 100%; height: 100%; }
+.scene { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.disp { font-family: 'Dela Gothic One', system-ui, sans-serif; letter-spacing: 0.02em; }
+.brush { font-family: 'Yuji Syuku', serif; }
+
+/* rooftop arena */
+#arena { opacity: 1; }
+#sky { background: radial-gradient(120% 80% at 50% 10%, #1b1450 0%, #0b0a2a 45%, #05040d 100%); }
+#moon { position: absolute; left: 50%; top: 70px; width: 150px; height: 150px; margin-left: -75px; border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, #fffdf2 0%, #e9e6ff 55%, #b9b4e8 100%); box-shadow: 0 0 60px 20px rgba(220, 215, 255, 0.35), 0 0 200px 60px rgba(120, 110, 255, 0.18); }
+#floor { position: absolute; left: -10%; right: -10%; bottom: 0; height: 250px; background: linear-gradient(#0c0b1f, #04030a);
+  transform: perspective(500px) rotateX(55deg); transform-origin: bottom; }
+#floor::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(34, 228, 255, 0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(34, 228, 255, 0.22) 1px, transparent 1px); background-size: 60px 60px; }
+#ring { position: absolute; left: 50%; bottom: 70px; width: 760px; height: 150px; margin-left: -380px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 24px rgba(34, 228, 255, 0.8), inset 0 0 24px rgba(34, 228, 255, 0.5); }
+#ring::after { content: ''; position: absolute; inset: 26px 90px; border-radius: 50%; border: 2px solid rgba(255, 46, 136, 0.55); box-shadow: 0 0 16px rgba(255, 46, 136, 0.5); }
+.vignette { background: radial-gradient(130% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75) 100%); }
+.halftone { background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.2px, transparent 1.6px); background-size: 7px 7px; mix-blend-mode: overlay; }
+.scan { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px); mix-blend-mode: multiply; }
+
+/* titles */
+.ttl { position: absolute; left: 70px; bottom: 80px; }
+.ttl small { display: block; color: var(--cyan); font-weight: 900; letter-spacing: 0.35em; font-size: 15px; margin-bottom: 6px; }
+.ttl b { display: block; font-size: 64px; line-height: 1; text-shadow: 0 0 30px rgba(34, 228, 255, 0.5); }
+.ttl i { display: block; height: 5px; margin-top: 14px; background: linear-gradient(90deg, var(--pink), var(--cyan)); transform-origin: left; box-shadow: 0 0 14px var(--pink); }
+.bigk { position: absolute; right: 40px; top: 40px; font-size: 230px; line-height: 1; color: rgba(255, 255, 255, 0.06); }
+
+/* manga panels */
+.panels { position: absolute; inset: 0; }
+.pn { position: absolute; overflow: hidden; background: #000; border: 6px solid #f4f1ff; box-shadow: 0 0 0 3px #000, 0 20px 50px rgba(0, 0, 0, 0.7); }
+.pn img { position: absolute; width: 100%; height: 100%; object-fit: cover; filter: contrast(1.12) saturate(1.1); }
+.pn .ht { position: absolute; inset: 0; background-image: radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.7px); background-size: 6px 6px; mix-blend-mode: multiply; }
+.plate { position: absolute; padding: 12px 26px 14px; background: #f4f1ff; color: #07070f; transform: skewX(-12deg); box-shadow: 8px 8px 0 var(--pink); }
+.plate > * { display: block; transform: skewX(12deg); }
+.plate small { font-weight: 900; letter-spacing: 0.3em; font-size: 13px; color: var(--pink); }
+.plate b { font-size: 40px; line-height: 1.05; }
+.sfxk { position: absolute; font-size: 120px; color: #fff; -webkit-text-stroke: 5px #07070f; paint-order: stroke; transform: rotate(-12deg); text-shadow: 6px 6px 0 var(--pink); }
+
+/* VS */
+.fcard { position: absolute; width: 250px; height: 350px; border-radius: 14px; overflow: hidden; border: 4px solid #fff; background: #111;
+  box-shadow: 0 0 30px var(--gl, rgba(34, 228, 255, 0.6)), 0 30px 40px rgba(0, 0, 0, 0.6); }
+.fcard img { width: 100%; height: 100%; object-fit: cover; }
+.fcard .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 10px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.9)); font-weight: 900; font-size: 18px; }
+.shadow { position: absolute; width: 220px; height: 34px; border-radius: 50%; background: radial-gradient(rgba(0, 0, 0, 0.8), transparent 70%); }
+#vs { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 170px; color: #fff; -webkit-text-stroke: 4px #07070f; paint-order: stroke;
+  text-shadow: 0 0 40px var(--pink), 8px 8px 0 var(--pink); }
+.slash { position: absolute; left: -10%; top: 50%; width: 120%; height: 6px; background: #fff; box-shadow: 0 0 20px #fff, 0 0 60px var(--cyan); transform: rotate(-18deg); transform-origin: left center; }
+.half { position: absolute; inset: 0; overflow: hidden; }
+
+/* ink title */
+#ink svg { filter: drop-shadow(0 0 18px rgba(255, 46, 136, 0.6)); position: absolute; left: 50%; top: 50%; width: 1100px; height: 520px; margin: -260px 0 0 -550px; }
+#draftT { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 150px; color: #fff; letter-spacing: 0.04em; }
+#seal { position: absolute; left: 50%; top: 50%; margin: 70px 0 0 330px; width: 96px; height: 96px; border-radius: 12px; background: #e0263c; color: #fff; display: grid; place-items: center; font-size: 62px; box-shadow: 0 0 0 4px #fff3; }
+
+/* draw splash */
+.drawlbl { position: absolute; left: 820px; right: 50px; bottom: 90px; text-align: left; }
+.drawlbl small { display: block; font-weight: 900; letter-spacing: 0.3em; font-size: 14px; color: var(--tc); }
+.drawlbl b { display: block; line-height: 1.02; text-shadow: 0 0 30px var(--tc); }
+.drawlbl span { display: block; color: #cfcbe8; font-size: 18px; margin-top: 8px; font-weight: 700; }
+.drawlbl .tier { display: inline-block; margin-top: 10px; padding: 4px 14px; border-radius: 999px; border: 2px solid var(--tc); color: var(--tc); font-weight: 900; letter-spacing: 0.1em; }
+.yourdraw { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); padding: 8px 22px; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(5, 4, 13, 0.7); font-weight: 900; letter-spacing: 0.3em; font-size: 14px; }
+
+/* battle */
+.hp { position: absolute; width: 230px; height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.25); }
+.hp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3ee08f, #b6ff6a); transform-origin: left; }
+.dmg { position: absolute; font-size: 64px; color: #fff; -webkit-text-stroke: 4px #07070f; paint-order: stroke; text-shadow: 4px 4px 0 var(--pink); }
+.skillT { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 96px; color: #fff; -webkit-text-stroke: 4px #3a0008; paint-order: stroke; text-shadow: 0 0 40px #ff2a3d, 0 0 90px #b0001a; }
+
+#flash { background: #fff; opacity: 0; mix-blend-mode: normal; }
+#impact { opacity: 0; mix-blend-mode: difference; background: #fff; }
+.bars::before, .bars::after { content: ''; position: absolute; left: 0; right: 0; height: 64px; background: #000; z-index: 50; }
+.bars::before { top: 0; } .bars::after { bottom: 0; }
+#ui { position: fixed; right: 14px; bottom: 14px; display: flex; gap: 8px; z-index: 99; }
+#ui button { font: 700 14px 'Zen Kaku Gothic New', sans-serif; color: #fff; background: rgba(20, 18, 40, 0.85); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+#cap { position: fixed; left: 14px; bottom: 16px; color: var(--mute); font-size: 13px; z-index: 99; }
+.rec #ui, .rec #cap { display: none; }
+
+.plx { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 800px 450px; will-change: transform; }
+.bhead { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 8px 22px; border-radius: 14px; background: rgba(5,4,13,.75); border: 1px solid rgba(255,255,255,.18); z-index: 5; }
+.bhead .who { font-weight: 900; font-size: 16px; } .bhead .tot { font-family: 'Dela Gothic One'; font-size: 34px; min-width: 70px; text-align: center; } .bhead .vs { color: var(--pink); font-size: 22px; }
+.bcol { position: absolute; top: 84px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 300px; }
+.bcol.l { left: 34px; } .bcol.r { right: 34px; }
+.ds { position: relative; height: 146px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.28); background: rgba(8,6,20,.82); }
+.ds .dl { height: 26px; line-height: 26px; padding: 0 8px; font-weight: 900; font-size: 11px; letter-spacing: .1em; border-bottom: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); border-radius: 12px 12px 0 0; white-space: nowrap; overflow: hidden; }
+.ds .dl em { font-style: normal; color: #07070f; background: var(--yellow); padding: 1px 6px; border-radius: 999px; font-size: 9px; }
+.ds .dc { position: absolute; left: 10px; top: 34px; width: 74px; height: 104px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); overflow: hidden; }
+.ds .dc img { width: 100%; height: 100%; object-fit: cover; }
+.ds .dv { position: absolute; right: 12px; bottom: 10px; font-family: 'Dela Gothic One'; font-size: 30px; color: #cfcbe8; }
+.ds.full { border-style: solid; border-color: rgba(255,255,255,.35); }
+.ds.won { border-color: var(--yellow); box-shadow: 0 0 18px rgba(255,225,77,.45); } .ds.won .dv { color: var(--yellow); }
+.qr { position: absolute; inset: 0; z-index: 20; }
+.qstrip { position: absolute; left: 0; right: 0; top: 230px; height: 260px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tc) 45%, transparent), transparent); border-top: 2px solid var(--tc); border-bottom: 2px solid var(--tc); transform-origin: center; }
+.qc { left: 515px; top: 180px; } .qn { position: absolute; left: 790px; top: 300px; } .qn small { color: var(--cyan); font-weight: 900; letter-spacing: .3em; } .qn b { display: block; font-size: 40px; } .qn span { color: #cfcbe8; font-weight: 700; }
+.rban { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); text-align: center; z-index: 6; }
+.rban span { font-size: 34px; } .rban b { display: block; font-size: 52px; text-shadow: 0 0 24px var(--cyan); } .rban small { color: var(--yellow); font-weight: 900; letter-spacing: .1em; }
+.rban.bum b { color: var(--yellow); text-shadow: 0 0 24px #ffb13d; }
+.rc { top: 220px; width: 240px; height: 336px; z-index: 6; }
+.rnum { position: absolute; top: 566px; width: 240px; text-align: center; font-size: 56px; color: #fff; -webkit-text-stroke: 3px #07070f; paint-order: stroke; z-index: 7; }
+.rnum.win { color: var(--yellow); text-shadow: 0 0 24px var(--yellow); }
+.fin { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; z-index: 30; background: rgba(5,4,13,.55); }
+.fin b { font-size: 130px; line-height: 1; } .fin b.v { color: var(--yellow); text-shadow: 0 0 40px #ffb13d, 8px 8px 0 var(--pink); } .fin b.d { color: var(--pink); }
+.fin span { font-size: 44px; margin-top: 10px; } .fin small { color: #cfcbe8; font-weight: 700; font-size: 18px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div id="cam" class="layer">
+    <div id="arena" class="layer"></div>
+    <canvas id="fxBack" class="layer" width="1280" height="720"></canvas>
+    <div id="scenes" class="layer"></div>
+    <canvas id="fx" class="layer" width="1280" height="720"></canvas>
+  </div>
+  <div class="layer halftone"></div><div class="layer scan"></div><div class="layer vignette"></div>
+  <div id="impact" class="layer"></div><div id="flash" class="layer"></div>
+</div></div>
+<div id="ui"><button id="replay">↻ Replay</button></div>
+<div id="cap">SHŌKAN · cinematic preview (prototype, not in the game yet)</div>
+<script>
+'use strict';
+const IMG = 'https://s4.anilist.co/file/anilistcdn/character/large/';
+const C = {
+  guts: { n: 'Guts', a: 'Berserk', img: 'b422-XTaiTuvRohsV.png' },
+  itachi: { n: 'Itachi Uchiha', a: 'Naruto', img: 'b14-9Kb1E5oel1ke.png' },
+  accel: { n: 'Accelerator', a: 'A Certain Magical Index', img: 'b13917-160NVNDNgywA.png', tier: 'LEGENDARY', tc: '#ffb13d' },
+  killua: { n: 'Killua Zoldyck', a: 'Hunter x Hunter', img: 'b27-Z5O02kQUydpT.jpg', tier: 'MYTHIC', tc: '#22e4ff' },
+  rengoku: { n: 'Kyoujurou Rengoku', a: 'Demon Slayer', img: 'b129133-VlTPowwt68rJ.png', tier: 'LEGENDARY', tc: '#ff6a2b' },
+};
+const $ = (s, el = document) => el.querySelector(s);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const stage = $('#stage'), cam = $('#cam'), scenes = $('#scenes');
+const fit = () => { const k = Math.min(innerWidth / 1280, innerHeight / 720); stage.style.transform = `scale(${k})`; };
+addEventListener('resize', fit); fit();
+const img = (k) => IMG + C[k].img;
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+const anim = (node, kf, o) => node.animate(kf, { fill: 'both', easing: 'cubic-bezier(.2,.8,.2,1)', ...o });
+const ease = { snap: 'cubic-bezier(.1,1.4,.3,1)', out: 'cubic-bezier(.16,1,.3,1)', in: 'cubic-bezier(.7,0,.84,0)' };
+function shake(mag = 14, dur = 380) {
+  const f = []; for (let i = 0; i < 9; i++) f.push({ transform: `translate(${(Math.random() - 0.5) * mag * (1 - i / 9)}px, ${(Math.random() - 0.5) * mag * (1 - i / 9)}px)` });
+  f.push({ transform: 'translate(0,0)' }); stage.animate(f, { duration: dur });
+}
+function flash(o = 0.9, dur = 260) { $('#flash').animate([{ opacity: o }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); }
+// manga impact frame: two quick inverted frames
+async function impact() { const n = $('#impact'); n.style.opacity = 1; await wait(55); n.style.opacity = 0; await wait(45); n.style.opacity = 1; await wait(45); n.style.opacity = 0; }
+
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ---------- particle / fx engine ----------
+const HOOKS = [];
+const fx = $('#fx').getContext('2d'), fxb = $('#fxBack').getContext('2d');
+const P = { rain: false, lines: 0, linesCol: '#fff', cx: 640, cy: 360, eq: [], bolts: [], fire: [], embers: [], orb: null, beam: 0, trail: [] };
+const EQ = ['f(x) → ∞', '∇·v = 0', 'Σ F = ma', 'E = mc²', 'v⃗ = −v⃗', 'dθ/dt', '∂/∂x', 'P(win) = 1', '∫ F·dx', 'x ↦ −x', 'λ = h/p', 'Δv'];
+let drops = Array.from({ length: 140 }, () => ({ x: Math.random() * 1400, y: Math.random() * 720, v: 14 + Math.random() * 10 }));
+function bolt(x1, y1, x2, y2, d = 0) {
+  const pts = [[x1, y1]], n = 10;
+  for (let i = 1; i < n; i++) { const t = i / n; pts.push([x1 + (x2 - x1) * t + (Math.random() - 0.5) * 80, y1 + (y2 - y1) * t + (Math.random() - 0.5) * 40]); }
+  pts.push([x2, y2]); P.bolts.push({ pts, life: 1 });
+  if (d < 1) for (let i = 0; i < 2; i++) { const p = pts[2 + (Math.random() * 6 | 0)]; bolt(p[0], p[1], p[0] + (Math.random() - 0.5) * 300, p[1] + 100 + Math.random() * 200, d + 1); }
+}
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(50, now - last) / 16.67; last = now;
+  fx.clearRect(0, 0, 1280, 720); fxb.clearRect(0, 0, 1280, 720);
+  if (P.rain) { fxb.strokeStyle = 'rgba(170, 190, 255, 0.28)'; fxb.lineWidth = 1.2; fxb.beginPath();
+    for (const d of drops) { d.y += d.v * dt; d.x -= d.v * 0.25 * dt; if (d.y > 740) { d.y = -20; d.x = Math.random() * 1400; } fxb.moveTo(d.x, d.y); fxb.lineTo(d.x + 4, d.y - 18); } fxb.stroke(); }
+  // radial speed lines (manga focus lines)
+  if (P.lines > 0.01) { fx.save(); fx.globalAlpha = P.lines; fx.fillStyle = P.linesCol;
+    for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, r0 = 170 + Math.random() * 160, w = 0.006 + Math.random() * 0.012;
+      fx.beginPath(); fx.moveTo(P.cx + Math.cos(a) * r0, P.cy + Math.sin(a) * r0); fx.lineTo(P.cx + Math.cos(a - w) * 1100, P.cy + Math.sin(a - w) * 1100); fx.lineTo(P.cx + Math.cos(a + w) * 1100, P.cy + Math.sin(a + w) * 1100); fx.fill(); }
+    fx.restore(); }
+  // floating equations / vectors (tech style)
+  for (const e of P.eq) { e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.vr * dt; e.a = Math.min(1, e.a + 0.04 * dt);
+    fx.save(); fx.translate(e.x, e.y); fx.rotate(e.r); fx.globalAlpha = e.a * e.o * 0.85; fx.fillStyle = e.c; fx.font = `700 ${e.s}px 'Zen Kaku Gothic New', serif`; fx.shadowColor = e.c; fx.shadowBlur = 14;
+    if (e.arrow) { fx.strokeStyle = e.c; fx.lineWidth = 3; fx.beginPath(); fx.moveTo(-e.s, 0); fx.lineTo(e.s, 0); fx.lineTo(e.s - 14, -9); fx.moveTo(e.s, 0); fx.lineTo(e.s - 14, 9); fx.stroke(); }
+    else if (e.ring) { fx.strokeStyle = e.c; fx.lineWidth = 2; fx.beginPath(); fx.arc(0, 0, e.s, 0, Math.PI * 1.6); fx.stroke(); }
+    else fx.fillText(e.t, 0, 0); fx.restore(); }
+  // lightning
+  P.bolts = P.bolts.filter((b) => (b.life -= 0.09 * dt) > 0);
+  for (const b of P.bolts) { for (const [w, c] of [[12, 'rgba(80, 170, 255, 0.35)'], [5, 'rgba(160, 230, 255, 0.8)'], [2, '#fff']]) { fx.save(); fx.globalAlpha = b.life; fx.strokeStyle = c; fx.lineWidth = w; fx.shadowColor = '#5ac8ff'; fx.shadowBlur = 25; fx.beginPath(); b.pts.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y))); fx.stroke(); fx.restore(); } }
+  // fire
+  if (P.fireOn) for (let i = 0; i < 9 * dt; i++) P.fire.push({ x: P.fx0 + Math.random() * P.fw, y: 740, vx: (Math.random() - 0.5) * 2, vy: -(6 + Math.random() * 9), s: 30 + Math.random() * 60, life: 1 });
+  fx.save(); fx.globalCompositeOperation = 'lighter';
+  P.fire = P.fire.filter((f) => (f.life -= 0.022 * dt) > 0);
+  for (const f of P.fire) { f.x += f.vx * dt + Math.sin(f.y / 40) * 0.8; f.y += f.vy * dt; const r = f.s * f.life, g = fx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+    g.addColorStop(0, `rgba(255, 230, 150, ${0.5 * f.life})`); g.addColorStop(0.4, `rgba(255, 110, 30, ${0.35 * f.life})`); g.addColorStop(1, 'rgba(200, 20, 0, 0)'); fx.fillStyle = g; fx.fillRect(f.x - r, f.y - r, r * 2, r * 2); }
+  if (P.fireOn && Math.random() < 0.6) P.embers.push({ x: P.fx0 + Math.random() * P.fw, y: 720, vx: (Math.random() - 0.5) * 4, vy: -(4 + Math.random() * 7), life: 1 });
+  P.embers = P.embers.filter((e) => (e.life -= 0.012 * dt) > 0);
+  for (const e of P.embers) { e.x += e.vx * dt; e.y += e.vy * dt; fx.fillStyle = `rgba(255, ${150 + 80 * e.life | 0}, 60, ${e.life})`; fx.fillRect(e.x, e.y, 3, 3); }
+  // hollow-purple style orb + beam
+  if (P.orb) { const o = P.orb; o.t += dt; const r = o.r * (1 + Math.sin(o.t / 3) * 0.06), g = fx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
+    g.addColorStop(0, 'rgba(255, 235, 235, 1)'); g.addColorStop(0.3, 'rgba(255, 40, 60, 0.95)'); g.addColorStop(0.7, 'rgba(150, 0, 20, 0.5)'); g.addColorStop(1, 'rgba(60, 0, 0, 0)'); fx.fillStyle = g; fx.fillRect(o.x - r, o.y - r, r * 2, r * 2); }
+  if (P.beam > 0.01) { const y = P.beamY, h = 150 * P.beam, g = fx.createLinearGradient(0, y - h, 0, y + h);
+    g.addColorStop(0, 'rgba(200, 0, 30, 0)'); g.addColorStop(0.5, `rgba(255, 210, 210, ${P.beam})`); g.addColorStop(1, 'rgba(200, 0, 30, 0)'); fx.fillStyle = g; fx.fillRect(P.beamX0, y - h, P.beamX1 - P.beamX0, h * 2); }
+  fx.restore();
+  for (const h of HOOKS) h(dt);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+const tween = (obj, key, to, ms) => new Promise((res) => { const from = obj[key], t0 = performance.now(); const st = (n) => { const k = Math.min(1, (n - t0) / ms); obj[key] = from + (to - from) * (1 - Math.pow(1 - k, 3)); k < 1 ? requestAnimationFrame(st) : res(); }; requestAnimationFrame(st); });
+// ---------- 2.5D rooftop: painted layers that move at different speeds ----------
+const LW = 1600, LH = 900; // layers are bigger than the stage so the camera can move
+const CAMV = { x: 0, y: 0, z: 1 };
+const LAYERS = [];
+function layerCanvas(depth, paint, blur = 0) {
+  const cv = document.createElement('canvas'); cv.width = LW; cv.height = LH; cv.className = 'plx';
+  const g = cv.getContext('2d'); paint(g); if (blur) cv.style.filter = `blur(${blur}px)`;
+  $('#arena').append(cv); LAYERS.push({ el: cv, d: depth }); return cv;
+}
+function glow(g, x, y, r, col, a = 1) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+const BLINK = [], FLICK = [];
+(function paintRooftop() {
+  const rnd = mulberry(23);
+  // 0. sky, stars, moon with halo, thin clouds
+  layerCanvas(0.03, (g) => {
+    const sk = g.createLinearGradient(0, 0, 0, LH); sk.addColorStop(0, '#05061c'); sk.addColorStop(0.45, '#14154a'); sk.addColorStop(0.75, '#2d2366'); sk.addColorStop(1, '#4a2f6e'); g.fillStyle = sk; g.fillRect(0, 0, LW, LH);
+    for (let i = 0; i < 260; i++) { const a = rnd(); g.fillStyle = `rgba(255,255,255,${0.2 + a * 0.7})`; g.fillRect(rnd() * LW, rnd() * LH * 0.6, a > 0.9 ? 2 : 1, a > 0.9 ? 2 : 1); }
+    const mx = 800, my = 210;
+    glow(g, mx, my, 420, 'rgba(120,110,255,A)', 0.22); glow(g, mx, my, 220, 'rgba(220,215,255,A)', 0.35);
+    const mg = g.createRadialGradient(mx - 25, my - 25, 10, mx, my, 110); mg.addColorStop(0, '#fffdf4'); mg.addColorStop(0.7, '#ece8ff'); mg.addColorStop(1, '#bdb6ee'); g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 105, 0, 7); g.fill();
+    g.fillStyle = 'rgba(160,150,220,.25)'; for (const [x, y, r] of [[770, 180, 18], [835, 240, 12], [800, 250, 8], [760, 230, 7]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    g.save(); g.filter = 'blur(18px)'; for (const [x, y, w, h, al] of [[520, 300, 260, 26, .5], [980, 260, 320, 30, .45], [300, 380, 380, 34, .4], [1150, 360, 300, 28, .35], [700, 120, 200, 16, .25]]) { g.fillStyle = `rgba(70,60,140,${al})`; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill(); } g.restore();
+  });
+  // building painter: flat block, two-tone shading, window grid, moon-side rim light
+  const tower = (g, x, w, top, base, col, dark, winP, rim, depthFade) => {
+    g.fillStyle = col; g.fillRect(x, top, w, base - top);
+    g.fillStyle = dark; g.fillRect(x + w * 0.62, top, w * 0.38, base - top);
+    if (rim) { g.fillStyle = rim; g.fillRect(x + (x + w / 2 < 800 ? w - 3 : 0), top, 3, base - top); g.fillRect(x, top, w, 2); }
+    for (let wy = top + 12; wy < base - 10; wy += 16) for (let wx = x + 7; wx < x + w - 9; wx += 13) {
+      const r = rnd(); if (r < winP) { const warm = rnd() < 0.78; g.fillStyle = warm ? `rgba(255,${200 + rnd() * 40 | 0},${130 + rnd() * 60 | 0},${0.45 + rnd() * 0.5})` : 'rgba(140,230,255,.8)'; g.fillRect(wx, wy, 6, 8); if (rnd() < 0.04) FLICK.push({ x: wx, y: wy, layer: LAYERS.length }); }
+      else { g.fillStyle = 'rgba(0,0,10,.25)'; g.fillRect(wx, wy, 6, 8); }
+    }
+    if (depthFade) { const hz = g.createLinearGradient(0, top, 0, base); hz.addColorStop(0, depthFade); hz.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hz; g.fillRect(x, top, w, base - top); }
+  };
+  // 1. far skyline in blue haze
+  layerCanvas(0.1, (g) => {
+    for (let x = -20; x < LW; x += 46 + rnd() * 40) { const w = 40 + rnd() * 70, h = 120 + rnd() * 230; tower(g, x, w, 560 - h, 700, '#262a66', '#1f2258', 0.16, null, 'rgba(70,70,150,.55)'); if (rnd() < 0.3) { g.fillStyle = '#262a66'; g.fillRect(x + w / 2, 560 - h - 30, 2, 30); } }
+    const hz = g.createLinearGradient(0, 420, 0, 700); hz.addColorStop(0, 'rgba(60,50,130,0)'); hz.addColorStop(1, 'rgba(90,60,150,.6)'); g.fillStyle = hz; g.fillRect(0, 420, LW, 280);
+  });
+  // 2. mid buildings, rim light, neon signs, antennas
+  layerCanvas(0.25, (g) => {
+    const xs = [[0, 150, 330], [170, 120, 260], [330, 170, 380], [1090, 160, 400], [1270, 130, 300], [1420, 180, 350]];
+    for (const [x, w, h] of xs) { tower(g, x, w, 640 - h, 760, '#15173a', '#0f1030', 0.3, 'rgba(190,180,255,.55)'); g.fillStyle = '#15173a'; g.fillRect(x + w * 0.3, 640 - h - 50, 3, 50); BLINK.push({ x: x + w * 0.3 + 1, y: 640 - h - 52, layer: LAYERS.length, p: rnd() * 6 }); }
+    // vertical neon signs
+    const sign = (x, y, txt, col) => { g.fillStyle = 'rgba(10,8,25,.95)'; g.fillRect(x - 4, y - 6, 46, txt.length * 44 + 10); g.save(); g.shadowColor = col; g.shadowBlur = 22; g.fillStyle = col; g.font = "34px 'Yuji Syuku', serif"; [...txt].forEach((ch, i) => g.fillText(ch, x + 2, y + 34 + i * 44)); g.restore(); glow(g, x + 20, y + txt.length * 22, 90, col.replace(')', ',A)').replace('rgb', 'rgba'), 0.25); };
+    sign(250, 300, '居酒屋', 'rgb(255,60,140)'); sign(1180, 260, '召喚', 'rgb(40,230,255)');
+  });
+  // 3. near rooftop props: water tower, AC units, vents (edges only, the middle stays open)
+  layerCanvas(0.5, (g) => {
+    const wt = (x, y) => { g.strokeStyle = '#06061a'; g.lineWidth = 8; for (const lx of [x + 10, x + 150]) { g.beginPath(); g.moveTo(lx, y + 150); g.lineTo(lx, y + 330); g.stroke(); }
+      g.lineWidth = 4; g.beginPath(); g.moveTo(x + 10, y + 180); g.lineTo(x + 150, y + 300); g.moveTo(x + 150, y + 180); g.lineTo(x + 10, y + 300); g.stroke();
+      g.fillStyle = '#0b0b24'; g.fillRect(x - 10, y + 20, 180, 140); g.fillStyle = '#080818'; g.fillRect(x + 100, y + 20, 70, 140);
+      g.fillStyle = 'rgba(200,190,255,.6)'; g.fillRect(x - 10, y + 20, 3, 140); for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - 10, y + 45 + i * 30, 180, 4); }
+      g.fillStyle = '#0b0b24'; g.beginPath(); g.moveTo(x - 20, y + 22); g.lineTo(x + 80, y - 40); g.lineTo(x + 180, y + 22); g.fill(); g.fillStyle = 'rgba(200,190,255,.5)'; g.beginPath(); g.moveTo(x - 20, y + 22); g.lineTo(x + 80, y - 40); g.lineTo(x + 84, y - 36); g.lineTo(x - 14, y + 22); g.fill(); };
+    wt(1260, 300);
+    const ac = (x, y, w, h) => { g.fillStyle = '#0d0d28'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(190,180,255,.35)'; g.fillRect(x, y, w, 2); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; for (let i = 8; i < w - 6; i += 9) { g.beginPath(); g.moveTo(x + i, y + 8); g.lineTo(x + i, y + h - 6); g.stroke(); } g.fillStyle = '#121236'; g.beginPath(); g.arc(x + w * 0.7, y + h / 2, h * 0.3, 0, 7); g.fill(); };
+    ac(290, 560, 150, 90); ac(440, 590, 110, 70); ac(1180, 600, 130, 80);
+    g.fillStyle = '#0b0b24'; g.fillRect(250, 470, 26, 180); g.fillRect(240, 460, 46, 18); // vent pipe
+  });
+  // 4. the rooftop floor: perspective tiles, a wet sheen that reflects the moon and neon, the arena ring
+  layerCanvas(0.6, (g) => {
+    g.save(); const top = 650; const fl = g.createLinearGradient(0, top, 0, LH); fl.addColorStop(0, '#16163a'); fl.addColorStop(1, '#07071a'); g.fillStyle = fl; g.fillRect(0, top, LW, LH - top);
+    g.strokeStyle = 'rgba(120,110,220,.18)'; g.lineWidth = 1.5; for (let i = -20; i <= 20; i++) { g.beginPath(); g.moveTo(800 + i * 30, top); g.lineTo(800 + i * 170, LH); g.stroke(); }
+    for (let y = top, k = 6; y < LH; y += k, k *= 1.35) { g.beginPath(); g.moveTo(0, y); g.lineTo(LW, y); g.stroke(); }
+    g.globalCompositeOperation = 'lighter';
+    g.filter = 'blur(10px)';
+    for (const [x, col, w, al] of [[800, 'rgba(220,215,255,A)', 110, 0.22], [270, 'rgba(255,60,140,A)', 34, 0.4], [1200, 'rgba(40,230,255,A)', 34, 0.4]]) { const rg = g.createLinearGradient(0, top, 0, LH); rg.addColorStop(0, col.replace('A', al)); rg.addColorStop(0.6, col.replace('A', al * 0.3)); rg.addColorStop(1, col.replace('A', 0)); g.fillStyle = rg;
+      g.beginPath(); g.moveTo(x - w * 0.3, top); for (let y = top; y <= LH; y += 20) g.lineTo(x - w * (0.3 + (y - top) / (LH - top) * 0.4) + Math.sin(y / 14) * 6, y); for (let y = LH; y >= top; y -= 20) g.lineTo(x + w * (0.3 + (y - top) / (LH - top) * 0.4) + Math.sin(y / 14 + 1) * 6, y); g.fill(); }
+    g.filter = 'none';
+    g.restore();
+    g.save(); g.translate(800, 760); g.scale(1, 0.2); g.lineWidth = 8; g.strokeStyle = 'rgba(255,255,255,.85)'; g.shadowColor = '#22e4ff'; g.shadowBlur = 30; g.beginPath(); g.arc(0, 0, 420, 0, 7); g.stroke();
+    g.lineWidth = 5; g.strokeStyle = 'rgba(255,46,136,.7)'; g.shadowColor = '#ff2e88'; g.beginPath(); g.arc(0, 0, 330, 0, 7); g.stroke(); g.restore();
+  });
+  // 5. foreground: railing and a hanging cable, softly blurred, moves fastest
+  layerCanvas(1.0, (g) => {
+    g.fillStyle = '#020208'; g.fillRect(0, 800, 380, 14); for (let x = 10; x < 380; x += 40) g.fillRect(x, 800, 8, 100);
+    g.fillRect(1260, 790, 340, 14); for (let x = 1270; x < 1600; x += 40) g.fillRect(x, 790, 8, 110);
+    g.strokeStyle = '#020208'; g.lineWidth = 6; g.beginPath(); g.moveTo(-10, 60); g.quadraticCurveTo(250, 190, 520, 40); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(1100, -10); g.quadraticCurveTo(1350, 150, 1610, 90); g.stroke();
+  }, 2.5);
+})();
+// living details: antenna lights blink, a few windows flicker, steam rises, light motes drift
+const DYN = document.createElement('canvas'); DYN.width = LW; DYN.height = LH; DYN.className = 'plx'; $('#arena').insertBefore(DYN, LAYERS[3].el); LAYERS.push({ el: DYN, d: 0.25 });
+const dg = DYN.getContext('2d'); let steam = [], motes = Array.from({ length: 40 }, () => ({ x: Math.random() * 1280, y: Math.random() * 720, v: 0.2 + Math.random() * 0.4, a: Math.random() }));
+HOOKS.push((dt) => {
+  const t = performance.now() / 1000; dg.clearRect(0, 0, LW, LH);
+  for (const b of BLINK) if (Math.sin(t * 2 + b.p) > 0.6) glow(dg, b.x, b.y, 14, 'rgba(255,40,60,A)', 1);
+  for (const f of FLICK) if (f.layer === 2) if (Math.sin(t * 9 + f.x) > 0.2) { dg.fillStyle = 'rgba(255,240,200,.95)'; dg.fillRect(f.x, f.y, 6, 8); }
+  if (Math.random() < 0.3 * dt) steam.push({ x: 263, y: 455, r: 10, a: 0.35 });
+  fxb.save(); for (const s of steam) { s.y -= 0.9 * dt; s.x += 0.4 * dt; s.r += 0.35 * dt; s.a -= 0.003 * dt; const px = s.x - 160 - CAMV.x * 0.5, py = s.y - 90 - CAMV.y * 0.5; const gr = fxb.createRadialGradient(px, py, 0, px, py, s.r); gr.addColorStop(0, `rgba(180,175,230,${Math.max(0, s.a)})`); gr.addColorStop(1, 'rgba(180,175,230,0)'); fxb.fillStyle = gr; fxb.fillRect(px - s.r, py - s.r, s.r * 2, s.r * 2); }
+  steam = steam.filter((s) => s.a > 0); fxb.restore();
+  for (const m of motes) { m.y -= m.v * dt; m.x += Math.sin(m.y / 60) * 0.3; if (m.y < -10) { m.y = 730; m.x = Math.random() * 1280; } fxb.fillStyle = `rgba(200,190,255,${0.25 + 0.35 * Math.abs(Math.sin(t + m.a * 6))})`; fxb.fillRect(m.x, m.y, 2, 2); }
+  // the camera: each layer shifts and scales by its depth
+  for (const L of LAYERS) { const k = 1 + (CAMV.z - 1) * L.d; L.el.style.transform = `translate(${-160 - CAMV.x * L.d}px, ${-90 - CAMV.y * L.d}px) scale(${k})`; }
+});
+const camTo = (x, y, z, ms) => Promise.all([tween(CAMV, 'x', x, ms), tween(CAMV, 'y', y, ms), tween(CAMV, 'z', z, ms)]);
+
+function clearFx() { P.eq = []; P.bolts = []; P.fireOn = false; P.orb = null; P.beam = 0; P.lines = 0; }
+function scene(html) { const s = el(`<div class="scene">${html}</div>`); scenes.append(s); s.style.opacity = 1; return s; }
+
+// ---------- 1. arena title ----------
+async function arenaTitle() {
+  anim(cam, [{ transform: 'scale(1.22) translateY(30px)' }, { transform: 'scale(1) translateY(0)' }], { duration: 3000, easing: ease.out });
+  anim($('#city'), [{ transform: 'translateX(40px)' }, { transform: 'translateX(0)' }], { duration: 3000, easing: ease.out });
+  anim($('#moon'), [{ transform: 'translateY(30px)', opacity: 0.4 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 2600, easing: ease.out });
+  const s = scene(`<div class="bigk brush">屋上</div><div class="ttl"><small>ARENA</small><b class="disp">ROOFTOP AT NIGHT</b><i></i></div>`);
+  anim($('.bigk', s), [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], { duration: 1600, delay: 300 });
+  anim($('.ttl small', s), [{ opacity: 0, letterSpacing: '1em' }, { opacity: 1, letterSpacing: '0.35em' }], { duration: 900, delay: 500 });
+  anim($('.ttl b', s), [{ opacity: 0, transform: 'translateX(-80px)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 900, delay: 650, easing: ease.out });
+  anim($('.ttl i', s), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 700, delay: 1000, easing: ease.out });
+  await wait(2700);
+  await anim(s, [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 300 }).finished; s.remove();
+}
+
+// ---------- 2. entrances: cut-up manga panels ----------
+async function entrance(k, who, side) {
+  const L = side === 'l';
+  const s = scene(`<div class="layer" style="background:#07070f"></div><div class="panels">
+      <div class="pn" style="left:${L ? 40 : 520}px;top:60px;width:720px;height:250px;transform:skewX(-8deg)"><img src="${img(k)}" style="object-position:50% 22%;transform:scale(2.2)"><div class="ht"></div></div>
+      <div class="pn" style="left:${L ? 40 : 520}px;top:330px;width:340px;height:330px;transform:skewX(-8deg)"><img src="${img(k)}" style="object-position:50% 60%;transform:scale(1.6)"><div class="ht"></div></div>
+      <div class="pn" style="left:${L ? 400 : 880}px;top:330px;width:360px;height:330px;transform:skewX(-8deg)"><img src="${img(k)}" style="object-position:50% 35%;transform:scale(1.25) scaleX(-1)"><div class="ht"></div></div>
+      <div class="pn" style="left:${L ? 800 : 40}px;top:40px;width:440px;height:640px"><img src="${img(k)}" style="object-position:50% 20%"><div class="ht"></div></div>
+    </div>
+    <div class="plate" style="${L ? 'left:820px' : 'left:60px'};bottom:70px"><small>${L ? 'PLAYER 1' : 'PLAYER 2'}</small><b class="disp">${who}</b></div>
+    <div class="sfxk brush" style="${L ? 'left:860px' : 'left:120px'};top:70px">ゴゴゴ</div>`);
+  P.cx = L ? 1020 : 260; P.cy = 360; P.lines = 0;
+  const pn = [...s.querySelectorAll('.pn')], dir = L ? -1 : 1;
+  // panels slam in one after another, the big portrait last
+  for (let i = 0; i < 3; i++) anim(pn[i], [{ transform: `translateX(${dir * 900}px) skewX(-8deg)` }, { transform: 'translateX(0) skewX(-8deg)' }], { duration: 380, delay: i * 140, easing: ease.out });
+  for (let i = 0; i < 3; i++) anim($('img', pn[i]), [{ translate: `${-dir * 60}px 0` }, { translate: `${dir * 30}px 0` }], { duration: 2200, delay: i * 140, easing: 'linear' });
+  anim(pn[3], [{ transform: 'scale(1.6)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 320, delay: 560, easing: ease.snap });
+  anim($('img', pn[3]), [{ transform: 'scale(1.18)' }, { transform: 'scale(1.0)' }], { duration: 2200, delay: 560, easing: 'linear' });
+  await wait(560); shake(18); flash(0.7); tween(P, 'lines', 0.55, 200);
+  anim($('.plate', s), [{ transform: `skewX(-12deg) translateX(${-dir * 300}px)`, opacity: 0 }, { transform: 'skewX(-12deg)', opacity: 1 }], { duration: 400, delay: 120, easing: ease.out });
+  anim($('.sfxk', s), [{ opacity: 0, transform: 'rotate(-12deg) scale(2)' }, { opacity: 1, transform: 'rotate(-12deg) scale(1)' }], { duration: 300, delay: 250, easing: ease.snap });
+  await wait(1500);
+  tween(P, 'lines', 0, 200);
+  await anim(s, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: L ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }], { duration: 280, easing: ease.in }).finished; s.remove();
+}
+
+// ---------- 3. VS ----------
+async function versus() {
+  const s = scene(`<div class="shadow" style="left:170px;top:600px"></div><div class="shadow" style="left:890px;top:600px"></div>
+    <div class="fcard" id="fA" style="left:165px;top:250px;--gl:rgba(255,46,136,.7)"><img src="${img('guts')}"><div class="nm">TarnishedShura</div></div>
+    <div class="fcard" id="fB" style="left:885px;top:250px;--gl:rgba(34,228,255,.7)"><img src="${img('itachi')}"><div class="nm">Tony</div></div>
+    <div id="vs" class="disp">VS</div>`);
+  anim($('#fA', s), [{ transform: 'translateX(-500px) rotate(-8deg)' }, { transform: 'rotate(-3deg)' }], { duration: 500, easing: ease.out });
+  anim($('#fB', s), [{ transform: 'translateX(500px) rotate(8deg)' }, { transform: 'rotate(3deg)' }], { duration: 500, easing: ease.out });
+  await wait(420); shake(10);
+  anim($('#vs', s), [{ transform: 'translate(-50%,-50%) scale(3)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 280, easing: ease.snap });
+  await wait(260); shake(22); flash(0.6); P.cx = 640; P.cy = 300; tween(P, 'lines', 0.35, 150);
+  await wait(800);
+  // the slash: line wipes across, then the frame splits along it
+  const sl = el('<div class="slash"></div>'); s.append(sl);
+  await anim(sl, [{ transform: 'rotate(-18deg) scaleX(0)' }, { transform: 'rotate(-18deg) scaleX(1)' }], { duration: 160, easing: ease.in }).finished;
+  impact(); shake(26);
+  const top = el('<div class="half" style="clip-path:polygon(0 0,100% 0,100% 25%,0 66%)"></div>'), bot = el('<div class="half" style="clip-path:polygon(0 66%,100% 25%,100% 100%,0 100%)"></div>');
+  for (const h of [top, bot]) h.append(cam.cloneNode(true)); stage.append(top, bot); cam.style.visibility = 'hidden';
+  anim(top, [{ transform: 'none' }, { transform: 'translate(-40px,-26px)' }], { duration: 500, easing: ease.out });
+  anim(bot, [{ transform: 'none' }, { transform: 'translate(40px,26px)' }], { duration: 500, easing: ease.out });
+  await wait(650);
+  await Promise.all([top, bot].map((h) => anim(h, [{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).finished));
+  top.remove(); bot.remove(); cam.style.visibility = ''; 
+  P.lines = 0; s.remove();
+}
+
+// ---------- 4. THE DRAFT: ink splash title ----------
+async function draftTitle() {
+  const s = scene(`<div class="layer" style="background:rgba(5,4,13,.55)"></div><div id="ink"><svg viewBox="0 0 1100 520"><path fill="#07070f" d="M70,260 C90,120 300,70 520,95 C720,60 960,80 1040,210 C1090,300 1010,420 820,440 C640,470 420,470 240,430 C110,400 55,350 70,260 Z M980,150 l70,-40 l-30,60 z M90,400 l-60,40 l70,-10 z M600,470 l20,45 l10,-45 z"/></svg></div>
+    <div id="draftT" class="disp">THE DRAFT</div><div id="seal" class="brush">選</div>`);
+  anim($('svg', s), [{ transform: 'scale(0.1) rotate(-10deg)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], { duration: 420, easing: ease.out });
+  await wait(200);
+  anim($('#draftT', s), [{ clipPath: 'inset(0 100% 0 0)', letterSpacing: '0.3em' }, { clipPath: 'inset(0 0 0 0)', letterSpacing: '0.04em' }], { duration: 520, easing: ease.out });
+  await wait(600); shake(12);
+  anim($('#seal', s), [{ transform: 'scale(2.6) rotate(25deg)', opacity: 0 }, { transform: 'scale(1) rotate(-6deg)', opacity: 1 }], { duration: 220, easing: ease.snap });
+  await wait(1100);
+  await anim(s, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.15)' }], { duration: 300 }).finished; s.remove();
+}
+
+// ---------- 5. draw splashes, one effect style each ----------
+async function drawSplash(k, style) {
+  const c = C[k], L = style === 'fire';
+  const s = scene(`<div class="layer" style="background:${style === 'tech' ? 'radial-gradient(circle at 40% 50%,#1a1a2e,#05040d 70%)' : style === 'bolt' ? 'radial-gradient(circle at 40% 50%,#08203a,#02030a 70%)' : 'radial-gradient(circle at 40% 60%,#3a0c02,#0a0200 70%)'}"></div>
+    <div class="yourdraw">YOUR DRAW</div>
+    <div class="panels">
+      <div class="pn" style="left:60px;top:90px;width:300px;height:250px;transform:rotate(-3deg)"><img src="${img(k)}" style="object-position:50% 18%;transform:scale(2.4)"><div class="ht"></div></div>
+      <div class="pn" style="left:60px;top:360px;width:300px;height:280px;transform:rotate(2deg)"><img src="${img(k)}" style="object-position:50% 70%;transform:scale(1.7)"><div class="ht"></div></div>
+      <div class="pn" id="hero" style="left:385px;top:70px;width:400px;height:580px"><img src="${img(k)}" style="object-position:50% 15%"><div class="ht"></div></div>
+    </div>
+    <div class="drawlbl" style="--tc:${c.tc}"><small>DRAWN</small><b class="disp" style="font-size:${Math.min(54, Math.floor(390 / (Math.max(...c.n.split(' ').map((w) => w.length)) * 0.78)))}px">${c.n.toUpperCase()}</b><span>${c.a}</span><span class="tier">${c.tier}</span></div>`);
+  const pn = [...s.querySelectorAll('.pn')];
+  anim(pn[0], [{ transform: 'translateY(-500px) rotate(-3deg)' }, { transform: 'rotate(-3deg)' }], { duration: 300, easing: ease.out });
+  anim(pn[1], [{ transform: 'translateY(500px) rotate(2deg)' }, { transform: 'rotate(2deg)' }], { duration: 300, delay: 90, easing: ease.out });
+  anim($('img', pn[0]), [{ translate: '0 20px' }, { translate: '0 -20px' }], { duration: 2400, easing: 'linear' });
+  anim($('img', pn[1]), [{ translate: '-20px 0' }, { translate: '20px 0' }], { duration: 2400, easing: 'linear' });
+  if (style === 'tech') {
+    for (let i = 0; i < 26; i++) { const t = EQ[i % EQ.length]; P.eq.push({ t, x: 60 + Math.random() * 1160, y: 60 + Math.random() * 600, vx: (Math.random() - 0.5) * 0.8, vy: (Math.random() - 0.5) * 0.8, r: (Math.random() - 0.5) * 0.4, vr: (Math.random() - 0.5) * 0.006, a: 0, o: 0.5 + Math.random() * 0.5, s: 18 + Math.random() * 22, c: Math.random() < 0.7 ? '#e8e6ff' : '#ff3d5a', arrow: i % 7 === 3, ring: i % 9 === 5 }); }
+  }
+  if (style === 'fire') { P.fireOn = true; P.fx0 = 360; P.fw = 560; }
+  await wait(250);
+  anim(pn[2], [{ transform: 'scale(1.5)', opacity: 0, filter: 'brightness(4) contrast(2)' }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 300, easing: ease.snap });
+  anim($('img', pn[2]), [{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 2600, easing: 'linear' });
+  await wait(120); impact(); shake(20); P.cx = 620; P.cy = 300; P.linesCol = style === 'fire' ? '#ffb070' : style === 'bolt' ? '#bfe9ff' : '#fff'; tween(P, 'lines', 0.5, 120).then(() => tween(P, 'lines', 0.12, 900));
+  if (style === 'bolt') { const strike = () => { bolt(300 + Math.random() * 700, -20, 400 + Math.random() * 500, 700); flash(0.25, 120); }; strike(); setTimeout(strike, 350); setTimeout(strike, 800); setTimeout(strike, 1300); setTimeout(strike, 1800); }
+  if (style === 'tech') { for (let i = 0; i < 10; i++) P.eq.push({ x: 620, y: 360, vx: Math.cos(i / 10 * 6.28) * 7, vy: Math.sin(i / 10 * 6.28) * 7, r: i / 10 * 6.28, vr: 0, a: 1, o: 1, s: 34, c: '#ff3d5a', arrow: true }); }
+  anim($('.drawlbl', s), [{ opacity: 0, transform: 'translateX(-60px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 150, easing: ease.out });
+  anim($('.drawlbl b', s), [{ letterSpacing: '0.25em', filter: 'blur(8px)' }, { letterSpacing: '0.02em', filter: 'blur(0)' }], { duration: 600, delay: 150, easing: ease.out });
+  await wait(2100);
+  P.fireOn = false; tween(P, 'lines', 0, 200);
+  await anim(s, [{ clipPath: 'polygon(0 0,100% 0,100% 100%,0 100%)' }, { clipPath: 'polygon(0 0,0 0,0 100%,0 100%)' }], { duration: 260, easing: ease.in }).finished;
+  s.remove(); P.eq = [];
+}
+
+// ---------- draft: 8 categories, two quick/featured reveals, then the category-by-category result ----------
+const CATS8 = [['💪', 'STRENGTH'], ['⚡', 'SPEED'], ['✦', 'ABILITY'], ['⚔', 'BATTLE IQ'], ['🧠', 'INTELLIGENCE'], ['🛡', 'DURABILITY'], ['💗', 'HEART'], ['🗑', 'BUM']];
+const T = (n, img, a, tc) => ({ n, img, a, tc: tc || '#22e4ff' });
+Object.assign(C, {
+  zenitsu: { n: 'Zenitsu Agatsuma', a: 'Demon Slayer', img: 'b129131-FZrQ7lSlxmEr.png', tier: 'MYTHIC', tc: '#ffe14d' },
+  shika: { n: 'Shikamaru Nara', a: 'Naruto', img: 'b2007-QaesJlIZDifj.jpg', tier: 'MYTHIC', tc: '#8fd6ff' },
+});
+// values: the six rated categories are real ratings; Heart and Bum are stand-ins until those get rated
+const MINE = [['Guts', 'b422-XTaiTuvRohsV.png', 72], ['Zenitsu Agatsuma', 'b129131-FZrQ7lSlxmEr.png', 95], ['Anya Forger', 'b138100-4Li0tWRCa5bQ.png', 75], ['Shikamaru Nara', 'b2007-QaesJlIZDifj.jpg', 95],
+  ['Senkuu Ishigami', 'b124142-XUO1g7wRqkaT.png', 99], ['Nezuko Kamado', 'b127518-NRlq1CQ1v1ro.png', 85], ['Hitori Gotou', 'b257562-Ru35NYPfsqhY.png', 80], ['Yamcha', 'b4014-of2ONLvA7T8p.jpg', 97]];
+const THEIRS = [['Kenpachi Zaraki', 'b909-slhoFBon7oiH.jpg', 96], ['Killua Zoldyck', 'b27-Z5O02kQUydpT.jpg', 92], ['Itachi Uchiha', 'b14-9Kb1E5oel1ke.png', 96], ['Kento Nanami', 'b133704-8wLTGjc234q2.png', 85],
+  ['Light Yagami', 'b80-26EhwSsSqQ50.png', 98], ['Ryuuko Matoi', 'b83797-ix0Cl5OMfV22.png', 92], ['Chika Fujiwara', 'b121103-UGLxT8utLPnq.png', 74], ['Konata Izumi', '2169-5xDzQnt3MtQk.png', 60]];
+const slotHTML = (i, side) => `<div class="ds ${side}" data-i="${i}"><div class="dl">${CATS8[i][0]} ${CATS8[i][1]}${i > 5 ? ' <em>NEW</em>' : ''}</div><div class="dc"></div><b class="dv"></b></div>`;
+function fillSlot(slot, src) { $('.dc', slot).innerHTML = `<img src="${IMG + src}">`; slot.classList.add('full'); }
+function boardScene() {
+  return scene(`<div class="layer" style="background:linear-gradient(90deg,rgba(5,4,13,.88),rgba(5,4,13,.35) 40%,rgba(5,4,13,.35) 60%,rgba(5,4,13,.88))"></div>
+    <div class="bhead"><span class="who">TarnishedShura</span><span class="tot" id="totA">0</span><span class="vs disp">VS</span><span class="tot" id="totB">0</span><span class="who">Tony</span></div>
+    <div class="bcol l">${CATS8.map((_, i) => slotHTML(i, 'l')).join('')}</div><div class="bcol r">${CATS8.map((_, i) => slotHTML(i, 'r')).join('')}</div>`);
+}
+// quick reveal: a card flip with a thin strip of its effect, then straight to the board (for non-featured characters)
+async function quickReveal(bd, key, i) {
+  const c = C[key], q = el(`<div class="qr"><div class="qstrip" style="--tc:${c.tc}"></div><div class="fcard qc"><img src="${img(key)}"></div><div class="qn"><small>DRAWN</small><b class="disp">${c.n}</b><span>${c.a}</span></div></div>`); bd.append(q);
+  anim($('.qstrip', q), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 300, easing: ease.out });
+  await anim($('.qc', q), [{ transform: 'rotateY(90deg) scale(.8)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 350, delay: 120, easing: ease.out }).finished;
+  flash(0.2, 120); anim($('.qn', q), [{ opacity: 0, transform: 'translateX(-30px)' }, { opacity: 1, transform: 'none' }], { duration: 300 });
+  await wait(900); q.remove(); await flyTo(bd, key, i);
+}
+async function flyTo(bd, key, i) {
+  const slot = bd.querySelector(`.ds.l[data-i="${i}"] .dc`), r = slot.getBoundingClientRect(), sr = stage.getBoundingClientRect(), sc = sr.width / 1280;
+  const card = el(`<div class="fcard" style="z-index:40"><img src="${img(key)}"></div>`); scenes.append(card);
+  await anim(card, [{ left: '515px', top: '180px', width: '250px', height: '350px' }, { left: `${(r.left - sr.left) / sc}px`, top: `${(r.top - sr.top) / sc}px`, width: `${r.width / sc}px`, height: `${r.height / sc}px` }], { duration: 520, easing: 'cubic-bezier(.6,0,.2,1)' }).finished;
+  card.remove(); fillSlot(slot.parentNode, C[key].img); shake(5, 160);
+}
+// the result: each row's two cards meet in the middle, numbers count up, the winner pushes through
+async function reveal(bd) {
+  let ta = 0, tb = 0;
+  $('.bhead', bd).classList.add('on');
+  for (let i = 0; i < 8; i++) {
+    const A = MINE[i], B = THEIRS[i], bum = i === 7, aWin = bum ? A[2] > B[2] : A[2] > B[2], tie = A[2] === B[2];
+    const ban = el(`<div class="rban${bum ? ' bum' : ''}"><span>${CATS8[i][0]}</span><b class="disp">${bum ? 'BUM-OFF' : CATS8[i][1]}</b>${bum ? '<small>the bigger bum scores more</small>' : ''}</div>`); bd.append(ban);
+    const ca = el(`<div class="fcard rc" style="left:200px"><img src="${IMG + A[1]}"><div class="nm">${A[0]}</div></div>`), cb = el(`<div class="fcard rc" style="left:830px"><img src="${IMG + B[1]}"><div class="nm">${B[0]}</div></div>`);
+    const na = el('<div class="rnum disp" style="left:200px">0</div>'), nb = el('<div class="rnum disp" style="left:830px">0</div>');
+    bd.append(ca, cb, na, nb);
+    if (bum) { ca.style.filter = cb.style.filter = 'grayscale(.7)'; }
+    const sp = i < 2 || bum ? 1 : 0.62; // first rows and the Bum-off play slower, the middle rows quicker
+    anim(ban, [{ opacity: 0, transform: 'translate(-50%,-20px) scale(1.3)' }, { opacity: 1, transform: 'translate(-50%,0)' }], { duration: 260 * sp });
+    anim(ca, [{ transform: 'translateX(-500px) rotate(-10deg)' }, { transform: 'rotate(-3deg)' }], { duration: 300 * sp, easing: ease.out });
+    await anim(cb, [{ transform: 'translateX(500px) rotate(10deg)' }, { transform: 'rotate(3deg)' }], { duration: 300 * sp, easing: ease.out }).finished;
+    // clash in the middle
+    anim(ca, [{ transform: 'rotate(-3deg)' }, { transform: 'translateX(170px) rotate(2deg)', offset: 0.5 }, { transform: 'translateX(120px) rotate(0)' }], { duration: 260 * sp, easing: ease.in });
+    await anim(cb, [{ transform: 'rotate(3deg)' }, { transform: 'translateX(-170px) rotate(-2deg)', offset: 0.5 }, { transform: 'translateX(-120px) rotate(0)' }], { duration: 260 * sp, easing: ease.in }).finished;
+    impact(); shake(18); flash(0.5, 180); P.cx = 640; P.cy = 380; P.linesCol = bum ? '#ffe14d' : '#fff'; tween(P, 'lines', 0.45, 80).then(() => tween(P, 'lines', 0, 400));
+    if (bum) { const s2 = el('<div class="sfxk brush" style="left:520px;top:120px;font-size:110px;text-shadow:6px 6px 0 #ffe14d">ポテ…</div>'); bd.append(s2); anim(s2, [{ opacity: 0, transform: 'rotate(-12deg) scale(2)' }, { opacity: 1, transform: 'rotate(-12deg) scale(1)', offset: 0.3 }, { opacity: 0 }], { duration: 1400 }); }
+    await Promise.all([[na, A[2]], [nb, B[2]]].map(([n, v]) => new Promise((res) => { const o = { v: 0 }; tween(o, 'v', v, 500 * sp).then(res); const st = () => { n.textContent = Math.round(o.v); if (o.v < v - 0.5) requestAnimationFrame(st); else n.textContent = v; }; st(); })));
+    const [W, L, wn] = tie ? [null, null, null] : aWin ? [ca, cb, na] : [cb, ca, nb];
+    if (W) { anim(W, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.8) drop-shadow(0 0 30px #ffe14d)' }, { filter: 'brightness(1.1)' }], { duration: 500 * sp, fill: 'forwards' });
+      anim(L, [{ opacity: 1 }, { opacity: 0.35, filter: 'grayscale(1)' }], { duration: 400 * sp, fill: 'forwards' }); wn.classList.add('win'); }
+    ta += A[2]; tb += B[2]; $('#totA', bd).textContent = ta; $('#totB', bd).textContent = tb;
+    $(`.ds.l[data-i="${i}"] .dv`, bd).textContent = A[2]; $(`.ds.r[data-i="${i}"] .dv`, bd).textContent = B[2];
+    $(`.ds.${aWin ? 'l' : 'r'}[data-i="${i}"]`, bd).classList.add('won');
+    anim($(aWin ? '#totA' : '#totB', bd), [{ transform: 'scale(1.5)', color: '#ffe14d' }, { transform: 'scale(1)' }], { duration: 400 });
+    await wait((bum ? 1300 : 700) * sp);
+    await Promise.all([ca, cb, na, nb, ban].map((n) => anim(n, [{ opacity: getComputedStyle(n).opacity }, { opacity: 0 }], { duration: 180 }).finished));
+    [ca, cb, na, nb, ban].forEach((n) => n.remove());
+  }
+  return [ta, tb];
+}
+async function finale(bd, ta, tb) {
+  const win = ta > tb, f = el(`<div class="fin"><b class="disp ${win ? 'v' : 'd'}">${win ? 'VICTORY' : 'DEFEAT'}</b><span class="disp">${ta} – ${tb}</span><small>${win ? 'Won on the Bum-off. Yamcha carried.' : ''}</small></div>`); bd.append(f);
+  impact(); shake(24); flash(0.8);
+  anim($('b', f), [{ transform: 'scale(3)', opacity: 0, letterSpacing: '.5em' }, { transform: 'scale(1)', opacity: 1, letterSpacing: '.04em' }], { duration: 400, easing: ease.snap });
+  anim($('span', f), [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 300 }); anim($('small', f), [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 600 });
+  await wait(2600);
+}
+
+async function arenaIntro() {
+  CAMV.x = -120; CAMV.y = 80; CAMV.z = 1.35;
+  const s = scene(`<div class="ttl"><small>ARENA</small><b class="disp">ROOFTOP AT NIGHT</b><i></i></div>`);
+  camTo(60, -10, 1.0, 4200);
+  anim($('.ttl small', s), [{ opacity: 0, letterSpacing: '1em' }, { opacity: 1, letterSpacing: '0.35em' }], { duration: 900, delay: 1300 });
+  anim($('.ttl b', s), [{ opacity: 0, transform: 'translateX(-80px)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 900, delay: 1450, easing: ease.out });
+  anim($('.ttl i', s), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 700, delay: 1800, easing: ease.out });
+  await wait(4300);
+  await anim(s, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 }).finished; s.remove();
+  camTo(0, 0, 1.06, 1500);
+}
+let running = false;
+async function play() {
+  if (running) return; running = true; scenes.innerHTML = '';
+  await arenaIntro();
+  let bd = boardScene(); [...bd.querySelectorAll('.ds')].forEach((n, i) => anim(n, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: (i % 8) * 40 }));
+  await wait(700);
+  // quick reveal (not featured) vs featured splash
+  await quickReveal(bd, 'shika', 3); await wait(300);
+  bd.style.opacity = 0; await drawSplash('zenitsu', 'bolt'); bd.style.opacity = 1; await flyTo(bd, 'zenitsu', 1); await wait(300);
+  // the rest of both boards fill in fast for the preview
+  for (let i = 0; i < 8; i++) { if (i !== 1 && i !== 3) { fillSlot($(`.ds.l[data-i="${i}"]`, bd), MINE[i][1]); } fillSlot($(`.ds.r[data-i="${i}"]`, bd), THEIRS[i][1]); await wait(70); }
+  await wait(500);
+  const [ta, tb] = await reveal(bd);
+  await finale(bd, ta, tb);
+  await anim(bd, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).finished; bd.remove();
+  running = false;
+  if (document.body.classList.contains('rec')) window.__done = true;
+}
+$('#replay').onclick = () => { if (!running) play(); };
+const pre = [...Object.keys(C).map((k) => img(k)), ...MINE.map((x) => IMG + x[1]), ...THEIRS.map((x) => IMG + x[1])].map((u) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = u; }));
+if (location.search.includes('rec')) document.body.classList.add('rec');
+Promise.all([...pre, document.fonts.ready]).then(() => setTimeout(play, 400));
+</script>
+</body>
+</html>
