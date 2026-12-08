@@ -43,19 +43,66 @@ function poolBar() {
   const a = arc(), p = Math.min(1, a.earned / arcCap());
   return `<div class="pity arc-pool"><div class="meta"><span>Today’s arcade pool: <b>${fmt(Math.min(a.earned, arcCap()))} / ${fmt(arcCap())}</b> 欠片 at full rate${evIs('dupe') ? ' (doubled this weekend)' : ''}${a.earned >= arcCap() ? ' · now paying 10%' : ''}</span><span class="muted">resets at midnight</span></div><div class="bar"><i style="width:${p * 100}%"></i></div></div>`;
 }
-function rewardHTML(title, lines, amt, again) {
-  return `<div class="arc-result"><h2>${title}</h2>${lines}<div class="arc-pay">+${fmt(amt)} 欠片</div>${arc().earned > arcCap() ? '<p class="muted small">Today’s full-rate pool is used up, so rewards are at 10% until midnight.</p>' : ''}<div class="row" style="justify-content:center"><button class="btn neon" data-again>${again}</button><a class="btn" href="#/arcade">Back to Arcade</a></div></div>`;
+// ---------- arcade cabinet frame (v21.12): neon marquee, LED readout, CRT screen, start + result screens ----------
+const ARC_COL = { guess: 'var(--cyan)', hilo: 'var(--pink)', memory: 'var(--yellow)', mines: '#3ee08f', clicker: '#b66bff' };
+const ARC_RULES = {
+  guess: ['A blurry, glitchy face slowly clears up.', 'Pick the right name before the timer runs out.', 'Faster answers and streaks score more.'],
+  hilo: ['Who has more fans on AniList?', 'Guess ▲ More or ▼ Fewer for each new challenger.', 'One wrong guess ends the run.'],
+  memory: ['16 cards, 8 pairs.', 'Flip two at a time to find the matches.', 'Fewer moves pay more.'],
+  mines: ['Clear every safe cell without hitting a mine.', 'Right-click, long-press or use Flag mode to flag.', 'Tap a number to clear around it. Beat par time for +25%.'],
+};
+const arcSfx = () => sfx.preload(['slash', 'scratch', 'victory', 'punch', 'lightning', 'flip']);
+const scr = () => $('.cab-scr');
+const led = (h) => { const e = $('#cabLed'); if (e) e.innerHTML = h; };
+const pad = (n, l = 3) => (n < 0 ? '-' + String(-n).padStart(l - 1, '0') : String(n).padStart(l, '0'));
+const cab = (k, body = '', score = '') => `<div class="cab" style="--ac:${ARC_COL[k]}"><div class="cab-marq"><a class="btn sm" href="#/arcade">← Arcade</a><h1><i>${GAMES[k].icon}</i>${GAMES[k].name}</h1><span class="cab-led" id="cabLed">${score}</span></div>${poolBar()}<div class="cab-scr">${body}</div></div>`;
+const zap = (c, el = scr()) => { if (!el || reduce()) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+function pop(txt, cls = '', host = scr(), x, y) {
+  if (!host) return;
+  const e = document.createElement('span'); e.className = `cab-pop ${cls}`; e.innerHTML = txt;
+  if (x !== undefined) { e.style.left = `${x}px`; e.style.top = `${y}px`; }
+  host.append(e); setTimeout(() => e.remove(), 1100);
+}
+function arcStart(k, go, extra = '') {
+  arcSfx();
+  const b = arc().best[k], best = b === undefined ? '' : ({ guess: `${b} / 10`, hilo: `${b} streak`, memory: `${b} moves` })[k];
+  main().innerHTML = cab(k, `<div class="cab-title"><em>${GAMES[k].icon}</em><h2>${GAMES[k].name}</h2><ul>${ARC_RULES[k].map((r) => `<li>${r}</li>`).join('')}</ul>${extra}${best ? `<p class="ct-best">HIGH SCORE · ${best}</p>` : ''}<button class="btn neon ct-go" id="ctGo">▶ PRESS START</button><span class="ct-coin">INSERT COIN · PAYS ${GAMES[k].pays.toUpperCase()}</span></div>`, 'READY');
+  let went = false;
+  const kd = (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button, a, input')) { e.preventDefault(); start(); } };
+  const start = () => { if (went) return; went = true; document.removeEventListener('keydown', kd); arcCleanup = null; sfx.coin(); go(); };
+  document.addEventListener('keydown', kd); arcCleanup = () => document.removeEventListener('keydown', kd);
+  $('#ctGo').onclick = start;
+}
+function arcResult(k, { ban, title, lines = '', amt, nb, again = 'Play again', onAgain }) {
+  const clear = ban !== 'GAME OVER';
+  main().innerHTML = cab(k, `<div class="arc-result cab-res${clear ? ' clear' : ''}"><div class="cr-ban">${ban}</div>${nb ? '<div class="cr-hi">★ NEW HIGH SCORE ★</div>' : ''}<h2>${title}</h2>${lines}<div class="arc-pay">+<b id="payN">${reduce() || !amt ? fmt(amt) : 0}</b> 欠片</div>${arc().earned > arcCap() ? '<p class="muted small">Today’s full-rate pool is used up, so rewards are at 10% until midnight.</p>' : ''}<div class="row" style="justify-content:center"><button class="btn neon" data-again>${again}</button><a class="btn" href="#/arcade">Back to Arcade</a></div></div>`, clear ? 'CLEAR' : 'GAME OVER');
+  $('[data-again]').onclick = () => { arcStop(); onAgain(); };
+  if (clear || nb) sfx.sample('victory', { gain: 0.45 }); else sfx.done();
+  if (reduce() || !amt) return;
+  const el = $('#payN'), t0 = performance.now(); let last = 0;
+  const roll = (now) => {
+    if (!el.isConnected) return;
+    const p = Math.min(1, (now - t0) / 900); el.textContent = fmt(Math.round(amt * (1 - (1 - p) ** 3)));
+    if (p < 1 && now - last > 75) { last = now; sfx.blip((p * 9) | 0); }
+    if (p < 1) requestAnimationFrame(roll);
+  };
+  requestAnimationFrame(roll);
 }
 function pageArcade(game) {
   arcStop();
-  if (game && GAMES[game]) return ({ guess: gGuess, hilo: gHilo, memory: gMemory, mines: gMines, clicker: gClicker })[game]();
+  if (game === 'clicker') return gClicker();
+  if (game && GAMES[game]) {
+    const lv = game === 'mines' ? `<div class="row ct-lv">${Object.keys(MINES).map((k) => `<button class="chip" data-lv="${k}" aria-pressed="${k === minesLevel}">${k[0].toUpperCase() + k.slice(1)} · ${MINES[k].pay} 欠片</button>`).join('')}</div>` : '';
+    arcStart(game, { guess: gGuess, hilo: gHilo, memory: gMemory, mines: gMines }[game], lv);
+    $$('.ct-lv [data-lv]').forEach((b) => (b.onclick = () => { minesLevel = b.dataset.lv; sfx.tap(); $$('.ct-lv [data-lv]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+    return;
+  }
   const a = arc();
   main().innerHTML = `<h1>Arcade</h1><p class="sub">Quick games for a break. They pay shards from a shared daily pool.</p>${poolBar()}
     <div class="arc-grid section">${Object.entries(GAMES).map(([k, g]) => `<a class="arc-tile" href="#/arcade/${k}"><span class="ai">${g.icon}</span><b>${g.name}</b><span>${g.desc}</span><small>Pays ${g.pays}${a.best[k] !== undefined && k !== 'mines' ? ` · best ${fmt(a.best[k])}${k === 'memory' ? ' moves' : ''}` : ''}</small><i class="ap">▶ PLAY</i><em class="abg">${g.icon}</em></a>`).join('')}</div>
     <p class="muted small">Lifetime arcade earnings: ${fmt(a.total)} 欠片</p>`;
   refresh = () => pageArcade();
 }
-const gameHead = (k, extra = '') => `<div class="arc-head"><a class="btn sm" href="#/arcade">← Arcade</a><h1>${GAMES[k].icon} ${GAMES[k].name}</h1>${extra}</div>${poolBar()}`;
 
 // ---------- Guess the Character ----------
 function gGuess() {
@@ -64,32 +111,44 @@ function gGuess() {
   arcCleanup = () => { live = false; clearTimeout(timer); cancelAnimationFrame(raf); };
   const qs = shuffle(KNOWN.slice()).slice(0, ROUNDS);
   qs.forEach((c) => (new Image().src = c.img));
+  main().innerHTML = cab('guess');
+  const hud = () => led(`R${round + 1}/${ROUNDS} · <b>${pad(score)}</b>${streak > 1 ? ` · 🔥${streak}` : ''}`);
+  const pips = () => $$('.gq-combo i').forEach((p, i) => p.classList.toggle('on', streak > i));
   const ask = () => {
     if (!live) return;
     if (round >= ROUNDS) return finish();
     const c = qs[round], near = KNOWN.filter((x) => x !== c && Math.abs(x.rank - c.rank) < 400 && x.name !== c.name);
     const opts = shuffle([c, ...shuffle(near).slice(0, 3)]);
-    main().innerHTML = `${gameHead('guess', `<span class="arc-score">Round ${round + 1}/${ROUNDS} · ${score} pts${streak > 1 ? ` · 🔥${streak}` : ''}</span>`)}
-      <div class="gq"><div class="gq-img"><img src="${c.img}" alt="" draggable="false"></div><div class="bar gq-time"><i></i></div>
-      <div class="gq-opts">${opts.map((o) => `<button class="btn" data-o="${o.id}">${esc(o.name)}<small>${esc(seriesName(seriesOf(o)))}</small></button>`).join('')}</div></div>`;
-    const img = $('.gq-img img'), bar = $('.gq-time i'), t0 = performance.now();
-    const tick = (now) => { const p = Math.min(1, (now - t0) / TIME); img.style.filter = `blur(${(1 - p) ** 1.4 * 13}px) saturate(${0.45 + p * 0.55})`; bar.style.width = `${(1 - p) * 100}%`; if (p < 1 && live) raf = requestAnimationFrame(tick); };
+    hud();
+    scr().innerHTML = `<div class="gq"><div class="gq-img crt"><img src="${c.img}" alt="" draggable="false"><i class="gq-static"></i></div>
+      <div class="gq-combo"><span>STREAK</span>${'<i></i>'.repeat(4)}</div><div class="gq-time"><i></i></div>
+      <div class="gq-opts">${opts.map((o, i) => `<button class="btn" data-o="${o.id}"><em>${'ABCD'[i]}</em>${esc(o.name)}<small>${esc(seriesName(seriesOf(o)))}</small></button>`).join('')}</div></div>`;
+    pips();
+    const crt = $('.gq-img'), img = $('.gq-img img'), bar = $('.gq-time i'), t0 = performance.now(); let hot = false;
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / TIME);
+      img.style.filter = `blur(${(1 - p) ** 1.4 * 13}px) saturate(${0.45 + p * 0.55})`; crt.style.setProperty('--n', ((1 - p) ** 1.2).toFixed(2)); bar.style.width = `${(1 - p) * 100}%`;
+      if (p > 0.72 && !hot) { hot = true; bar.parentNode.classList.add('hot'); }
+      if (p < 1 && live) raf = requestAnimationFrame(tick);
+    };
     raf = requestAnimationFrame(tick);
     const answer = (id) => {
       cancelAnimationFrame(raf); clearTimeout(timer);
       const ok = id === c.id, remain = Math.max(0, 1 - (performance.now() - t0) / TIME);
-      img.style.filter = 'none';
+      img.style.filter = 'none'; crt.style.setProperty('--n', 0); crt.classList.add('done');
       $$('[data-o]').forEach((b) => { b.disabled = true; if (+b.dataset.o === c.id) b.classList.add('ok'); else if (+b.dataset.o === id) b.classList.add('bad'); });
-      if (ok) { score += 5 + Math.round(6 * remain) + Math.min(streak, 4); right++; streak++; sfx.reveal(Math.min(4, 1 + streak)); } else { streak = 0; sfx.rumble(1); }
-      round++; timer = setTimeout(ask, ok ? 900 : 1600);
+      if (ok) {
+        const gain = 5 + Math.round(6 * remain) + Math.min(streak, 4); score += gain; right++; streak++;
+        pop(`CORRECT!<small>+${gain}</small>`, 'ok', crt); sfx.sample('slash', { gain: 0.35, rate: 1.1 + Math.min(streak, 6) * 0.05 });
+      } else { streak = 0; pop(id === -1 ? 'TIME UP' : 'MISS', 'bad', crt); zap('hurt'); sfx.sample('scratch', { gain: 0.4 }); }
+      pips(); hud(); round++; timer = setTimeout(ask, ok ? 900 : 1600);
     };
     $$('[data-o]').forEach((b) => (b.onclick = () => answer(+b.dataset.o)));
     timer = setTimeout(() => answer(-1), TIME);
   };
   const finish = () => {
     const amt = arcPay('guess', Math.min(150, score)); const nb = arcBest('guess', right);
-    main().innerHTML = gameHead('guess') + rewardHTML(`${right} / ${ROUNDS} correct`, `<p class="muted">${score} points${nb ? ' · new best!' : ''}</p>`, amt, 'Play again');
-    sfx.done(); $('[data-again]').onclick = () => pageArcade('guess');
+    arcResult('guess', { ban: right === ROUNDS ? 'PERFECT!' : right >= 5 ? 'STAGE CLEAR' : 'GAME OVER', title: `${right} / ${ROUNDS} correct`, lines: `<p class="muted">${score} points</p>`, amt, nb, onAgain: gGuess });
   };
   ask();
 }
@@ -98,31 +157,34 @@ function gGuess() {
 function gHilo() {
   const POOL = CHARS.filter((c) => c.rank <= 2500);
   const next = (a) => { for (let i = 0; i < 30; i++) { const b = pick(POOL); const r = b.fav / a.fav; if (b !== a && r > 0.33 && r < 3) return b; } return pick(POOL); };
-  let L = pick(POOL), R = next(L), streak = 0, busy = false, live = true, t = 0;
+  let L = pick(POOL), R = next(L), streak = 0, busy = false, live = true, t = 0, first = true;
   arcCleanup = () => { live = false; clearTimeout(t); };
-  const side = (c, show) => `<div class="hl-side"><div class="hl-img" style="background-image:url('${c.img}')"></div><b>${esc(c.name)}</b><span class="muted small">${esc(seriesName(seriesOf(c)))}</span><div class="hl-fans">${show ? `${fmt(c.fav)}<small>fans</small>` : '<span class="q">?</span>'}</div></div>`;
+  main().innerHTML = cab('hilo');
+  const side = (c, show, cls) => `<div class="hl-side ${cls}"><div class="hl-img" style="background-image:url('${c.img}')"></div><b>${esc(c.name)}</b><span class="muted small">${esc(seriesName(seriesOf(c)))}</span><div class="hl-fans">${show ? `${fmt(c.fav)}<small>fans</small>` : '<span class="q">???</span>'}</div></div>`;
   const draw = () => {
-    main().innerHTML = `${gameHead('hilo', `<span class="arc-score">Streak ${streak}${arc().best.hilo ? ` · best ${arc().best.hilo}` : ''}</span>`)}
-      <div class="hl">${side(L, true)}<div class="hl-mid"><span>vs</span></div>${side(R, false)}</div>
+    led(`STREAK <b>${pad(streak, 2)}</b>${arc().best.hilo ? ` · HI ${arc().best.hilo}` : ''}`);
+    scr().innerHTML = `<div class="hl${first ? ' intro' : ''}">${side(L, true, first ? 'enter-l' : 'slide')}<div class="hl-mid"><i></i><span>VS</span></div>${side(R, false, 'enter')}</div>
       <p class="hl-q">Does <b>${esc(R.name)}</b> have more or fewer fans?</p>
       <div class="row" style="justify-content:center"><button class="btn neon" data-g="1">▲ More</button><button class="btn cyan" data-g="-1">▼ Fewer</button></div>`;
+    if (first) { sfx.sample('slash', { gain: 0.3 }); first = false; }
     $$('[data-g]').forEach((b) => (b.onclick = () => guess(+b.dataset.g)));
   };
   const guess = (g) => {
     if (busy) return; busy = true; $$('[data-g]').forEach((b) => (b.disabled = true));
     const ok = R.fav === L.fav || Math.sign(R.fav - L.fav) === g, el = $$('.hl-fans')[1], t0 = performance.now();
-    const count = (now) => { const p = Math.min(1, (now - t0) / 700); el.innerHTML = `${fmt(Math.round(R.fav * (1 - (1 - p) ** 3)))}<small>fans</small>`; if (p < 1 && live) requestAnimationFrame(count); else done(); };
+    el.classList.add('roll');
+    const count = (now) => { const p = Math.min(1, (now - t0) / 700); el.innerHTML = `${fmt(Math.round(R.fav * (1 - (1 - p) ** 3)))}<small>fans</small>`; if (p < 1 && live) requestAnimationFrame(count); else if (live) done(); };
     const done = () => {
-      el.classList.add(ok ? 'ok' : 'bad');
-      if (ok) { streak++; sfx.reveal(Math.min(5, 1 + Math.floor(streak / 3))); t = setTimeout(() => { L = R; R = next(L); busy = false; draw(); }, 800); }
-      else { sfx.rumble(1); t = setTimeout(over, 1100); }
+      el.classList.remove('roll'); el.classList.add(ok ? 'ok' : 'bad');
+      const rs = $$('.hl-side')[1];
+      if (ok) { streak++; led(`STREAK <b>${pad(streak, 2)}</b>`); pop(streak > 1 ? `COMBO ×${streak}` : 'NICE!', 'ok', rs); sfx.sample('slash', { gain: 0.35, rate: 1.1 + Math.min(streak, 8) * 0.04 }); t = setTimeout(() => { L = R; R = next(L); busy = false; draw(); }, 850); }
+      else { rs.classList.add('shatter'); zap('hurt'); sfx.sample('scratch', { gain: 0.45 }); t = setTimeout(over, 1200); }
     };
     requestAnimationFrame(count);
   };
   const over = () => {
-    const amt = streak ? arcPay('hilo', Math.min(150, streak * 8)) : 0; const nb = arcBest('hilo', streak);
-    main().innerHTML = gameHead('hilo') + rewardHTML(`Streak: ${streak}`, `<p class="muted">${esc(R.name)} has ${fmt(R.fav)} fans, ${esc(L.name)} has ${fmt(L.fav)}.${nb && streak ? ' New best!' : ''}</p>`, amt, 'Play again');
-    sfx.done(); $('[data-again]').onclick = () => pageArcade('hilo');
+    const amt = streak ? arcPay('hilo', Math.min(150, streak * 8)) : 0; const nb = arcBest('hilo', streak) && streak > 0;
+    arcResult('hilo', { ban: 'GAME OVER', title: `Streak: ${streak}`, lines: `<p class="muted">${esc(R.name)} has ${fmt(R.fav)} fans, ${esc(L.name)} has ${fmt(L.fav)}.</p>`, amt, nb, onAgain: gHilo });
   };
   draw();
 }
@@ -131,27 +193,35 @@ function gHilo() {
 function gMemory() {
   const mine = CHARS.filter((c) => have(c)), src = mine.length >= 8 ? mine : KNOWN;
   const deck = shuffle(shuffle(src.slice()).slice(0, 8).flatMap((c) => [c, c]));
-  let open = [], moves = 0, found = 0, t0 = 0, iv = 0, lock = false;
+  let open = [], moves = 0, found = 0, combo = 0, t0 = 0, iv = 0, lock = false;
   arcCleanup = () => clearInterval(iv);
   deck.forEach((c) => (new Image().src = c.img));
-  main().innerHTML = `${gameHead('memory', '<span class="arc-score" id="memInfo">0 moves · 0:00</span>')}
-    <div class="mem">${deck.map((c, i) => `<button class="mem-card" data-i="${i}" aria-label="Card ${i + 1}"><div class="mem-in"><div class="mem-f mem-back">${backHTML()}</div><div class="mem-f mem-front" style="background-image:url('${c.img}')"><span>${esc(c.name)}</span></div></div></button>`).join('')}</div>`;
-  const info = () => { const s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0; $('#memInfo').textContent = `${moves} moves · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  main().innerHTML = cab('memory', `<div class="mem">${deck.map((c, i) => `<button class="mem-card" data-i="${i}" aria-label="Card ${i + 1}"><div class="mem-in"><div class="mem-f mem-back">${backHTML()}</div><div class="mem-f mem-front" style="background-image:url('${c.img}')"><span>${esc(c.name)}</span></div></div></button>`).join('')}</div>`);
+  const info = () => { const s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0; led(`<b>${pad(moves, 2)}</b> MOVES · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${found}/8`); };
+  info();
+  const grid = $('.mem'), at = (b) => [b.offsetLeft + b.offsetWidth / 2, b.offsetTop + b.offsetHeight / 2];
   $$('.mem-card').forEach((b) => (b.onclick = () => {
     if (lock || b.classList.contains('up')) return;
     if (!t0) { t0 = Date.now(); iv = setInterval(info, 500); }
-    b.classList.add('up'); sfx.flip(); open.push(b);
+    b.classList.add('up'); sfx.sample('flip', { gain: 0.45, rate: 0.95 + Math.random() * 0.2 }); open.push(b);
     if (open.length < 2) return;
     moves++; info();
     const [a, c] = open; open = [];
-    if (deck[a.dataset.i] === deck[c.dataset.i]) { found++; a.classList.add('got'); c.classList.add('got'); sfx.reveal(2); if (found === 8) setTimeout(finish, 600); }
-    else { lock = true; setTimeout(() => { a.classList.remove('up'); c.classList.remove('up'); lock = false; }, 800); }
+    if (deck[a.dataset.i] === deck[c.dataset.i]) {
+      found++; combo++; a.classList.add('got'); c.classList.add('got'); info();
+      sfx.sample('punch', { gain: 0.3, rate: 1.3 + Math.min(combo, 4) * 0.05 });
+      pop(combo > 1 ? `COMBO ×${combo}` : '+PAIR', 'ok', grid, ...at(c));
+      if (found === 8) setTimeout(finish, 700);
+    } else {
+      combo = 0; lock = true;
+      setTimeout(() => { if (!a.isConnected) return; a.classList.add('miss'); c.classList.add('miss'); sfx.tap(); }, 300);
+      setTimeout(() => { a.classList.remove('up', 'miss'); c.classList.remove('up', 'miss'); lock = false; }, 850);
+    }
   }));
   const finish = () => {
     clearInterval(iv); const secs = Math.round((Date.now() - t0) / 1000);
     const amt = arcPay('memory', Math.max(30, Math.min(140, 140 - (moves - 8) * 6))); const nb = arcBest('memory', moves, false);
-    main().innerHTML = gameHead('memory') + rewardHTML(`Cleared in ${moves} moves`, `<p class="muted">${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${nb ? ' · new best!' : ''}</p>`, amt, 'Play again');
-    sfx.done(); $('[data-again]').onclick = () => pageArcade('memory');
+    arcResult('memory', { ban: 'STAGE CLEAR', title: `Cleared in ${moves} moves`, lines: `<p class="muted">${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</p>`, amt, nb, onAgain: gMemory });
   };
 }
 
@@ -160,23 +230,25 @@ const MINES = { easy: { w: 9, h: 9, m: 10, pay: 40, par: 60 }, medium: { w: 12, 
 let minesLevel = 'easy';
 function gMines() {
   const L = MINES[minesLevel], N = L.w * L.h;
-  let mine = null, state = new Array(N).fill(0), left = N - L.m, flags = 0, over = false, flagMode = false, t0 = 0, iv = 0;
-  arcCleanup = () => clearInterval(iv);
+  let mine = null, state = new Array(N).fill(0), left = N - L.m, flags = 0, over = false, flagMode = false, t0 = 0, iv = 0, live = true;
+  arcCleanup = () => { live = false; clearInterval(iv); };
   const nb = (i) => { const x = i % L.w, y = (i / L.w) | 0, out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if ((dx || dy) && nx >= 0 && ny >= 0 && nx < L.w && ny < L.h) out.push(ny * L.w + nx); } return out; };
   const count = (i) => nb(i).reduce((a, j) => a + mine[j], 0);
-  main().innerHTML = `${gameHead('mines', '<span class="arc-score" id="msInfo"></span>')}
-    <div class="row ms-bar">${Object.keys(MINES).map((k) => `<button class="chip" data-lv="${k}" aria-pressed="${k === minesLevel}">${k[0].toUpperCase() + k.slice(1)} · ${MINES[k].pay} 欠片</button>`).join('')}<button class="btn sm" id="msFlag" aria-pressed="false">🚩 Flag mode</button></div>
-    <div class="ms" style="--w:${L.w}">${Array.from({ length: N }, (_, i) => `<button class="ms-c" data-i="${i}" aria-label="Cell"></button>`).join('')}</div>
-    <p class="muted small" style="text-align:center">Right-click or long-press to flag · click a number to clear around it · under ${L.par}s pays +25%</p>`;
-  const cells = $$('.ms-c'), info = () => { const s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0; $('#msInfo').textContent = `💣 ${L.m - flags} · ${s}s`; };
+  const dist = (a, b) => Math.max(Math.abs((a % L.w) - (b % L.w)), Math.abs(((a / L.w) | 0) - ((b / L.w) | 0)));
+  main().innerHTML = cab('mines', `<div class="row ms-bar">${Object.keys(MINES).map((k) => `<button class="chip" data-lv="${k}" aria-pressed="${k === minesLevel}">${k[0].toUpperCase() + k.slice(1)} · ${MINES[k].pay} 欠片</button>`).join('')}<button class="btn sm" id="msFlag" aria-pressed="false">🚩 Flag mode</button></div>
+    <div class="ms-wrap" style="--w:${L.w}"><div class="ms-lcd"><span class="seg7" id="msLeft"></span><button class="ms-face" id="msFace" aria-label="New game">🙂</button><span class="seg7" id="msTime"></span></div>
+    <div class="ms">${Array.from({ length: N }, (_, i) => `<button class="ms-c" data-i="${i}" aria-label="Cell"></button>`).join('')}</div></div>
+    <p class="muted small" style="text-align:center">Right-click or long-press to flag · click a number to clear around it · under ${L.par}s pays +25%</p>`, minesLevel.toUpperCase());
+  const cells = $$('.ms-c'), face = $('#msFace'), info = () => { const s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0; $('#msLeft').textContent = pad(L.m - flags); $('#msTime').textContent = pad(Math.min(999, s)); };
   info();
   const place = (safe) => { mine = new Array(N).fill(0); const ban = new Set([safe, ...nb(safe)]); let k = 0; while (k < L.m) { const i = (Math.random() * N) | 0; if (!mine[i] && !ban.has(i)) { mine[i] = 1; k++; } } };
-  const open = (i) => {
+  const open = (i, from = i) => {
     const st = [i];
     while (st.length) {
       const j = st.pop(); if (state[j]) continue;
       state[j] = 1; left--; const n = count(j), el = cells[j];
-      el.classList.add('open'); if (n) { el.textContent = n; el.dataset.n = n; } else st.push(...nb(j).filter((k) => !state[k]));
+      el.style.animationDelay = `${Math.min(dist(j, from), 12) * 28}ms`; el.classList.add('open');
+      if (n) { el.textContent = n; el.dataset.n = n; } else st.push(...nb(j).filter((k) => !state[k]));
     }
   };
   const click = (i) => {
@@ -185,38 +257,46 @@ function gMines() {
     if (state[i] === 2) return;
     if (state[i] === 1) { // chord
       const n = count(i), around = nb(i); if (around.filter((k) => state[k] === 2).length !== n) return;
-      for (const k of around) if (!state[k]) { if (mine[k]) return lose(k); open(k); }
+      for (const k of around) if (!state[k]) { if (mine[k]) return lose(k); open(k, i); }
     } else { if (mine[i]) return lose(i); open(i); }
     sfx.tap(); if (left === 0) win();
   };
-  const flag = (i) => { if (over || state[i] === 1 || !mine) return; state[i] = state[i] === 2 ? 0 : 2; flags += state[i] === 2 ? 1 : -1; cells[i].classList.toggle('flag', state[i] === 2); sfx.flip(); info(); };
+  const flag = (i) => { if (over || state[i] === 1 || !mine) return; state[i] = state[i] === 2 ? 0 : 2; flags += state[i] === 2 ? 1 : -1; cells[i].classList.toggle('flag', state[i] === 2); sfx.sample('flip', { gain: 0.35, rate: 1.3 }); info(); };
   const lose = (i) => {
-    over = true; clearInterval(iv); sfx.rumble(3); cells[i].classList.add('boom');
-    mine.forEach((m, k) => { if (m) cells[k].classList.add('mine'); });
-    setTimeout(() => { $('.ms').insertAdjacentHTML('afterend', `<div class="arc-result small"><h2>Boom.</h2><div class="row" style="justify-content:center"><button class="btn neon" data-again>Try again</button><a class="btn" href="#/arcade">Back to Arcade</a></div></div>`); $('[data-again]').onclick = () => gMines(); }, 700);
+    over = true; clearInterval(iv); face.textContent = '😵';
+    sfx.sample('punch', { gain: 0.6, rate: 0.75 }); sfx.sample('lightning', { gain: 0.3, at: 0.05 }); sfx.rumble(3);
+    cells[i].classList.add('boom'); $('.ms').classList.add('lost'); zap('hurt');
+    mine.forEach((m, k) => { if (m && k !== i) { cells[k].style.animationDelay = `${Math.min(dist(k, i) * 70, 1100)}ms`; cells[k].classList.add('mine'); } });
+    setTimeout(() => {
+      if (!live) return;
+      $('.ms-wrap').insertAdjacentHTML('afterend', `<div class="arc-result small cab-res"><div class="cr-ban">GAME OVER</div><div class="row" style="justify-content:center"><button class="btn neon" data-again>Try again</button><a class="btn" href="#/arcade">Back to Arcade</a></div></div>`);
+      $('[data-again]').onclick = () => { arcStop(); gMines(); };
+    }, 900);
   };
   const win = () => {
-    over = true; clearInterval(iv); const secs = Math.round((Date.now() - t0) / 1000), fast = secs <= L.par;
+    over = true; clearInterval(iv); face.textContent = '😎'; $('.ms').classList.add('won');
+    const secs = Math.round((Date.now() - t0) / 1000), fast = secs <= L.par;
     const amt = arcPay('mines', L.pay * (fast ? 1.25 : 1)); if (minesLevel === 'hard') { arc().best.minesH = 1; persist(); checkAch(); }
-    main().innerHTML = gameHead('mines') + rewardHTML(`Cleared ${minesLevel} in ${secs}s`, `<p class="muted">${fast ? 'Under par: +25%!' : `Par is ${L.par}s for the speed bonus.`}</p>`, amt, 'Play again');
-    sfx.setDone(); $('[data-again]').onclick = () => gMines();
+    setTimeout(() => live && arcResult('mines', { ban: 'STAGE CLEAR', title: `Cleared ${minesLevel} in ${secs}s`, lines: `<p class="muted">${fast ? 'Under par: +25%!' : `Par is ${L.par}s for the speed bonus.`}</p>`, amt, onAgain: gMines }), 1000);
   };
   let press = 0, pressI = -1, longed = false;
   const grid = $('.ms');
   grid.addEventListener('contextmenu', (e) => { e.preventDefault(); const c = e.target.closest('.ms-c'); if (c) flag(+c.dataset.i); });
-  grid.addEventListener('pointerdown', (e) => { const c = e.target.closest('.ms-c'); if (!c || e.button > 0) return; longed = false; pressI = +c.dataset.i; clearTimeout(press); press = setTimeout(() => { longed = true; flag(pressI); navigator.vibrate?.(20); }, 420); });
-  grid.addEventListener('pointerup', () => clearTimeout(press)); grid.addEventListener('pointerleave', () => clearTimeout(press));
+  grid.addEventListener('pointerdown', (e) => { const c = e.target.closest('.ms-c'); if (!c || e.button > 0) return; if (!over) face.textContent = '😮'; longed = false; pressI = +c.dataset.i; clearTimeout(press); press = setTimeout(() => { longed = true; flag(pressI); navigator.vibrate?.(20); }, 420); });
+  const up = () => { clearTimeout(press); if (!over) face.textContent = '🙂'; };
+  grid.addEventListener('pointerup', up); grid.addEventListener('pointerleave', up);
   grid.addEventListener('click', (e) => { const c = e.target.closest('.ms-c'); if (!c || longed) return; const i = +c.dataset.i; if (flagMode && state[i] !== 1) flag(i); else click(i); });
-  $$('[data-lv]').forEach((b) => (b.onclick = () => { minesLevel = b.dataset.lv; sfx.tap(); gMines(); }));
+  face.onclick = () => { sfx.coin(); arcStop(); gMines(); };
+  $$('.ms-bar [data-lv]').forEach((b) => (b.onclick = () => { minesLevel = b.dataset.lv; sfx.tap(); arcStop(); gMines(); }));
   $('#msFlag').onclick = (e) => { flagMode = !flagMode; e.currentTarget.setAttribute('aria-pressed', flagMode); };
 }
 
 // ---------- Shard Clicker (sparks keep coming while the site is open) ----------
 const UPS = [
-  ['pick', 'Sharper pick', '+1 spark per click', 50, 1.6],
-  ['miner', 'Spark miner', '+0.5 sparks a second', 100, 1.55],
-  ['drill', 'Neon drill', '+4 sparks a second', 1200, 1.6],
-  ['shrine', 'Crystal shrine', '+25 sparks a second', 15000, 1.65],
+  ['pick', 'Sharper pick', '+1 spark per click', 50, 1.6, '⛏️'],
+  ['miner', 'Spark miner', '+0.5 sparks a second', 100, 1.55, '👷'],
+  ['drill', 'Neon drill', '+4 sparks a second', 1200, 1.6, '🔩'],
+  ['shrine', 'Crystal shrine', '+25 sparks a second', 15000, 1.65, '⛩️'],
 ];
 const upCost = (u) => Math.round(u[3] * u[4] ** arc().clk.up[u[0]]);
 const perClick = () => 1 + arc().clk.up.pick;
@@ -224,26 +304,45 @@ const perSec = () => { const u = arc().clk.up; return u.miner * 0.5 + u.drill * 
 let clkAcc = 0;
 setInterval(() => { const ps = perSec(); if (!ps) return; const k = arc().clk; k.sp += ps; k.tot += ps; clkAcc++; if (clkAcc % 10 === 0) persist(); document.dispatchEvent(new Event('sparks')); }, 1000);
 function gClicker() {
-  const k = arc().clk;
-  main().innerHTML = `${gameHead('clicker')}
-    <div class="clk"><div class="clk-main"><div class="clk-sp"><b id="spN"></b><span>sparks</span><small id="spRate"></small></div>
-      <button class="crystal" id="crystal" aria-label="Mine the crystal"><i></i></button>
+  const k = arc().clk; arcSfx();
+  main().innerHTML = cab('clicker', `<div class="clk"><div class="clk-main"><div class="clk-sp"><b id="spN"></b><span>sparks</span><small id="spRate"></small></div>
+      <div class="crwrap"><button class="crystal" id="crystal" aria-label="Mine the crystal"><i></i></button><span class="clk-combo" id="clkCombo"></span></div>
       <button class="btn neon" id="refine"></button><p class="muted small">Sparks build up while the site is open, on any page.</p></div>
-      <div class="clk-ups" id="ups"></div></div>`;
+      <div class="clk-ups" id="ups"><h3>⚡ Power-ups</h3>${UPS.map((u) => `<button class="clk-up" data-up="${u[0]}"><em>${u[5]}</em><b>${u[1]}</b><span>${u[2]}</span><span class="clk-lv"><small></small><span>${'<i></i>'.repeat(10)}</span></span><strong></strong></button>`).join('')}</div></div>`);
+  const ups = $$('.clk-up');
   const draw = () => {
     $('#spN').textContent = fmt(Math.floor(k.sp)); $('#spRate').textContent = `${fmt(perClick())} per click · ${fmt(perSec())} per second`;
+    led(`<b>${fmt(perSec())}</b>/s`);
     const can = Math.floor(k.sp / 100); const rb = $('#refine'); rb.textContent = can ? `Refine ${fmt(can * 100)} sparks → ${fmt(can)} 欠片` : 'Refine (needs 100 sparks)'; rb.disabled = !can;
-    $('#ups').innerHTML = UPS.map((u) => `<button class="clk-up" data-up="${u[0]}" ${k.sp >= upCost(u) ? '' : 'disabled'}><b>${u[1]} <span class="muted">×${k.up[u[0]]}</span></b><span>${u[2]}</span><small>${fmt(upCost(u))} sparks</small></button>`).join('');
+    ups.forEach((b, i) => {
+      const u = UPS[i], lv = k.up[u[0]], c = upCost(u), on = lv ? lv % 10 || 10 : 0;
+      b.disabled = k.sp < c; b.querySelector('.clk-lv small').textContent = `LV ${lv}`; b.querySelector('strong').textContent = `${fmt(c)} sparks`;
+      b.querySelectorAll('.clk-lv i').forEach((p, j) => p.classList.toggle('on', j < on));
+    });
   };
   const onSparks = () => { if ($('#spN')) draw(); };
-  document.addEventListener('sparks', onSparks); arcCleanup = () => document.removeEventListener('sparks', onSparks);
-  $('#crystal').onclick = (e) => {
-    const g = perClick(); k.sp += g; k.tot += g; draw(); sfx.tap();
-    const f = document.createElement('span'); f.className = 'clk-float'; f.textContent = `+${g}`; f.style.left = `${e.offsetX || 80}px`; f.style.top = `${e.offsetY || 80}px`; e.currentTarget.append(f); setTimeout(() => f.remove(), 800);
+  let cmb = 0, lastT = 0, cmbT = 0;
+  document.addEventListener('sparks', onSparks); arcCleanup = () => { document.removeEventListener('sparks', onSparks); clearTimeout(cmbT); };
+  const wrap = $('.crwrap'), cr = $('#crystal'), cbox = $('#clkCombo');
+  cr.onclick = (e) => {
+    const g = perClick(), now = performance.now(); k.sp += g; k.tot += g; draw();
+    cmb = now - lastT < 400 ? cmb + 1 : 1; lastT = now; sfx.blip(Math.min(9, (cmb / 3) | 0));
+    if (cmb >= 5) { cbox.textContent = `COMBO ×${cmb}`; zap('bump', cbox); cbox.classList.add('on'); }
+    clearTimeout(cmbT); cmbT = setTimeout(() => cbox.classList.remove('on'), 700);
+    const r = wrap.getBoundingClientRect(), x = e.clientX ? e.clientX - r.left : r.width / 2, y = e.clientY ? e.clientY - r.top : r.height / 2;
+    const f = document.createElement('span'); f.className = 'clk-float'; f.textContent = `+${g}`; f.style.left = `${x}px`; f.style.top = `${y}px`; wrap.append(f); setTimeout(() => f.remove(), 800);
+    if (!reduce() && wrap.childElementCount < 60) {
+      zap('hit', cr);
+      const ring = document.createElement('span'); ring.className = 'clk-ring'; wrap.append(ring); setTimeout(() => ring.remove(), 600);
+      for (let i = 0; i < 6; i++) { const s = document.createElement('i'); s.className = 'spk'; const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 50; s.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`; wrap.append(s); setTimeout(() => s.remove(), 600); }
+    }
     if (k.tot % 50 < g) persist();
   };
-  $('#refine').onclick = () => { const can = Math.floor(k.sp / 100); if (!can) return; k.sp -= can * 100; const amt = arcPay('clicker', can); toast(`💎 Refined into ${fmt(amt)} 欠片`); sfx.done(); draw(); };
-  $('#ups').onclick = (e) => { const b = e.target.closest('[data-up]'); if (!b) return; const u = UPS.find((x) => x[0] === b.dataset.up), c = upCost(u); if (k.sp < c) return; k.sp -= c; k.up[u[0]]++; persist(); sfx.reveal(2); draw(); };
+  $('#refine').onclick = () => { const can = Math.floor(k.sp / 100); if (!can) return; k.sp -= can * 100; const amt = arcPay('clicker', can); pop(`+${fmt(amt)} 欠片`, 'gold', wrap); zap('melt', cr); sfx.sample('slash', { gain: 0.35, rate: 0.9 }); draw(); };
+  $('#ups').onclick = (e) => {
+    const b = e.target.closest('[data-up]'); if (!b) return; const u = UPS.find((x) => x[0] === b.dataset.up), c = upCost(u); if (k.sp < c) return;
+    k.sp -= c; k.up[u[0]]++; persist(); zap('pow', b); pop('POWER UP!', 'ok', b); sfx.sample('lightning', { gain: 0.25, rate: 1.2 }); draw();
+  };
   draw();
 }
 
@@ -272,7 +371,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '21.11';
+const APP_VERSION = '21.12';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });

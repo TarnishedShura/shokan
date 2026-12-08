@@ -327,3 +327,13 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 ## v21.11: binder turn draws on top
 - The binder itself is flat and each turning page carries its own perspective, so a page turning forward always sweeps over the left page (counterclockwise) instead of slipping under it.
+
+## v21.12: Arcade games restyled
+- Every game sits in an arcade cabinet in its own neon colour: a flickering marquee, an LED score readout, a CRT screen with scanlines, and a shake with a red flash on mistakes.
+- A start screen ("PRESS START", rules, high score) before Guess, Higher or Lower, Memory and Minesweeper; Play again skips it. Results show STAGE CLEAR or GAME OVER, the shards rolling up, and a flashing NEW HIGH SCORE.
+- **Guess the Character:** glitchy static that clears as the face sharpens, a segmented timer that turns red near the end, A–D arcade buttons, streak pips, and CORRECT / MISS / TIME UP stamps.
+- **Higher or Lower:** a VS lightning bolt, the winner slides across each round, a combo counter, and the loser's card cracks and falls.
+- **Memory Match:** neon card sockets, a gold burst and +PAIR or COMBO on matches, a red shake on misses.
+- **Minesweeper:** a green LCD board, red 7-segment mine counter and timer, a face button (tap it for a new game), cells opening in a ripple, mines going off in a chain, and a light sweep on a win. The level is picked on the start screen.
+- **Shard Clicker:** a glowing crystal with rings, sparks and a click combo; power-ups show an icon, level pips and a POWER UP flash; refining bursts into 欠片.
+- Sounds: real recorded effects for right and wrong answers, flips, matches, explosions, power-ups and wins; small code-made blips only for taps and the shard roll-up. Gameplay and payouts are unchanged, and everything stops with reduced motion.

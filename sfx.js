@@ -70,7 +70,17 @@
     if (mopt.on && !mtimer) { mnext = ctx.currentTime + 0.1; mtimer = setInterval(schedule, 100); schedule(); }
     if (!mopt.on && mtimer) { clearInterval(mtimer); mtimer = null; }
   }
+  // ---------- real recorded sound files (audio/sfx-*.mp3), loaded on first use ----------
+  const SMP = {};
+  function loadS(n) { if (!ctx || n in SMP) return; SMP[n] = null; fetch(`audio/sfx-${n}.mp3`).then((r) => r.arrayBuffer()).then((a) => new Promise((y, no) => ctx.decodeAudioData(a, y, no))).then((b) => (SMP[n] = b)).catch(() => delete SMP[n]); }
   window.sfx = {
+    preload(list) { unlock(); list.forEach(loadS); },
+    sample(n, { gain = 0.7, rate = 1, at = 0 } = {}) {
+      if (!ok()) return; const b = SMP[n]; if (!b) return loadS(n);
+      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g).connect(out); s.start(ctx.currentTime + at);
+    },
+    coin() { if (ok()) { tone(988, 0, 0.08, { type: 'square', gain: 0.04 }); tone(1319, 0.08, 0.35, { type: 'square', gain: 0.04 }); } },
+    blip(i = 0) { if (ok()) tone(SCALE[Math.min(9, i)] * 2, 0, 0.07, { type: 'square', gain: 0.025 }); },
     music(o) { Object.assign(mopt, o); if (mopt.on) unlock(); musicSync(); },
     unlock() { unlock(); musicSync(); },
     config(o) { Object.assign(opt, o); if (out) out.gain.value = opt.on ? opt.volume : 0; },
