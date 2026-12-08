@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHŌKAN · Your room preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../data.js"></script>
+<link rel="stylesheet" href="room-kit.css">
+<style>
+:root { --c: #22e4ff; --room-bg: #07060f; }
+.frame { position: absolute; padding: 10px; background: linear-gradient(135deg, #3a2a1a, #1a120a); border-radius: 4px; box-shadow: 0 14px 24px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #6a4a2a; }
+.frame .art { width: 100%; height: 100%; background: #111 center / cover; box-shadow: inset 0 0 0 3px var(--tc), inset 0 0 30px rgba(0, 0, 0, 0.4); position: relative; }
+.frame .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255, 255, 255, 0.28), transparent 35%); }
+.frame small { position: absolute; left: 50%; bottom: -26px; translate: -50% 0; padding: 2px 8px; white-space: nowrap; background: #e8d8b0; color: #2a1a0a; font: 700 11px 'Zen Kaku Gothic New'; border-radius: 2px; }
+.shelf { position: absolute; display: flex; gap: 10px; align-items: flex-end; }
+.mini { width: 52px; aspect-ratio: 5 / 7; border-radius: 5px; background: #111 center / cover; box-shadow: 0 0 0 2px var(--tc), 0 6px 10px rgba(0, 0, 0, 0.6); rotate: var(--r); }
+.trophy { display: grid; justify-items: center; font-size: 40px; filter: drop-shadow(0 0 10px rgba(255, 200, 80, 0.5)); }
+.trophy small { font: 900 10px 'Zen Kaku Gothic New'; color: #ffe9a8; white-space: nowrap; }
+.pc { position: absolute; left: 22px; top: 18px; width: 196px; height: 118px; border-radius: 4px; overflow: hidden; background: #050812; }
+.pc canvas { width: 196px; height: 118px; display: block; }
+.plate { position: absolute; padding: 6px 14px; border-radius: 4px; background: linear-gradient(#e8c58e, #c99a5e); color: #2a1606; font: 400 20px 'Dela Gothic One'; box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5); }
+.plate small { display: block; font: 700 11px 'Zen Kaku Gothic New'; color: #6a3a10; }
+.avatar { position: absolute; width: 66px; height: 66px; border-radius: 6px; background: #222 center / cover; border: 5px solid #e8e0d0; box-shadow: 0 6px 10px rgba(0, 0, 0, 0.6); rotate: -6deg; }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage"><canvas class="paint" id="bg"></canvas><canvas class="paint" id="fx"></canvas><div id="dom"></div></div></div>
+<div class="vig"></div><div id="band"></div>
+<button id="back" onclick="location.href='play-street.html?from=home'">← Street</button>
+<div id="title"><b>YOUR ROOM</b><small>部屋 · your profile, as a place friends can visit<span class="ponly"> · drag to look around</span></small></div>
+<div id="card"><div class="card" id="cardIn"></div></div>
+<div id="fade"><b></b><span></span></div>
+<script src="room-kit.js"></script>
+<script>
+const rnd = mulberry(44), D = window.SHOKAN_DATA, C = (i) => ({ img: D.imgBase + D.chars[i][4], name: D.chars[i][1], t: D.chars[i][6] });
+const TIER_HEX = ['#a3abbd', '#3ee08f', '#3aa0ff', '#b66bff', '#ffc53d', '#ff3d6e', '#ffd84d'];
+const FAVS = [C(0), C(2), C(1)], BEST = [3, 5, 6, 7, 8, 10, 11].map(C);
+
+// ---------- the painted room: a small Tokyo apartment at night ----------
+function paint() {
+  const g = cv($('#bg'));
+  const wl = g.createLinearGradient(0, 0, 0, 620); wl.addColorStop(0, '#1c1a34'); wl.addColorStop(1, '#2a2440'); g.fillStyle = wl; g.fillRect(0, 0, W, 620);
+  for (let x = 0; x < W; x += 40) { g.fillStyle = 'rgba(255,255,255,.015)'; g.fillRect(x, 0, 20, 620); }
+  g.fillStyle = '#12101e'; g.fillRect(0, 600, W, 20);
+  // big window, city and a neon sign outside, blinds half up
+  const wx = 560, wy = 90, ww = 520, wh = 330;
+  const sk = g.createLinearGradient(0, wy, 0, wy + wh); sk.addColorStop(0, '#08082a'); sk.addColorStop(1, '#4a2a6a'); g.fillStyle = sk; g.fillRect(wx, wy, ww, wh);
+  for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.5})`; g.fillRect(wx + rnd() * ww, wy + rnd() * 120, 1.5, 1.5); }
+  for (let x = wx; x < wx + ww; x += 24 + rnd() * 26) { const bw = 22 + rnd() * 40, bh = 90 + rnd() * 190; g.fillStyle = rnd() < 0.5 ? '#1a1844' : '#141238'; g.fillRect(x, wy + wh - bh, bw, bh); for (let y = wy + wh - bh + 6; y < wy + wh - 4; y += 10) for (let xx = x + 4; xx < x + bw - 4; xx += 7) if (rnd() < 0.3) { g.fillStyle = rnd() < 0.75 ? 'rgba(255,205,140,.85)' : 'rgba(140,230,255,.85)'; g.fillRect(xx, y, 4, 5); } }
+  g.save(); g.shadowColor = '#ff2e88'; g.shadowBlur = 18; g.fillStyle = '#ff6ab0'; g.font = "30px 'Yuji Syuku', serif"; ['カ', 'ラ', 'オ', 'ケ'].forEach((ch, i) => g.fillText(ch, wx + 420, wy + 150 + i * 34)); g.restore();
+  g.fillStyle = 'rgba(230,225,245,.92)'; for (let y = wy; y < wy + 110; y += 11) g.fillRect(wx - 6, y, ww + 12, 8); g.fillStyle = '#c8c0dc'; g.fillRect(wx - 10, wy + 108, ww + 20, 8);
+  g.fillStyle = '#e8e4f4'; g.fillRect(wx - 16, wy - 14, ww + 32, 14); g.fillRect(wx - 16, wy + wh, ww + 32, 16); g.fillRect(wx - 16, wy, 14, wh); g.fillRect(wx + ww + 2, wy, 14, wh); g.fillRect(wx + ww / 2 - 5, wy + 110, 10, wh - 110);
+  g.save(); g.globalCompositeOperation = 'lighter'; const beam = g.createLinearGradient(wx, wy, wx - 200, 900); beam.addColorStop(0, 'rgba(160,140,255,.12)'); beam.addColorStop(1, 'rgba(160,140,255,0)'); g.fillStyle = beam; g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww, wy + wh); g.lineTo(wx + ww + 200, 900); g.lineTo(wx - 300, 900); g.fill(); g.restore();
+  // floor: wood boards and a round rug
+  const fl = g.createLinearGradient(0, 620, 0, H); fl.addColorStop(0, '#5a3c26'); fl.addColorStop(1, '#3a2414'); g.fillStyle = fl; g.fillRect(0, 620, W, H - 620);
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; for (let y = 640; y < H; y += 26 + (y - 620) * 0.06) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.fillStyle = '#3a2a5a'; g.beginPath(); g.ellipse(820, 790, 360, 70, 0, 0, 7); g.fill(); g.strokeStyle = '#ff2e88'; g.lineWidth = 4; g.beginPath(); g.ellipse(820, 790, 330, 60, 0, 0, 7); g.stroke(); g.strokeStyle = '#22e4ff'; g.beginPath(); g.ellipse(820, 790, 290, 50, 0, 0, 7); g.stroke();
+  // desk with PC on the left
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(250, 770, 220, 30, 0, 0, 7); g.fill();
+  g.fillStyle = '#2a1e16'; g.fillRect(60, 520, 380, 24); g.fillStyle = 'rgba(255,220,170,.2)'; g.fillRect(60, 520, 380, 3); g.fillStyle = '#1a120c'; g.fillRect(76, 544, 18, 220); g.fillRect(406, 544, 18, 220); g.fillRect(260, 544, 150, 110);
+  g.fillStyle = '#0a0a12'; g.fillRect(130, 330, 240, 160); g.fillRect(238, 490, 24, 30); g.fillRect(200, 514, 100, 8);
+  g.fillStyle = '#111'; g.fillRect(150, 526, 160, 10); for (let i = 0; i < 12; i++) { g.fillStyle = ['#ff2e88', '#22e4ff', '#b66bff'][i % 3]; g.fillRect(154 + i * 13, 528, 9, 3); }
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 250, 420, 260, 'rgba(80,160,255,A)', 0.18); g.restore();
+  // chair
+  g.fillStyle = '#1a1a2a'; g.beginPath(); g.roundRect(200, 560, 110, 120, 14); g.fill(); g.fillStyle = '#2a2a44'; g.beginPath(); g.roundRect(190, 660, 130, 26, 8); g.fill(); g.fillStyle = '#111'; g.fillRect(250, 686, 10, 60); g.fillRect(200, 742, 110, 8);
+  // futon on the right with a plushie
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(1340, 760, 240, 30, 0, 0, 7); g.fill();
+  g.fillStyle = '#e8e2f0'; g.beginPath(); g.roundRect(1120, 670, 440, 80, 16); g.fill(); g.fillStyle = '#3a6ab8'; g.beginPath(); g.roundRect(1200, 650, 360, 82, 18); g.fill(); g.fillStyle = 'rgba(255,255,255,.15)'; for (let x = 1220; x < 1540; x += 40) g.fillRect(x, 660, 3, 64);
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(1130, 640, 100, 46, 20); g.fill();
+  g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(1180, 630, 22, 0, 7); g.fill(); g.beginPath(); g.moveTo(1164, 616); g.lineTo(1160, 596); g.lineTo(1172, 610); g.fill(); g.beginPath(); g.moveTo(1196, 616); g.lineTo(1200, 596); g.lineTo(1188, 610); g.fill(); g.fillStyle = '#1a1a1a'; g.fillRect(1172, 626, 4, 4); g.fillRect(1184, 626, 4, 4); g.fillStyle = '#ff6a6a'; g.beginPath(); g.arc(1166, 636, 4, 0, 7); g.arc(1194, 636, 4, 0, 7); g.fill();
+  // wall shelf for the best pulls and trophies
+  g.fillStyle = '#4a3020'; g.fillRect(1150, 300, 360, 14); g.fillRect(1150, 450, 360, 14); g.fillStyle = 'rgba(255,220,170,.2)'; g.fillRect(1150, 300, 360, 3); g.fillRect(1150, 450, 360, 3);
+  for (const y of [300, 450]) { g.fillStyle = '#2a1a10'; g.beginPath(); g.moveTo(1170, y + 14); g.lineTo(1170, y + 40); g.lineTo(1196, y + 14); g.fill(); g.beginPath(); g.moveTo(1490, y + 14); g.lineTo(1490, y + 40); g.lineTo(1464, y + 14); g.fill(); }
+  // fairy lights along the top
+  for (let i = 0; i < 26; i++) { const x = 40 + i * 60, y = 70 + Math.sin(i * 0.9) * 10 + 14; g.strokeStyle = '#0a0a14'; g.lineWidth = 1.5; if (i) { g.beginPath(); g.moveTo(x - 60, 70 + Math.sin((i - 1) * 0.9) * 10 + 14); g.quadraticCurveTo(x - 30, y + 14, x, y); g.stroke(); } glow(g, x, y, 16, ['rgba(255,200,120,A)', 'rgba(255,120,200,A)', 'rgba(120,220,255,A)'][i % 3], 0.8); }
+  // a lamp warming the corner
+  g.fillStyle = '#1a1414'; g.fillRect(1530, 480, 6, 160); g.fillStyle = '#f0d8a8'; g.beginPath(); g.moveTo(1508, 480); g.lineTo(1558, 480); g.lineTo(1548, 440); g.lineTo(1518, 440); g.fill();
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 1533, 470, 220, 'rgba(255,190,110,A)', 0.2); g.restore();
+}
+
+// ---------- things you can touch ----------
+let pcG;
+function build() {
+  let h = '';
+  // three framed favourites on the wall left of the window
+  h += `<div class="obj" data-o="favs" style="left:70px;top:90px;width:440px;height:200px;--oc:#ffd84d">${FAVS.map((c, i) => `<div class="frame" style="left:${i * 150}px;top:${i === 1 ? 0 : 20}px;width:132px;height:176px"><div class="art" style="--tc:${TIER_HEX[c.t]};background-image:url('${c.img}')"></div><small>${c.name}</small></div>`).join('')}</div>`;
+  // best pulls on the top shelf, trophies on the bottom one
+  h += `<div class="obj" data-o="best" style="left:1150px;top:200px;width:360px;height:110px;--oc:#b66bff"><div class="shelf" style="left:14px;bottom:10px">${BEST.slice(0, 6).map((c, i) => `<i class="mini" style="--tc:${TIER_HEX[c.t]};--r:${(i % 2 ? 3 : -3)}deg;background-image:url('${c.img}')"></i>`).join('')}</div></div>`;
+  h += `<div class="obj" data-o="trophies" style="left:1150px;top:350px;width:360px;height:110px;--oc:#ffc53d"><div class="shelf" style="left:20px;bottom:12px;gap:22px"><div class="trophy">🏆<small>12–4</small></div><div class="trophy">🗼<small>Floor 17</small></div><div class="trophy">🥇<small>Gold II</small></div><div class="trophy">🎖<small>34 / 60</small></div></div></div>`;
+  // the PC shows your stats on a little live screen
+  h += `<div class="obj" data-o="pc" style="left:108px;top:312px;width:240px;height:200px;--oc:#22e4ff"><div class="pc"><canvas></canvas></div></div>`;
+  // name plate and a photo
+  h += `<div class="obj" data-o="name" style="left:640px;top:450px;width:360px;height:80px;--oc:#22e4ff"><div class="plate" style="left:90px;top:6px">TarnishedShura<small>Collector since Nov 2026 · Level 23</small></div><i class="avatar" style="left:0;top:0;background-image:url('${C(30).img}')"></i></div>`;
+  $('#dom').innerHTML = h; pcG = cv($('.pc canvas'), 196, 118);
+}
+// the monitor: a little dashboard that ticks along
+function life(now) {
+  const g = pcG, t = now / 1000; g.fillStyle = '#060a18'; g.fillRect(0, 0, 196, 118);
+  g.fillStyle = '#22e4ff'; g.font = "bold 10px ui-monospace, monospace"; g.fillText('SHŌKAN // PROFILE', 8, 14);
+  [['COLLECTED', 0.055, '#3ee08f', '279/5,096'], ['SETS', 0.12, '#ffe14d', '14 done'], ['BATTLES', 0.75, '#ff2e88', '12–4'], ['TOWER', 0.34, '#b66bff', '17/50']].forEach(([l, p, c, v], i) => {
+    const y = 28 + i * 21; g.fillStyle = '#8a8aa8'; g.font = "9px ui-monospace, monospace"; g.fillText(l, 8, y); g.fillStyle = '#1a2038'; g.fillRect(70, y - 8, 70, 8); g.fillStyle = c; g.fillRect(70, y - 8, 70 * Math.min(1, p * (0.8 + 0.2 * Math.min(1, t / 2))), 8); g.fillStyle = '#e8e8f8'; g.fillText(v, 146, y);
+  });
+  if ((t * 2 | 0) % 2) { g.fillStyle = '#22e4ff'; g.fillRect(8, 108, 6, 2); }
+}
+const INFO = {
+  favs: () => ({ t: '🖼 Favourite cards', p: 'Your three favourites, framed. Visitors see these first.', s: 'Gojo · Luffy · Levi', b: 'Change', c: '#ffd84d' }),
+  best: () => ({ t: '✨ Best pulls', p: 'Your rarest cards and finishes on the shelf. (Preview: goes to the Sets lantern wall.)', s: '279 characters collected', b: 'Sets', c: '#b66bff' }),
+  trophies: () => ({ t: '🏆 Trophies', p: 'Battle record, Tower height, season rank and achievements. (Preview: goes to the Forge.)', s: '34 of 60 achievements', b: 'Forge', c: '#ffc53d' }),
+  pc: () => ({ t: '🖥 Stats', p: 'Packs opened, luck, history and everything you’ve pulled.', s: '100 packs opened', b: 'History', c: '#22e4ff' }),
+  name: () => ({ t: '🪪 Your name and look', p: 'Name, avatar, title and the colours of your room.', s: 'Level 23', b: 'Edit profile', c: '#22e4ff' }),
+};
+startRoom({ info: INFO, order: ['favs', 'pc', 'name', 'best', 'trophies'], first: 'favs', paint, build, life, act: (k) => { if (k === 'best') location.href = 'lanterns.html'; else if (k === 'trophies') location.href = 'forge.html'; else flash(`→ ${INFO[k]().b}`, INFO[k]().c); } });
+</script>
+</body>
+</html>

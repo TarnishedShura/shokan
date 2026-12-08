@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHŌKAN · Sets lantern wall preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../data.js"></script>
+<link rel="stylesheet" href="room-kit.css">
+<style>
+:root { --c: #ff8a3d; --room-bg: #07050a; }
+#wall { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+.lan { position: absolute; width: 104px; height: 140px; cursor: pointer; transform-origin: 50% -30px; animation: sway 5s ease-in-out infinite; animation-delay: var(--d); }
+.lan::before { content: ''; position: absolute; left: 50%; top: -30px; width: 2px; height: 30px; background: #120806; }
+.lan .body { position: absolute; inset: 10px 4px; border-radius: 46%; overflow: hidden; background: #2a1810; box-shadow: 0 0 calc(var(--p) * 60px) rgba(255, 150, 60, calc(var(--p) * 0.85)); }
+.lan .light { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p) * 100%); background: radial-gradient(circle at 50% 70%, #fff4d0, #ffb04a 50%, #e8562a); transition: height 0.6s; }
+.lan .ribs { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 11px, rgba(60, 20, 10, 0.4) 11px 12px); }
+.lan .ttl { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 8px; text-align: center; font: 700 11px/1.15 'Zen Kaku Gothic New'; color: #3a1208; text-shadow: 0 0 4px rgba(255, 230, 180, 0.8); }
+.lan .cap { position: absolute; left: 22px; right: 22px; height: 12px; border-radius: 3px; background: #1a0c06; } .lan .cap.t { top: 2px; } .lan .cap.b { bottom: 2px; }
+.lan .n { position: absolute; left: 50%; bottom: -24px; translate: -50% 0; font: 900 12px 'Zen Kaku Gothic New'; color: #ffcf8a; white-space: nowrap; }
+.lan.full .body { box-shadow: 0 0 60px rgba(255, 170, 60, 0.95), 0 0 120px rgba(255, 120, 40, 0.5); }
+.lan.full::after { content: '完'; position: absolute; right: -4px; top: 8px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font: 400 17px 'Yuji Syuku'; color: #fff; background: #c41a1a; box-shadow: 0 0 0 2px #ffe9a8, 0 4px 8px rgba(0, 0, 0, 0.5); rotate: 12deg; }
+.lan.on { z-index: 3; } .lan.on .body { outline: 3px solid #fff8; outline-offset: 3px; }
+@keyframes sway { 50% { rotate: 2.5deg; } }
+#pane { position: fixed; left: 50%; top: 50%; translate: -50% -50%; width: min(560px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; padding: 18px; border-radius: 16px; background: rgba(12, 8, 6, 0.96); border: 1px solid rgba(255, 170, 80, 0.5); box-shadow: 0 0 40px rgba(255, 140, 50, 0.3); display: none; z-index: 8; }
+#pane.show { display: block; animation: cswap 0.3s ease-out; }
+#pane h2 { margin: 0 0 4px; font: 400 22px 'Dela Gothic One'; text-shadow: 0 0 12px #ff8a3d; } #pane p { margin: 0 0 12px; color: var(--mute); font-size: 13px; }
+#pane .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
+#pane .g i { aspect-ratio: 5 / 7; border-radius: 6px; background: #111 center / cover; box-shadow: 0 0 0 2px #ffb04a; }
+#pane .g i.miss { filter: grayscale(1) brightness(0.3); box-shadow: 0 0 0 2px #444; }
+#pane button { margin-top: 12px; width: 100%; min-height: 42px; border: 0; border-radius: 10px; background: #ff8a3d; color: #1a0a00; font: 400 16px 'Dela Gothic One'; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage"><canvas class="paint" id="bg"></canvas><canvas class="paint" id="fx"></canvas><div id="dom"></div></div></div>
+<div class="vig"></div><div id="band"></div>
+<button id="back" onclick="location.href='room.html'">← Back</button>
+<div id="title"><b>SETS</b><small>提灯 · each anime is a lantern; it fills with light as you collect it<span class="ponly"> · drag to look around</span></small></div>
+<div id="card"><div class="card" id="cardIn"></div></div>
+<div id="pane"></div>
+<div id="fade"><b></b><span></span></div>
+<script src="room-kit.js"></script>
+<script>
+const rnd = mulberry(8), D = window.SHOKAN_DATA;
+// sample sets: the first 24 series in the data, with made-up progress (the real page uses your collection)
+const SETS = D.series.slice(0, 24).map((s, i) => { const n = 4 + ((s[0] * 7) % 14), have = i % 5 === 0 ? n : Math.floor(n * ((i * 37) % 100) / 100); return { id: s[0], name: s[2] || s[1], n, have }; }).sort((a, b) => b.have / b.n - a.have / a.n);
+const ROWS = [[120, 8], [330, 8], [540, 8]];
+function paint() {
+  const g = cv($('#bg'));
+  // a shrine alley at night: dark timber wall, a moon behind the eaves, stone paving
+  const sk = g.createLinearGradient(0, 0, 0, 300); sk.addColorStop(0, '#05040e'); sk.addColorStop(1, '#1a1030'); g.fillStyle = sk; g.fillRect(0, 0, W, 300);
+  glow(g, 1380, 90, 180, 'rgba(220,210,255,A)', 0.25); g.fillStyle = '#f4f0ff'; g.beginPath(); g.arc(1380, 90, 40, 0, 7); g.fill();
+  g.fillStyle = '#120a08'; g.beginPath(); g.moveTo(0, 70); g.quadraticCurveTo(800, 20, W, 70); g.lineTo(W, 100); g.lineTo(0, 100); g.fill();
+  for (let x = 0; x < W; x += 16) { g.fillStyle = 'rgba(80,60,60,.4)'; g.fillRect(x, 56 + Math.abs(x - 800) * -0.02 + 30, 10, 14); }
+  const wl = g.createLinearGradient(0, 100, 0, 760); wl.addColorStop(0, '#24140c'); wl.addColorStop(1, '#3a2214'); g.fillStyle = wl; g.fillRect(0, 100, W, 660);
+  for (let x = 0; x < W; x += 200) { g.fillStyle = '#140a06'; g.fillRect(x - 8, 100, 16, 660); } for (const y of [108, 312, 522, 730]) { g.fillStyle = '#140a06'; g.fillRect(0, y, W, 12); g.fillStyle = 'rgba(255,190,120,.12)'; g.fillRect(0, y, W, 2); }
+  for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(rnd() * W, 100 + rnd() * 660, 1, 8 + rnd() * 30); }
+  const fl = g.createLinearGradient(0, 760, 0, H); fl.addColorStop(0, '#2a2632'); fl.addColorStop(1, '#16141c'); g.fillStyle = fl; g.fillRect(0, 760, W, H - 760);
+  for (let x = -40; x < W; x += 110) for (let r = 0; r < 3; r++) { g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; g.strokeRect(x + (r % 2) * 55, 768 + r * 44, 108, 42); }
+  // ropes the lanterns hang from
+  for (const [y] of ROWS) { g.strokeStyle = '#120806'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, y - 34); for (let x = 0; x <= W; x += 200) g.quadraticCurveTo(x + 100, y - 14, x + 200, y - 34); g.stroke(); }
+}
+function build() {
+  let h = '<div id="wall">';
+  SETS.forEach((s, i) => { const [y, per] = ROWS[Math.floor(i / 8)], col = i % 8, x = 70 + col * 186 + (Math.floor(i / 8) % 2) * 40, p = s.have / s.n;
+    h += `<div class="obj lan${p >= 1 ? ' full' : ''}" data-o="s${i}" style="left:${x}px;top:${y}px;--p:${Math.max(0.06, p).toFixed(2)};--d:${(-i * 0.7).toFixed(1)}s;--oc:#ffb04a"><i class="cap t"></i><div class="body"><div class="light"></div><div class="ribs"></div><div class="ttl">${s.name}</div></div><i class="cap b"></i><span class="n">${s.have}/${s.n}</span></div>`; });
+  $('#dom').innerHTML = h + '</div>';
+}
+// embers drifting up from the lanterns that are lit
+const emb = Array.from({ length: COARSE ? 20 : 40 }, () => ({ x: Math.random() * W, y: 760 * Math.random(), v: 10 + Math.random() * 16 }));
+let fg2; function life(now, dt) { if (!fg2) fg2 = cv($('#fx')); fg2.clearRect(0, 0, W, H); for (const e of emb) { e.y -= e.v * dt; e.x += Math.sin(now / 700 + e.v) * 0.3; if (e.y < 80) { e.y = 760; e.x = Math.random() * W; } fg2.fillStyle = `rgba(255,${170 + (e.v * 3 | 0)},90,${0.35 + 0.3 * Math.sin(now / 300 + e.x)})`; fg2.fillRect(e.x, e.y, 2, 2); } }
+const INFO = Object.fromEntries(SETS.map((s, i) => [`s${i}`, () => ({ t: `🏮 ${s.name}`, p: s.have >= s.n ? 'Set complete. The lantern burns at full light.' : `${s.n - s.have} more to light it fully.`, s: `${s.have} / ${s.n} collected`, b: 'Open', c: '#ffb04a' })]));
+function openSet(k) {
+  const s = SETS[+k.slice(1)], members = D.chars.filter((c) => c[5] === D.series.findIndex((x) => x[0] === s.id)).slice(0, s.n), pane = $('#pane');
+  pane.innerHTML = `<h2>🏮 ${s.name}</h2><p>${s.have} of ${s.n} collected${s.have >= s.n ? ' · 完' : ''}</p><div class="g">${(members.length ? members : D.chars.slice(0, s.n)).map((c, i) => `<i class="${i < s.have ? '' : 'miss'}" style="background-image:url('${D.imgBase + c[4]}')"></i>`).join('')}</div><button>Close</button>`;
+  pane.classList.add('show'); $('button', pane).onclick = () => pane.classList.remove('show');
+}
+startRoom({ info: INFO, order: SETS.map((_, i) => `s${i}`), first: 's0', paint, build, life, act: openSet });
+</script>
+</body>
+</html>

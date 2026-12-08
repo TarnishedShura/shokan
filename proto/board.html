@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHŌKAN · Notice board preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="room-kit.css">
+<style>
+:root { --c: #ffe14d; --room-bg: #05040c; }
+.flyer { position: absolute; width: 190px; min-height: 150px; padding: 18px 14px 34px; background: var(--pc, #fbf7ea); color: #1e1a28; box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55); rotate: var(--r); font: 700 14px/1.35 'Zen Kaku Gothic New'; transform-origin: 50% 8px; }
+.flyer::before { content: ''; position: absolute; left: 50%; top: 6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--pin, #ff2e55) 50%, #000); box-shadow: 0 3px 4px rgba(0, 0, 0, 0.5); }
+.flyer b { display: block; font: 400 17px/1.15 'Dela Gothic One'; margin-bottom: 4px; }
+.flyer .tag { display: inline-block; margin-bottom: 4px; padding: 1px 7px; border-radius: 10px; font: 900 10px 'Zen Kaku Gothic New'; color: #fff; background: var(--tg); }
+.flyer .meta { position: absolute; left: 12px; right: 12px; bottom: 8px; display: flex; justify-content: space-between; font: 900 12px 'Zen Kaku Gothic New'; color: #5a4a6a; }
+.flyer .shot { height: 58px; margin: 6px 0; border-radius: 3px; background: linear-gradient(135deg, #2a1a4a, #ff2e88 60%, #22e4ff); }
+.flyer.on { z-index: 4; }
+.flyer.on, .flyer:hover { animation: flut 0.6s ease-in-out; } @keyframes flut { 30% { rotate: calc(var(--r) + 3deg); } 60% { rotate: calc(var(--r) - 2deg); } }
+.sticky { position: absolute; right: -16px; bottom: -14px; width: 70px; padding: 6px; background: #ffe96a; color: #3a2e00; font: 600 15px/1.05 'Caveat', cursive; rotate: 6deg; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4); }
+.flyer.new { background: repeating-linear-gradient(0deg, #fbf7ea 0 22px, #e2dccb 22px 23px); display: grid; place-items: center; text-align: center; color: #6a5a7a; font: 600 26px 'Caveat', cursive; }
+.flyer.new::after { content: '✒'; position: absolute; right: 10px; bottom: 6px; font-size: 26px; rotate: 20deg; }
+#pane { position: fixed; left: 50%; top: 50%; translate: -50% -50%; width: min(520px, calc(100vw - 24px)); max-height: 76vh; overflow: auto; padding: 22px; border-radius: 6px; background: #fbf7ea; color: #1e1a28; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8); display: none; z-index: 8; font: 600 15px/1.45 'Zen Kaku Gothic New'; }
+#pane.show { display: block; animation: cswap 0.3s ease-out; }
+#pane h2 { margin: 0 0 6px; font: 400 22px 'Dela Gothic One'; } #pane .r { margin-top: 10px; padding: 8px 10px; background: #fff3a8; border-radius: 3px; font: 600 20px/1.1 'Caveat', cursive; }
+#pane textarea { width: 100%; min-height: 120px; border: 0; background: repeating-linear-gradient(0deg, transparent 0 25px, #ddd5c0 25px 26px); font: 600 22px/26px 'Caveat', cursive; resize: vertical; outline: none; }
+#pane .row { display: flex; gap: 8px; margin-top: 12px; } #pane button { flex: 1; min-height: 42px; border: 0; border-radius: 8px; font: 400 15px 'Dela Gothic One'; cursor: pointer; background: #2a1a4a; color: #fff; } #pane button.y { background: #ffe14d; color: #2a1a00; }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage"><canvas class="paint" id="bg"></canvas><canvas class="paint" id="fx"></canvas><div id="dom"></div></div></div>
+<div class="vig"></div><div id="band"></div>
+<button id="back" onclick="location.href='play-street.html?from=board'">← Street</button>
+<div id="title"><b>NOTICE BOARD</b><small>掲示板 · ideas, bugs and replies, pinned up for everyone<span class="ponly"> · drag to look around</span></small></div>
+<div id="card"><div class="card" id="cardIn"></div></div>
+<div id="pane"></div>
+<div id="fade"><b></b><span></span></div>
+<script src="room-kit.js"></script>
+<script>
+const rnd = mulberry(21);
+const POSTS = [
+  { t: 'Idea', tg: '#22e4ff', h: 'Let us trade straight from the binder', body: 'Long-press a card in the binder → offer it to a friend.', who: 'Kai', v: 24, rep: 5, shot: 0, pc: '#fbf7ea', note: 'yes pls!!' },
+  { t: 'Bug', tg: '#ff3d55', h: 'Tower tickets showed 6/5', body: 'After a boss clear it said 6/5 for a second.', who: 'Sofia', v: 11, rep: 3, shot: 1, pc: '#fff0f4' },
+  { t: 'Idea', tg: '#22e4ff', h: 'Night-time version of the street?', body: 'Rain only at night, sunny in the day maybe', who: 'Mateo', v: 18, rep: 7, pc: '#eef8ff', note: 'it IS night lol' },
+  { t: 'Love', tg: '#ff2e88', h: 'The dojo dummies are so good', body: 'The oni one looks scary in a good way', who: 'Leo', v: 31, rep: 2, pc: '#fbf7ea' },
+  { t: 'Question', tg: '#b66bff', h: 'How does pity work exactly?', body: 'Is it per pack type or shared?', who: 'Ana', v: 6, rep: 4, pc: '#f6f0ff' },
+  { t: 'Idea', tg: '#22e4ff', h: 'More arcade games!', body: 'A rhythm game with anime openings would go hard', who: 'Kai', v: 14, rep: 6, pc: '#fffbe6', shot: 1 },
+];
+const POS = [[300, 170, -4], [520, 150, 3], [740, 172, -2], [960, 150, 4], [400, 420, 2], [640, 430, -3], [880, 410, 3]];
+function paint() {
+  const g = cv($('#bg'));
+  // a rainy street corner: brick wall, a street lamp, the wooden board with a little roof
+  const sk = g.createLinearGradient(0, 0, 0, 700); sk.addColorStop(0, '#0a0a24'); sk.addColorStop(1, '#2a1c44'); g.fillStyle = sk; g.fillRect(0, 0, W, 700);
+  for (let y = 0; y < 700; y += 28) for (let x = (y / 28 % 2) * 30; x < W; x += 60) { g.fillStyle = `rgba(${60 + rnd() * 30 | 0},${30 + rnd() * 16 | 0},${50 + rnd() * 20 | 0},.55)`; g.fillRect(x + 2, y + 2, 56, 24); }
+  g.fillStyle = 'rgba(10,8,24,.35)'; g.fillRect(0, 0, W, 700);
+  const fl = g.createLinearGradient(0, 700, 0, H); fl.addColorStop(0, '#1e1a30'); fl.addColorStop(1, '#0a0812'); g.fillStyle = fl; g.fillRect(0, 700, W, H - 700);
+  for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(140,120,220,.12)'; g.beginPath(); g.ellipse(rnd() * W, 740 + rnd() * 140, 60 + rnd() * 80, 6, 0, 0, 7); g.fill(); }
+  // board posts and roof
+  g.fillStyle = '#2a1a10'; g.fillRect(230, 110, 26, 640); g.fillRect(1214, 110, 26, 640);
+  g.fillStyle = '#1a0e08'; g.beginPath(); g.moveTo(190, 120); g.lineTo(735, 60); g.lineTo(1280, 120); g.lineTo(1260, 140); g.lineTo(735, 84); g.lineTo(210, 140); g.fill(); g.fillStyle = 'rgba(255,200,140,.2)'; g.beginPath(); g.moveTo(190, 120); g.lineTo(735, 60); g.lineTo(737, 64); g.lineTo(194, 124); g.fill();
+  const cork = g.createLinearGradient(0, 140, 0, 660); cork.addColorStop(0, '#7a5434'); cork.addColorStop(1, '#5a3a20'); g.fillStyle = cork; g.fillRect(256, 140, 958, 520);
+  for (let i = 0; i < 1600; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,220,170,.08)'; g.fillRect(256 + rnd() * 958, 140 + rnd() * 520, 2, 2); }
+  g.strokeStyle = '#2a1a10'; g.lineWidth = 12; g.strokeRect(250, 134, 970, 532);
+  g.fillStyle = '#e8d8b0'; g.fillRect(600, 92, 270, 36); g.fillStyle = '#2a1a0a'; g.font = "26px 'Yuji Syuku', serif"; g.textAlign = 'center'; g.fillText('掲 示 板', 735, 120);
+  // the street lamp
+  g.fillStyle = '#0a0a12'; g.fillRect(1380, 120, 14, 640); g.fillRect(1330, 116, 64, 10); g.fillStyle = '#ffe9b0'; g.fillRect(1326, 126, 40, 12);
+  g.save(); g.globalCompositeOperation = 'lighter'; const cone = g.createLinearGradient(1346, 130, 1100, 700); cone.addColorStop(0, 'rgba(255,230,170,.35)'); cone.addColorStop(1, 'rgba(255,230,170,0)'); g.fillStyle = cone; g.beginPath(); g.moveTo(1330, 136); g.lineTo(1362, 136); g.lineTo(1500, 760); g.lineTo(700, 760); g.fill(); glow(g, 1346, 132, 120, 'rgba(255,230,170,A)', 0.4); g.restore();
+  // a vending machine glowing beside it
+  g.fillStyle = '#d8dce8'; g.fillRect(1430, 420, 140, 300); g.fillStyle = '#1a2a6a'; g.fillRect(1442, 432, 116, 150); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { g.fillStyle = ['#ff3b3b', '#ffe14d', '#3ee08f', '#22e4ff'][(r + c) % 4]; g.fillRect(1450 + c * 27, 444 + r * 46, 16, 30); }
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 1500, 520, 200, 'rgba(160,200,255,A)', 0.2); g.restore();
+}
+function build() {
+  let h = POSTS.map((p, i) => { const [x, y, r] = POS[i]; return `<div class="obj flyer" data-o="p${i}" style="left:${x}px;top:${y}px;--r:${r}deg;--pc:${p.pc};--oc:${p.tg};--pin:${['#ff2e55', '#22e4ff', '#ffe14d', '#3ee08f'][i % 4]}"><span class="tag" style="--tg:${p.tg}">${p.t.toUpperCase()}</span><b>${p.h}</b>${p.shot ? '<div class="shot"></div>' : ''}<div>${p.body}</div><div class="meta"><span>▲ ${p.v}</span><span>💬 ${p.rep}</span><span>— ${p.who}</span></div>${p.note ? `<span class="sticky">${p.note}</span>` : ''}</div>`; }).join('');
+  const [x, y, r] = POS[6]; h += `<div class="obj flyer new" data-o="new" style="left:${x + 40}px;top:${y + 10}px;--r:${r}deg;--oc:#ffe14d">+ pin a new note</div>`;
+  $('#dom').innerHTML = h;
+}
+function openPost(k) {
+  const pane = $('#pane');
+  if (k === 'new') { pane.innerHTML = `<h2>📌 New note</h2><textarea placeholder="Idea, bug, question… (screenshots welcome)"></textarea><div class="row"><button>Cancel</button><button class="y">Pin it</button></div>`; }
+  else { const p = POSTS[+k.slice(1)]; pane.innerHTML = `<h2>${p.h}</h2><div>${p.body}</div>${p.shot ? '<div style="height:120px;margin:10px 0;border-radius:4px;background:linear-gradient(135deg,#2a1a4a,#ff2e88 60%,#22e4ff)"></div>' : ''}<div style="color:#6a5a7a;font-size:13px">by ${p.who} · ▲ ${p.v} · ${p.rep} replies</div><div class="r">Kai: agreed, this would be great</div><div class="r">TarnishedShura: on the list 👍</div><div class="row"><button>Close</button><button class="y">▲ Upvote</button></div>`; }
+  pane.classList.add('show'); $$('button', pane).forEach((b) => (b.onclick = () => pane.classList.remove('show')));
+}
+const INFO = Object.fromEntries([...POSTS.map((p, i) => [`p${i}`, () => ({ t: `${p.t === 'Bug' ? '🐞' : p.t === 'Love' ? '💖' : p.t === 'Question' ? '❓' : '💡'} ${p.h}`, p: `${p.body} — ${p.who}`, s: `▲ ${p.v} · ${p.rep} replies`, b: 'Read', c: p.tg })]), ['new', () => ({ t: '📌 Pin a new note', p: 'Ideas, bugs, questions. Screenshots welcome; everyone can read and reply.', s: '', b: 'Write', c: '#ffe14d' })]]);
+startRoom({ info: INFO, order: [...POSTS.map((_, i) => `p${i}`), 'new'], first: 'p0', paint, build, act: openPost,
+  life: (() => { let g2; const dr = Array.from({ length: COARSE ? 50 : 100 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 500 + Math.random() * 300 })); return (now, dt) => { if (!g2) g2 = cv($('#fx')); g2.clearRect(0, 0, W, H); g2.strokeStyle = 'rgba(190,200,255,.25)'; g2.lineWidth = 1.2; g2.beginPath(); for (const d of dr) { d.y += d.v * dt; d.x -= d.v * dt * 0.15; if (d.y > H) { d.y = -20; d.x = Math.random() * (W + 100); } g2.moveTo(d.x, d.y); g2.lineTo(d.x - 3, d.y + 16); } g2.stroke(); }; })() });
+</script>
+</body>
+</html>

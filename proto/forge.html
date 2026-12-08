@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHŌKAN · Trade-up forge preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../data.js"></script>
+<link rel="stylesheet" href="room-kit.css">
+<style>
+:root { --c: #ff6a2a; --room-bg: #0a0505; }
+.slot { position: absolute; width: 92px; height: 128px; border-radius: 8px; border: 2px dashed rgba(255, 170, 90, 0.45); background: rgba(40, 14, 6, 0.4); translate: -50% -50%; transition: box-shadow 0.3s; }
+.slot.full { border-style: solid; border-color: var(--tc); box-shadow: 0 0 20px color-mix(in srgb, var(--tc) 60%, transparent); }
+.cardi { position: absolute; inset: 0; border-radius: 7px; background: #111 center / cover; box-shadow: inset 0 0 0 2px var(--tc); }
+#tray { position: absolute; left: 260px; top: 770px; width: 1080px; display: flex; gap: 12px; justify-content: center; }
+.tc { width: 84px; aspect-ratio: 5 / 7; border-radius: 7px; background: #111 center / cover; box-shadow: 0 0 0 2px var(--tc), 0 8px 14px rgba(0, 0, 0, 0.6); cursor: pointer; transition: translate 0.2s, opacity 0.3s; }
+.tc:hover { translate: 0 -8px; } .tc.used { opacity: 0.2; pointer-events: none; }
+.fly { position: absolute; z-index: 5; border-radius: 7px; background: #111 center / cover; pointer-events: none; }
+#reveal { position: absolute; left: 800px; top: 330px; width: 180px; height: 252px; translate: -50% -50%; border-radius: 12px; background: #111 center / cover; opacity: 0; pointer-events: none; box-shadow: 0 0 0 3px var(--tc), 0 0 60px var(--tc), 0 0 140px var(--tc); }
+#reveal.up { animation: rise 1.6s cubic-bezier(0.2, 1, 0.3, 1) forwards; } @keyframes rise { 0% { opacity: 0; translate: -50% 10%; scale: 0.4; filter: brightness(4); } 40% { opacity: 1; filter: brightness(2); } 100% { opacity: 1; translate: -50% -50%; scale: 1; filter: none; } }
+#reveal small { position: absolute; left: 0; right: 0; bottom: -34px; text-align: center; font: 400 18px 'Dela Gothic One'; color: #fff; text-shadow: 0 0 12px var(--tc); }
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.hint { position: absolute; left: 800px; top: 724px; translate: -50% 0; font: 700 15px 'Zen Kaku Gothic New'; color: #ffcf9a; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage"><canvas class="paint" id="bg"></canvas><canvas class="paint" id="fx"></canvas><div id="dom"></div></div></div>
+<div class="vig"></div><div id="band"></div><div id="flash"></div>
+<button id="back" onclick="location.href='room.html'">← Back</button>
+<div id="title"><b>THE FORGE</b><small>鍛冶 · offer 5 cards of one rarity, get 1 of the next<span class="ponly"> · drag to look around</span></small></div>
+<div id="card"><div class="card" id="cardIn"></div></div>
+<div id="fade"><b></b><span></span></div>
+<script src="room-kit.js"></script>
+<script>
+const rnd = mulberry(3), D = window.SHOKAN_DATA, TIER_HEX = ['#a3abbd', '#3ee08f', '#3aa0ff', '#b66bff', '#ffc53d', '#ff3d6e', '#ffd84d'], TN = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Divine'];
+// sample: seven spare Rares in your tray; forging five gives an Epic
+const TRAY = [120, 180, 240, 300, 360, 420, 480].map((i) => ({ img: D.imgBase + D.chars[i][4], name: D.chars[i][1], t: 2 }));
+const PRIZE = { img: D.imgBase + D.chars[25][4], name: D.chars[25][1], t: 3 };
+const SLOTS = [[560, 470], [640, 300], [800, 230], [960, 300], [1040, 470]];
+let filled = [];
+function paint() {
+  const g = cv($('#bg'));
+  // a stone shrine forge: dark rock walls, a torii-red beam, chains, and the brazier in the middle
+  const wl = g.createLinearGradient(0, 0, 0, 700); wl.addColorStop(0, '#120a0a'); wl.addColorStop(1, '#2a1410'); g.fillStyle = wl; g.fillRect(0, 0, W, 700);
+  for (let i = 0; i < 260; i++) { const x = rnd() * W, y = rnd() * 680, w = 30 + rnd() * 70, h = 20 + rnd() * 40; g.fillStyle = `rgba(${40 + rnd() * 30 | 0},${20 + rnd() * 14 | 0},${16 + rnd() * 10 | 0},.5)`; g.beginPath(); g.roundRect(x, y, w, h, 8); g.fill(); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 2; g.stroke(); }
+  g.fillStyle = '#8a1a14'; g.fillRect(200, 80, 1200, 30); g.fillStyle = '#5a0e0a'; g.fillRect(200, 104, 1200, 8); g.fillStyle = '#1a0a06'; g.fillRect(240, 110, 26, 600); g.fillRect(1334, 110, 26, 600);
+  g.strokeStyle = '#2a1a14'; g.lineWidth = 6; g.setLineDash([10, 6]); for (const x of [420, 1180]) { g.beginPath(); g.moveTo(x, 110); g.lineTo(x, 330); g.stroke(); } g.setLineDash([]);
+  g.fillStyle = '#f4efe2'; for (const x of [420, 1180]) { g.beginPath(); g.moveTo(x - 10, 330); g.lineTo(x + 10, 330); g.lineTo(x + 4, 350); g.lineTo(x + 12, 350); g.lineTo(x, 378); g.lineTo(x - 4, 356); g.lineTo(x - 12, 356); g.fill(); }
+  // floor
+  const fl = g.createLinearGradient(0, 700, 0, H); fl.addColorStop(0, '#2a1a14'); fl.addColorStop(1, '#120a08'); g.fillStyle = fl; g.fillRect(0, 700, W, H - 700);
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 800, 520, 600, 'rgba(255,110,40,A)', 0.22); glow(g, 800, 560, 250, 'rgba(255,170,80,A)', 0.25); g.restore();
+  // the brazier: a stone bowl on three legs
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(800, 700, 200, 26, 0, 0, 7); g.fill();
+  g.fillStyle = '#2a2224'; for (const dx of [-110, 0, 110]) { g.beginPath(); g.moveTo(800 + dx - 16, 600); g.lineTo(800 + dx + 16, 600); g.lineTo(800 + dx * 1.2 + 10, 700); g.lineTo(800 + dx * 1.2 - 10, 700); g.fill(); }
+  const bw = g.createLinearGradient(640, 0, 960, 0); bw.addColorStop(0, '#4a3e40'); bw.addColorStop(0.4, '#6a5a5c'); bw.addColorStop(1, '#1a1416'); g.fillStyle = bw; g.beginPath(); g.moveTo(630, 540); g.quadraticCurveTo(800, 700, 970, 540); g.closePath(); g.fill(); outline(g, 3);
+  g.fillStyle = '#1a0806'; g.beginPath(); g.ellipse(800, 540, 170, 26, 0, 0, 7); g.fill(); const em = g.createRadialGradient(800, 540, 10, 800, 540, 160); em.addColorStop(0, '#ffd27a'); em.addColorStop(0.4, '#ff6a2a'); em.addColorStop(1, '#5a0e06'); g.fillStyle = em; g.beginPath(); g.ellipse(800, 540, 156, 20, 0, 0, 7); g.fill();
+  g.strokeStyle = '#e8b848'; g.lineWidth = 3; g.beginPath(); g.ellipse(800, 540, 170, 26, 0, 0, 7); g.stroke();
+}
+function build() {
+  let h = SLOTS.map(([x, y], i) => `<div class="slot" data-i="${i}" style="left:${x}px;top:${y}px"></div>`).join('');
+  h += `<div class="obj" data-o="fire" style="left:620px;top:380px;width:360px;height:320px;--oc:#ff6a2a"></div>`;
+  h += `<div class="obj" data-o="tray" style="left:250px;top:756px;width:1100px;height:140px;--oc:#3aa0ff"><div id="tray" style="left:10px;top:14px;width:1080px">${TRAY.map((c, i) => `<i class="tc" data-t="${i}" style="--tc:${TIER_HEX[c.t]};background-image:url('${c.img}')"></i>`).join('')}</div></div>`;
+  h += `<div id="reveal"><small></small></div><span class="hint" id="hint">Tap 5 Rare cards in your tray to offer them</span>`;
+  $('#dom').innerHTML = h;
+  $$('.tc').forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); offer(+el.dataset.t, el); }));
+}
+// a tray card flies up into the next empty slot around the fire
+function offer(i, el) {
+  if (filled.length >= 5 || el.classList.contains('used')) return;
+  const si = filled.length, slot = $(`.slot[data-i="${si}"]`), c = TRAY[i]; filled.push(i); el.classList.add('used');
+  const a = el.getBoundingClientRect(), b = slot.getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
+  const f = document.createElement('i'); f.className = 'fly'; f.style.cssText = `left:${(a.left - st.left) / s}px;top:${(a.top - st.top) / s}px;width:84px;height:118px;background-image:url('${c.img}')`; $('#dom').append(f);
+  f.animate([{ transform: 'none' }, { transform: `translate(${(b.left - a.left) / s}px, ${(b.top - a.top) / s - 60}px) rotate(${(si - 2) * 8}deg)`, offset: 0.6 }, { transform: `translate(${(b.left - a.left) / s + 4}px, ${(b.top - a.top) / s + 5}px)` }], { duration: 520, easing: 'cubic-bezier(.3,.8,.3,1)' }).finished.then(() => { f.remove(); slot.classList.add('full'); slot.style.setProperty('--tc', TIER_HEX[c.t]); slot.innerHTML = `<i class="cardi" style="--tc:${TIER_HEX[c.t]};background-image:url('${c.img}')"></i>`; if (filled.length === 5) { $('#hint').textContent = 'Ready. Tap the fire, then Forge.'; select('fire'); } });
+  $('#hint').textContent = `${5 - filled.length} more Rare${5 - filled.length === 1 ? '' : 's'} to offer`;
+}
+// forging: the cards fly into the fire, it roars, a white flash, the new card rises from the smoke
+let burst = 0;
+function forge() {
+  if (filled.length < 5) { flash('Offer 5 cards first', '#ff6a2a'); return; }
+  $$('.slot').forEach((sl, i) => { const ci = $('.cardi', sl); if (!ci) return; ci.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(800 - SLOTS[i][0])}px, ${(540 - SLOTS[i][1])}px) scale(.2) rotate(${360 * (i % 2 ? 1 : -1)}deg)`, opacity: 0.2 }], { duration: 700, delay: i * 90, easing: 'ease-in', fill: 'forwards' }); });
+  setTimeout(() => { burst = performance.now(); }, 900);
+  setTimeout(() => { $('#flash').animate([{ opacity: 0 }, { opacity: 0.9 }, { opacity: 0 }], { duration: 700 }); const r = $('#reveal'); r.style.setProperty('--tc', TIER_HEX[PRIZE.t]); r.style.backgroundImage = `url('${PRIZE.img}')`; $('small', r).textContent = `${TN[PRIZE.t]} · ${PRIZE.name}`; r.classList.remove('up'); void r.offsetWidth; r.classList.add('up'); $('#hint').textContent = 'Forged! Tap the tray to start again.'; }, 1700);
+}
+function reset() { filled = []; $$('.slot').forEach((sl) => { sl.className = 'slot'; sl.innerHTML = ''; }); $$('.tc').forEach((t) => t.classList.remove('used')); $('#reveal').classList.remove('up'); $('#hint').textContent = 'Tap 5 Rare cards in your tray to offer them'; }
+// flames and sparks over the brazier, bigger for a moment while forging
+const sp = []; let fx2;
+function life(now, dt) {
+  if (!fx2) fx2 = cv($('#fx')); const g = fx2; g.clearRect(0, 0, W, H);
+  const big = Math.max(0, 1 - (now - burst) / 1400), n = COARSE ? 3 : 5;
+  for (let i = 0; i < n + big * 20; i++) sp.push({ x: 800 + (Math.random() - 0.5) * 260, y: 540, vx: (Math.random() - 0.5) * 40, vy: -(60 + Math.random() * 120) * (1 + big * 2), l: 1 });
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 9; k++) { const x = 800 + Math.sin(now / 300 + k * 2) * 90 * (k / 9), hgt = (70 + Math.sin(now / 120 + k) * 20) * (1 + big * 2.5); const fg = g.createRadialGradient(x, 540 - hgt * 0.4, 4, x, 540 - hgt * 0.3, hgt * 0.8); fg.addColorStop(0, 'rgba(255,230,160,.5)'); fg.addColorStop(0.5, 'rgba(255,120,40,.25)'); fg.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = fg; g.beginPath(); g.ellipse(x, 540 - hgt * 0.4, 40 + big * 30, hgt * 0.6, 0, 0, 7); g.fill(); }
+  for (let i = sp.length - 1; i >= 0; i--) { const p = sp[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt * 0.7; if (p.l <= 0) { sp.splice(i, 1); continue; } g.fillStyle = `rgba(255,${150 + p.l * 100 | 0},80,${p.l})`; g.fillRect(p.x, p.y, 2.5, 2.5); }
+  if (big > 0.2) { g.fillStyle = `rgba(160,140,130,${big * 0.25})`; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(800 + Math.sin(k * 2 + now / 400) * 120, 440 - (1 - big) * 200 - k * 20, 60 + k * 10, 0, 7); g.fill(); } }
+  g.restore();
+}
+const INFO = {
+  fire: () => ({ t: '🔥 The forge', p: '5 cards of one rarity in, 1 card of the next rarity out. Favourites and hunted cards are kept back.', s: `${filled.length} / 5 offered`, b: 'Forge', c: '#ff6a2a' }),
+  tray: () => ({ t: '🎴 Your spare cards', p: 'Duplicates you could offer. Tap a card to place it by the fire.', s: '7 spare Rares', b: 'Auto-fill', c: '#3aa0ff' }),
+};
+startRoom({ info: INFO, order: ['tray', 'fire'], first: 'tray', paint, build, life,
+  act: (k) => { if (k === 'fire') return forge(); if ($('#reveal').classList.contains('up')) return reset(); const free = $$('.tc:not(.used)'); free.slice(0, 5 - filled.length).forEach((el, j) => setTimeout(() => offer(+el.dataset.t, el), j * 160)); } });
+</script>
+</body>
+</html>
