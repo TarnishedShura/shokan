@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHŌKAN · Play street preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root { --pink: #ff2e88; --cyan: #22e4ff; --yellow: #ffe14d; --ink: #f4f1ff; --mute: #9a95b8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #04030b; overflow: hidden; color: var(--ink); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+.disp { font-family: 'Dela Gothic One', system-ui, sans-serif; }
+.brush { font-family: 'Yuji Syuku', serif; }
+#view { position: fixed; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: linear-gradient(#04051a 50%, #05040e 50%); }
+#view.drag { cursor: grabbing; }
+#stage { position: absolute; left: 0; top: 0; height: 900px; transform-origin: 0 0; }
+.L { position: absolute; left: 0; top: 0; height: 900px; will-change: transform; }
+.L canvas.paint { position: absolute; left: 0; top: 0; height: 900px; }
+#rain { position: fixed; inset: 0; pointer-events: none; }
+.vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(140% 110% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.7)); }
+
+/* neon signs (crisp DOM text on top of the painting) */
+.neon { position: absolute; white-space: nowrap; color: #fff; pointer-events: none; transition: opacity 0.35s, filter 0.35s; opacity: 0.8; }
+.neon.h { font-family: 'Dela Gothic One', system-ui; letter-spacing: 0.06em; text-shadow: 0 0 6px var(--c), 0 0 18px var(--c), 0 0 42px var(--c); }
+.neon.v { font-family: 'Yuji Syuku', serif; writing-mode: vertical-rl; letter-spacing: 0.08em; padding: 10px 6px; background: rgba(8, 6, 20, 0.92); border: 2px solid var(--c); border-radius: 6px; color: var(--c); text-shadow: 0 0 8px var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 60%, transparent); }
+.on .neon, .neon.always { opacity: 1; }
+.flick { animation: flick 7s infinite; } @keyframes flick { 0%, 91%, 100% { opacity: 1; } 92% { opacity: 0.25; } 93% { opacity: 1; } 95% { opacity: 0.4; } 96% { opacity: 1; } }
+.bulbs { position: absolute; display: flex; justify-content: space-between; pointer-events: none; }
+.bulbs i { width: 9px; height: 9px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 8px #ffb84a; animation: chase 1.2s steps(1) infinite; animation-delay: calc(var(--k) * -0.2s); }
+@keyframes chase { 0%, 66% { opacity: 1; } 67%, 100% { opacity: 0.25; } }
+.lantern { position: absolute; width: 34px; height: 46px; border-radius: 45%; background: radial-gradient(circle at 50% 40%, #ffd08a, #ff4d2e 55%, #8a1010); box-shadow: 0 0 26px rgba(255, 90, 40, 0.8); transform-origin: 50% -16px; animation: sway 3.4s ease-in-out infinite; pointer-events: none; }
+.lantern::before { content: ''; position: absolute; left: 50%; top: -16px; width: 2px; height: 16px; background: #1a0d08; }
+.lantern::after { content: ''; position: absolute; left: 3px; right: 3px; top: 0; bottom: 0; border-radius: 45%; background: repeating-linear-gradient(0deg, transparent 0 6px, rgba(90, 10, 10, 0.35) 6px 7px); }
+@keyframes sway { 50% { rotate: 6deg; } }
+
+/* buildings: the tap target and focus state */
+.bld { position: absolute; cursor: pointer; }
+.bld .lit { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); }
+.bld.on .lit { opacity: 1; }
+.bld.on { z-index: 2; }
+.lock { position: absolute; inset: 0; display: none; place-items: center; align-content: center; gap: 8px; text-align: center; background: rgba(4, 3, 12, 0.72); border-top: 3px solid #333; }
+.lock b { font-size: 44px; } .lock span { font: 700 20px/1.3 'Zen Kaku Gothic New'; color: #cfcbe8; padding: 0 20px; }
+.locked .lock { display: grid; } .locked .neon { opacity: 0.18 !important; filter: grayscale(1); }
+.shutter { position: absolute; left: 0; right: 0; top: 0; height: 0; background: repeating-linear-gradient(0deg, #3a3d4c 0 10px, #2a2c38 10px 12px, #4a4d5c 12px 14px); box-shadow: 0 6px 12px rgba(0, 0, 0, 0.6); transition: height 0.9s cubic-bezier(0.5, 0, 0.3, 1); overflow: hidden; display: grid; place-items: end center; }
+.shutter span { margin-bottom: 18px; padding: 6px 12px; background: #fff7d6; color: #3a2a10; font: 400 22px 'Yuji Syuku'; border-radius: 3px; rotate: -3deg; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5); }
+.done .shutter { height: 100%; }
+.tagf { position: absolute; padding: 3px 10px; border-radius: 6px; font: 400 22px 'Dela Gothic One'; color: #fff; background: var(--pink); box-shadow: 0 0 18px var(--pink); translate: -50% -50%; }
+.tagf::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 22px; background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+.beacon { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff, 0 0 30px var(--pink), 0 0 60px var(--pink); translate: -50% -50%; animation: beat 1.6s ease-in-out infinite; }
+@keyframes beat { 50% { scale: 1.6; opacity: 0.6; } }
+.car { position: absolute; top: 790px; width: 300px; height: 70px; pointer-events: none; }
+.car i { position: absolute; inset: 14px 0 0; border-radius: 30px 40px 10px 10px; background: #07060f; }
+.car b { position: absolute; top: 34px; width: 120px; height: 24px; border-radius: 50%; }
+.car .hl { right: -100px; background: radial-gradient(closest-side, rgba(255, 250, 220, 0.9), transparent); }
+.car .tl { left: -40px; width: 60px; background: radial-gradient(closest-side, rgba(255, 40, 60, 0.9), transparent); }
+.steam { position: absolute; width: 60px; height: 160px; pointer-events: none; background: radial-gradient(closest-side, rgba(220, 220, 255, 0.18), transparent); filter: blur(6px); animation: steam 4s ease-in infinite; transform-origin: 50% 100%; }
+@keyframes steam { from { translate: 0 30px; scale: 0.6 0.4; opacity: 0; } 30% { opacity: 1; } to { translate: 10px -80px; scale: 1.4 1.2; opacity: 0; } }
+
+/* HUD */
+.hud { position: fixed; left: 0; right: 0; pointer-events: none; display: flex; justify-content: center; }
+.hud > * { pointer-events: auto; }
+#title { position: fixed; left: 18px; top: 14px; pointer-events: none; }
+#title b { display: block; font: 400 30px/1 'Dela Gothic One'; text-shadow: 0 0 12px var(--pink), 0 2px 0 #000; }
+#title small { color: var(--mute); font-weight: 700; font-size: 13px; }
+#card { bottom: 74px; }
+@media (orientation: landscape) { #card { left: 18px; right: auto; top: 76px; bottom: auto; } }
+.card { width: min(440px, calc(100vw - 24px)); display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: rgba(8, 7, 20, 0.88); border: 1px solid color-mix(in srgb, var(--c, var(--cyan)) 55%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--c, var(--cyan)) 25%, transparent), 0 20px 40px rgba(0, 0, 0, 0.6); transition: border-color 0.3s, box-shadow 0.3s; }
+.card h2 { grid-column: 1; margin: 0; font: 400 24px/1.1 'Dela Gothic One'; text-shadow: 0 0 12px var(--c); }
+.card p { grid-column: 1; margin: 0; color: var(--mute); font-size: 14px; }
+.card small { grid-column: 1; font-weight: 900; color: var(--c); font-size: 13px; }
+.card button { grid-column: 2; grid-row: 1 / 4; min-height: 52px; padding: 0 22px; border: 0; border-radius: 12px; cursor: pointer; font: 400 18px 'Dela Gothic One'; color: #0a0a12; background: var(--c); box-shadow: 0 0 22px var(--c); }
+.card button:disabled { background: #333; color: #888; box-shadow: none; cursor: default; }
+.card.swap { animation: cswap 0.3s ease-out; } @keyframes cswap { from { opacity: 0; translate: 0 10px; } }
+#dots { bottom: 18px; gap: 8px; }
+#dots button { width: 46px; height: 42px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(8, 7, 20, 0.8); font-size: 20px; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s, translate 0.2s; }
+#dots button.on { border-color: var(--c); box-shadow: 0 0 14px var(--c); translate: 0 -3px; }
+#dev { position: fixed; right: 12px; top: 12px; display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(8, 7, 20, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 12px; z-index: 9; }
+#dev label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; display: grid; place-items: center; font: 400 22px 'Dela Gothic One'; color: var(--c, #fff); text-shadow: 0 0 14px var(--c, #fff); }
+#hint { position: fixed; left: 50%; top: 50%; translate: -50% -50%; padding: 10px 18px; border-radius: 30px; background: rgba(8, 7, 20, 0.8); font-weight: 900; pointer-events: none; transition: opacity 0.6s; }
+@media (max-width: 600px) { #title b { font-size: 24px; } #dev { top: 10px; right: 8px; padding: 6px 8px; font-size: 11px; } #dev:not(:hover) label { display: none; } .card h2 { font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage">
+  <div class="L" id="Lsky"><canvas class="paint"></canvas></div>
+  <div class="L" id="Lfar"><canvas class="paint"></canvas><canvas id="towerCv" style="position:absolute;top:0"></canvas><i class="beacon" id="beacon"></i><span class="tagf" id="floorTag">17F</span></div>
+  <div class="L" id="Lmid"><canvas class="paint"></canvas></div>
+  <div class="L" id="Lst"><canvas class="paint"></canvas><div id="dom"></div></div>
+  <div class="L" id="Lfg"><svg id="fg" height="900"></svg></div>
+</div></div>
+<canvas id="rain"></canvas><div class="vig"></div>
+<div id="title"><b>PLAY</b><small>Walk the street · tap a building to go in</small></div>
+<div class="hud" id="card"><div class="card" id="cardIn"></div></div>
+<div class="hud" id="dots"></div>
+<div id="hint">← drag to walk →</div>
+<div id="fade"></div>
+<div id="dev"><b>Preview states</b>
+  <label><input type="checkbox" id="dDaily"> Daily Draft played</label>
+  <label><input type="checkbox" id="dLock"> Arcade locked</label>
+  <label>Tower floor <input type="range" id="dFloor" min="0" max="50" value="17"></label>
+  <label><input type="checkbox" id="dRain" checked> Rain</label>
+</div>
+<script>
+'use strict';
+const H = 900, W = 3700, MAXV = 1700; // world size in design units; widest view we paint for
+const $ = (s) => document.querySelector(s);
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const glow = (g, x, y, r, col, a = 1) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+const COARSE = matchMedia('(pointer: coarse)').matches;
+
+// ---------- the five places on the street ----------
+const STATE = { daily: false, arcadeLocked: false, floor: 17 };
+const PLACES = [
+  { k: 'arcade', x: 280, w: 520, c: '#ff2e88', icon: '🎮', name: 'Arcade', jp: 'ゲーセン', desc: 'Five quick mini-games that pay shards.', status: () => '1,240 欠片 left at full rate', href: '#/arcade', lockText: 'Opens after 3 packs (1/3)' },
+  { k: 'battle', x: 1000, w: 540, c: '#ff5a3a', icon: '⚔', name: 'Battle Dojo', jp: '道場', desc: 'Decks of 5, turn-based fights vs bots and friends.', status: () => '3 paid wins left today', href: '#/battle' },
+  { k: 'draft', x: 1740, w: 600, c: '#b66bff', icon: '🎲', name: 'Draft Hall', jp: '籤', desc: 'Roll characters into eight categories. Highest total wins.', status: () => '4 paid wins left today', href: '#/draft' },
+  { k: 'daily', x: 2500, w: 320, c: '#ffe14d', icon: '📅', name: 'Daily Draft', jp: '今日', desc: 'Same rolls for everyone today. One try.', status: () => (STATE.daily ? 'Done today: 612 · back tomorrow' : 'Open now · not played yet'), href: '#/draft/daily' },
+  { k: 'tower', x: 2990, w: 470, c: '#22e4ff', icon: '🗼', name: 'The Tower', jp: '塔', desc: 'Climb floor by floor. A boss every 10.', status: () => `Next: floor ${Math.min(50, STATE.floor + 1)} · 🎟 5/5`, href: '#/battle/tower' },
+];
+
+// ---------- painting (once, into canvases; the camera only slides them) ----------
+const K = Math.min(COARSE ? 1 : 1.4, devicePixelRatio || 1); // canvas resolution per design unit
+const layerW = (d) => Math.ceil(W * d + MAXV * (1 - d));
+function canvasFor(el, w, h = H) { const cv = el.tagName === 'CANVAS' ? el : el.querySelector('canvas.paint'); cv.width = Math.round(w * K); cv.height = Math.round(h * K); cv.style.width = `${w}px`; cv.style.height = `${h}px`; const g = cv.getContext('2d'); g.scale(K, K); return g; }
+const rnd = mulberry(77);
+function block(g, x, top, w, base, col, dark, opt = {}) {
+  g.fillStyle = col; g.fillRect(x, top, w, base - top);
+  g.fillStyle = dark; g.fillRect(x + w * (opt.split || 0.7), top, w * (1 - (opt.split || 0.7)), base - top);
+  if (opt.rim) { g.fillStyle = opt.rim; g.fillRect(x, top, w, 2); g.fillRect(x, top, 2, base - top); }
+  const ww = opt.ww || 7, wh = opt.wh || 9, gx = opt.gx || 13, gy = opt.gy || 17;
+  for (let y = top + 14; y < (opt.wBase || base) - 12; y += gy) for (let xx = x + 8; xx < x + w - 10; xx += gx) {
+    const r = rnd();
+    if (r < (opt.p ?? 0.25)) { const warm = rnd() < 0.75; g.fillStyle = warm ? `rgba(255,${190 + rnd() * 50 | 0},${120 + rnd() * 70 | 0},${0.4 + rnd() * 0.5})` : `rgba(140,220,255,${0.5 + rnd() * 0.4})`; g.fillRect(xx, y, ww, wh); }
+    else { g.fillStyle = 'rgba(0,0,12,.3)'; g.fillRect(xx, y, ww, wh); }
+  }
+  if (opt.fade) { const f = g.createLinearGradient(0, top, 0, base); f.addColorStop(0, opt.fade); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(x, top, w, base - top); }
+}
+function paintSky() {
+  const g = canvasFor($('#Lsky'), MAXV);
+  const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#04051a'); sk.addColorStop(0.45, '#121446'); sk.addColorStop(0.72, '#2c2264'); sk.addColorStop(1, '#4b2c6a'); g.fillStyle = sk; g.fillRect(0, 0, MAXV, H);
+  for (let i = 0; i < 220; i++) { const a = rnd(); g.fillStyle = `rgba(255,255,255,${0.2 + a * 0.7})`; g.fillRect(rnd() * MAXV, rnd() * H * 0.55, a > 0.92 ? 2 : 1, a > 0.92 ? 2 : 1); }
+  glow(g, 1250, 170, 380, 'rgba(120,110,255,A)', 0.2); glow(g, 1250, 170, 180, 'rgba(225,220,255,A)', 0.35);
+  const mg = g.createRadialGradient(1228, 150, 8, 1250, 170, 84); mg.addColorStop(0, '#fffdf4'); mg.addColorStop(0.7, '#ebe7ff'); mg.addColorStop(1, '#bcb5ee'); g.fillStyle = mg; g.beginPath(); g.arc(1250, 170, 80, 0, 7); g.fill();
+  g.save(); g.filter = 'blur(16px)'; for (const [x, y, w, h, a] of [[400, 260, 300, 24, 0.45], [900, 220, 260, 20, 0.35], [1400, 300, 320, 26, 0.4], [200, 380, 260, 22, 0.3]]) { g.fillStyle = `rgba(80,66,150,${a})`; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill(); } g.restore();
+}
+function paintFar() {
+  const d = 0.14, w = layerW(d), g = canvasFor($('#Lfar'), w);
+  for (let x = -20; x < w; x += 40 + rnd() * 50) { const bw = 40 + rnd() * 80, h = 120 + rnd() * 240; block(g, x, 600 - h, bw, 760, '#20245e', '#1a1d52', { p: 0.12, fade: 'rgba(80,70,160,.5)', ww: 5, wh: 7, gx: 11, gy: 15 }); if (rnd() < 0.25) { g.fillStyle = '#20245e'; g.fillRect(x + bw / 2, 600 - h - 34, 2, 34); g.fillStyle = 'rgba(255,60,80,.9)'; g.fillRect(x + bw / 2 - 1, 600 - h - 36, 4, 4); } }
+  const hz = g.createLinearGradient(0, 460, 0, 760); hz.addColorStop(0, 'rgba(70,56,140,0)'); hz.addColorStop(1, 'rgba(100,64,150,.65)'); g.fillStyle = hz; g.fillRect(0, 460, w, 300);
+}
+// the Tower, standing behind its gate: same stone-and-stairs idea as the Tower mode, in night colours
+function paintTower() {
+  const cv = $('#towerCv'), tw = 240, th = 820, g = canvasFor(cv, tw, th);
+  const body = (x, w) => { const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, '#3b3a6e'); gr.addColorStop(0.55, '#2c2b5c'); gr.addColorStop(1, '#1b1a40'); return gr; };
+  g.fillStyle = body(70, 100); g.fillRect(70, 90, 100, th - 90);
+  for (let y = 120; y < th; y += 16) for (let x = 74; x < 166; x += 24) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + (y / 16 % 2) * 12, y, 22, 1); }
+  g.strokeStyle = 'rgba(15,12,40,.8)'; g.lineWidth = 3; g.beginPath(); for (let y = th; y > 110; y -= 90) { g.moveTo(80, y); g.lineTo(160, y - 45); g.lineTo(80, y - 90); } g.stroke();
+  for (let f = 0; f < 10; f++) { const y = th - 30 - f * 70; g.fillStyle = '#16153a'; g.fillRect(58, y, 124, 7); g.fillStyle = 'rgba(180,170,255,.35)'; g.fillRect(58, y, 124, 1); }
+  for (let y = 130; y < th - 40; y += 46) { const lit = rnd() < 0.5; g.fillStyle = lit ? 'rgba(255,210,140,.85)' : 'rgba(10,8,30,.7)'; g.beginPath(); g.roundRect(108, y, 12, 18, [6, 6, 0, 0]); g.fill(); if (lit) glow(g, 114, y + 9, 22, 'rgba(255,190,110,A)', 0.25); }
+  g.fillStyle = '#4a2236'; g.beginPath(); g.moveTo(48, 96); g.lineTo(120, 34); g.lineTo(192, 96); g.fill(); g.fillStyle = 'rgba(255,120,160,.35)'; g.beginPath(); g.moveTo(48, 96); g.lineTo(120, 34); g.lineTo(124, 38); g.lineTo(54, 96); g.fill();
+  g.fillStyle = '#16153a'; g.fillRect(118, 0, 3, 36); g.fillStyle = '#ff2e88'; g.beginPath(); g.moveTo(121, 2); g.lineTo(150, 10); g.lineTo(121, 18); g.fill();
+  const hz = g.createLinearGradient(0, th - 260, 0, th); hz.addColorStop(0, 'rgba(100,64,150,0)'); hz.addColorStop(1, 'rgba(100,64,150,.7)'); g.fillStyle = hz; g.fillRect(0, th - 260, tw, 260);
+}
+function paintMid() {
+  const d = 0.45, w = layerW(d), g = canvasFor($('#Lmid'), w);
+  for (let x = -10; x < w; x += 70 + rnd() * 60) { const bw = 80 + rnd() * 110, h = 220 + rnd() * 260; block(g, x, 720 - h, bw, 760, '#161842', '#101233', { p: 0.28, rim: 'rgba(180,170,255,.35)', fade: null }); if (rnd() < 0.35) { const sx = x + 10, sy = 720 - h + 40, col = ['#ff2e88', '#22e4ff', '#ffb84a', '#b66bff'][(rnd() * 4) | 0]; g.save(); g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = 'rgba(8,6,20,.95)'; g.fillRect(sx, sy, 24, 86); g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(sx, sy, 24, 86); g.fillStyle = col; g.font = "18px 'Yuji Syuku', serif"; ['居', '酒', '屋', '薬', '湯', '店', '麺'].sort(() => rnd() - 0.5).slice(0, 3).forEach((ch, i) => g.fillText(ch, sx + 3, sy + 24 + i * 26)); g.restore(); } }
+  g.fillStyle = 'rgba(12,10,32,.4)'; g.fillRect(0, 0, w, H);
+}
+// street level: the five places, the filler buildings between them, the pavement and the wet road
+function paintStreet() {
+  const g = canvasFor($('#Lst'), W);
+  // filler buildings, so the places sit in a real street
+  for (let x = -40; x < W; x += 140 + rnd() * 120) { const bw = 150 + rnd() * 120, h = 300 + rnd() * 260; block(g, x, 720 - h, bw, 720, '#14143a', '#0e0e2c', { p: 0.3, rim: 'rgba(190,180,255,.3)' }); }
+  // the places
+  arcade(g, PLACES[0]); dojo(g, PLACES[1]); hall(g, PLACES[2]); kiosk(g, PLACES[3]); gate(g, PLACES[4]);
+  // pavement and road
+  const pv = g.createLinearGradient(0, 720, 0, 772); pv.addColorStop(0, '#2a2850'); pv.addColorStop(1, '#17162f'); g.fillStyle = pv; g.fillRect(0, 720, W, 52);
+  g.fillStyle = 'rgba(0,0,0,.3)'; for (let x = 0; x < W; x += 60) g.fillRect(x, 722, 2, 48);
+  g.fillStyle = '#3c3a66'; g.fillRect(0, 768, W, 6);
+  const rd = g.createLinearGradient(0, 774, 0, H); rd.addColorStop(0, '#0d0c22'); rd.addColorStop(1, '#05040e'); g.fillStyle = rd; g.fillRect(0, 774, W, H - 774);
+  g.fillStyle = 'rgba(230,220,255,.22)'; for (let x = 0; x < W; x += 140) g.fillRect(x, 842, 70, 5);
+  // wet reflections of every sign, stretched down the road
+  g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(8px)';
+  for (const p of PLACES) { const cx = p.x + p.w / 2; const rg = g.createLinearGradient(0, 774, 0, H); rg.addColorStop(0, p.c + '66'); rg.addColorStop(1, p.c + '00'); g.fillStyle = rg; for (let k = 0; k < 3; k++) { g.beginPath(); const sx = cx - 90 + k * 90 + (rnd() - 0.5) * 30; g.moveTo(sx - 10, 774); g.lineTo(sx + 10, 774); g.lineTo(sx + 26, H); g.lineTo(sx - 26, H); g.fill(); } }
+  g.restore();
+  // puddles catch the sky
+  for (let i = 0; i < 14; i++) { const x = rnd() * W, y = 790 + rnd() * 90; g.fillStyle = 'rgba(120,110,200,.12)'; g.beginPath(); g.ellipse(x, y, 60 + rnd() * 80, 6 + rnd() * 6, 0, 0, 7); g.fill(); }
+}
+function glass(g, x, y, w, h, c1, c2) { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.35, y); g.lineTo(x + w * 0.1, y + h); g.lineTo(x, y + h); g.fill(); }
+function arcade(g, p) {
+  const { x, w } = p;
+  block(g, x, 230, w, 720, '#2a1242', '#1e0c33', { p: 0.4, rim: 'rgba(255,120,200,.5)', wBase: 470 });
+  g.fillStyle = '#12061f'; g.fillRect(x - 10, 470, w + 20, 26);
+  for (let i = 0; i < w + 20; i += 36) { g.fillStyle = i / 36 % 2 ? '#ff2e88' : '#3a0d2e'; g.beginPath(); g.moveTo(x - 10 + i, 496); g.lineTo(x + 26 + i, 496); g.lineTo(x + 26 + i, 520); g.quadraticCurveTo(x + 8 + i, 530, x - 10 + i, 520); g.fill(); }
+  glass(g, x + 20, 530, w - 40, 190, '#3b0f46', '#12051c');
+  for (let i = 0; i < 6; i++) { const cx = x + 50 + i * 76; g.fillStyle = '#0a0412'; g.fillRect(cx, 570, 50, 150); const col = ['#22e4ff', '#ff2e88', '#ffe14d', '#3ee08f', '#b66bff', '#ff8a3d'][i]; g.fillStyle = col; g.globalAlpha = 0.85; g.fillRect(cx + 7, 585, 36, 30); g.globalAlpha = 1; glow(g, cx + 25, 600, 60, 'rgba(255,255,255,A)', 0.08); g.fillStyle = '#26122e'; g.fillRect(cx + 4, 640, 42, 10); }
+  glow(g, x + w / 2, 640, 260, 'rgba(255,46,136,A)', 0.25);
+  // claw machine by the door
+  g.fillStyle = '#1a0a24'; g.fillRect(x + w - 10, 590, 70, 130); glass(g, x + w - 4, 596, 58, 70, 'rgba(120,230,255,.35)', 'rgba(60,40,120,.3)'); for (let i = 0; i < 5; i++) { g.fillStyle = ['#ffb3d1', '#ffe14d', '#9af', '#aef', '#fca'][i]; g.beginPath(); g.arc(x + w + 4 + i * 11, 655 - (i % 2) * 6, 7, 0, 7); g.fill(); }
+}
+function dojo(g, p) {
+  const { x, w } = p;
+  // two-tier tiled roof, dark timber, glowing shoji
+  g.fillStyle = '#20140e'; g.fillRect(x + 40, 330, w - 80, 120);
+  roof(g, x + 10, 330, w - 20, 70, '#191a2e', '#2b2c48');
+  g.fillStyle = '#2b1a12'; g.fillRect(x + 20, 440, w - 40, 280); g.fillStyle = '#1e110b'; g.fillRect(x + w * 0.7, 440, w * 0.3 - 20, 280);
+  roof(g, x - 30, 440, w + 60, 80, '#14152a', '#2a2b46');
+  for (let i = 0; i < 4; i++) { const sx = x + 50 + i * 112; g.fillStyle = '#ffd9a0'; g.fillRect(sx, 540, 100, 180); glow(g, sx + 50, 630, 120, 'rgba(255,190,110,A)', 0.25); g.fillStyle = '#3a2214'; for (let gx = 0; gx <= 100; gx += 25) g.fillRect(sx + gx - 1, 540, 3, 180); for (let gy = 0; gy <= 180; gy += 30) g.fillRect(sx, 540 + gy - 1, 100, 3); }
+  g.fillStyle = '#3a2214'; g.fillRect(x + 40, 528, w - 80, 12); g.fillRect(x + 36, 520, 14, 200); g.fillRect(x + w - 50, 520, 14, 200);
+  g.fillStyle = '#7a0f14'; g.fillRect(x + 160, 540, 220, 64); g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 1; i < 4; i++) g.fillRect(x + 160 + i * 55, 540, 3, 64);
+}
+function roof(g, x, y, w, h, col, rim) { g.fillStyle = col; g.beginPath(); g.moveTo(x, y + h); g.quadraticCurveTo(x + 30, y + h * 0.2, x + 60, y); g.lineTo(x + w - 60, y); g.quadraticCurveTo(x + w - 30, y + h * 0.2, x + w, y + h); g.closePath(); g.fill(); g.strokeStyle = rim; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + h); g.quadraticCurveTo(x + 30, y + h * 0.2, x + 60, y); g.lineTo(x + w - 60, y); g.quadraticCurveTo(x + w - 30, y + h * 0.2, x + w, y + h); g.stroke(); g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = x + 70; i < x + w - 70; i += 14) g.fillRect(i, y + 4, 2, h - 8); }
+function hall(g, p) {
+  const { x, w } = p;
+  g.fillStyle = '#1c1e52'; g.fillRect(x, 260, w, 460); g.fillStyle = '#15163f'; g.fillRect(x + w * 0.72, 260, w * 0.28, 460);
+  g.fillStyle = '#2a2d6e'; g.fillRect(x - 14, 250, w + 28, 26); g.fillRect(x - 6, 420, w + 12, 14);
+  for (let i = 0; i < 6; i++) { const cx = x + 40 + i * ((w - 80) / 5); g.fillStyle = '#262968'; g.fillRect(cx - 14, 434, 28, 286); g.fillStyle = 'rgba(200,190,255,.3)'; g.fillRect(cx - 14, 434, 3, 286); }
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { const wx = x + 60 + i * 104, wy = 300 + j * 58; g.fillStyle = rnd() < 0.6 ? 'rgba(190,150,255,.75)' : 'rgba(10,8,30,.6)'; g.fillRect(wx, wy, 60, 38); }
+  // the big arch with gold light pouring out
+  const ax = x + w / 2, ay = 520; g.fillStyle = '#0a0a22'; g.beginPath(); g.moveTo(ax - 120, 720); g.lineTo(ax - 120, ay); g.arc(ax, ay, 120, Math.PI, 0); g.lineTo(ax + 120, 720); g.fill();
+  const lg = g.createLinearGradient(0, 420, 0, 720); lg.addColorStop(0, '#ffcf7a'); lg.addColorStop(1, '#ff8a3d'); g.fillStyle = lg; g.beginPath(); g.moveTo(ax - 100, 720); g.lineTo(ax - 100, ay); g.arc(ax, ay, 100, Math.PI, 0); g.lineTo(ax + 100, 720); g.fill();
+  g.fillStyle = 'rgba(80,30,10,.55)'; for (let i = 0; i < 4; i++) g.fillRect(ax - 80 + i * 44, 600, 30, 120);
+  glow(g, ax, 640, 260, 'rgba(255,190,90,A)', 0.3);
+  g.fillStyle = '#2a2d6e'; for (let i = 0; i < 4; i++) g.fillRect(ax - 160 + i * 8, 720 - (i + 1) * 8, 320 - i * 16, 8);
+}
+function kiosk(g, p) {
+  const { x, w } = p;
+  block(g, x - 20, 360, w + 40, 720, '#2a2040', '#1f1832', { p: 0.35, rim: 'rgba(255,230,150,.4)', wBase: 500 });
+  g.fillStyle = '#ffe14d'; g.fillRect(x, 500, w, 18); g.fillStyle = '#7a5a00'; for (let i = 0; i < w; i += 26) g.fillRect(x + i, 500, 13, 18);
+  glass(g, x + 16, 530, w - 32, 190, '#ffe9b0', '#ffb84a');
+  g.fillStyle = 'rgba(80,50,10,.6)'; for (let i = 0; i < 3; i++) g.fillRect(x + 26, 570 + i * 46, w - 52, 6);
+  for (let i = 0; i < 14; i++) { g.fillStyle = ['#ff2e88', '#22e4ff', '#b66bff', '#3ee08f'][i % 4]; g.fillRect(x + 32 + (i % 7) * 36, 540 + ((i / 7) | 0) * 46, 24, 30); }
+  glow(g, x + w / 2, 640, 200, 'rgba(255,210,120,A)', 0.35);
+}
+function gate(g, p) {
+  const { x, w } = p, cx = x + w / 2;
+  // stone path leading back toward the tower, with stone lanterns
+  g.fillStyle = '#1d1b40'; g.beginPath(); g.moveTo(cx - 70, 560); g.lineTo(cx + 70, 560); g.lineTo(cx + 200, 720); g.lineTo(cx - 200, 720); g.fill();
+  g.fillStyle = 'rgba(160,150,230,.12)'; for (let i = 0; i < 6; i++) { const y = 570 + i * 26, k = (y - 560) / 160; g.fillRect(cx - 70 - k * 130, y, 140 + k * 260, 3); }
+  for (const s of [-1, 1]) { const lx = cx + s * 230; g.fillStyle = '#2a2850'; g.fillRect(lx - 10, 640, 20, 80); g.fillRect(lx - 26, 620, 52, 22); g.fillStyle = '#ffd27a'; g.fillRect(lx - 14, 598, 28, 22); glow(g, lx, 609, 70, 'rgba(255,200,110,A)', 0.4); g.fillStyle = '#2a2850'; g.beginPath(); g.moveTo(lx - 30, 600); g.lineTo(lx, 578); g.lineTo(lx + 30, 600); g.fill(); }
+  // the torii
+  const red = '#d23a2a', dark = '#8a1c14';
+  g.fillStyle = red; g.fillRect(cx - 170, 400, 26, 320); g.fillRect(cx + 144, 400, 26, 320); g.fillStyle = dark; g.fillRect(cx - 152, 400, 8, 320); g.fillRect(cx + 162, 400, 8, 320);
+  g.fillStyle = red; g.fillRect(cx - 200, 430, 400, 22);
+  g.fillStyle = '#1a1a2e'; g.beginPath(); g.moveTo(cx - 240, 372); g.quadraticCurveTo(cx, 392, cx + 240, 372); g.lineTo(cx + 230, 396); g.quadraticCurveTo(cx, 410, cx - 230, 396); g.fill();
+  g.fillStyle = red; g.beginPath(); g.moveTo(cx - 226, 394); g.quadraticCurveTo(cx, 408, cx + 226, 394); g.lineTo(cx + 222, 410); g.quadraticCurveTo(cx, 422, cx - 222, 410); g.fill();
+  g.fillStyle = '#0d0d1e'; g.fillRect(cx - 20, 452, 40, 66);
+}
+// foreground: utility poles, sagging wires and street lamps, closer than the street so they slide faster
+function paintFG() {
+  const d = 1.12, w = layerW(d), svg = $('#fg'); svg.setAttribute('width', w); svg.setAttribute('viewBox', `0 0 ${w} ${H}`);
+  let s = '<defs><radialGradient id="lg"><stop offset="0" stop-color="#fff2c8" stop-opacity=".9"/><stop offset=".25" stop-color="#ffcf7a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>';
+  const gaps = [140, ...PLACES.slice(1).map((p, i) => (PLACES[i].x + PLACES[i].w + p.x) / 2), W - 120], poles = gaps.filter((_, i) => i % 2 === 0 || i === 3).map((x) => x * d - 640 * (d - 1));
+  poles.forEach((x, i) => {
+    s += `<rect x="${x - 9}" y="40" width="18" height="${H}" fill="#03030a"/><rect x="${x - 60}" y="96" width="120" height="8" fill="#03030a"/><rect x="${x - 44}" y="130" width="88" height="6" fill="#03030a"/>`;
+    if (i % 2) s += `<path d="M${x} 300 q40 -10 70 10" stroke="#03030a" stroke-width="6" fill="none"/><circle cx="${x + 74}" cy="318" r="120" fill="url(#lg)"/><rect x="${x + 60}" y="308" width="28" height="10" rx="4" fill="#ffe9b0"/>`;
+    const nx = poles[i + 1]; if (nx) for (const [y, sag] of [[100, 70], [104, 90], [132, 60]]) s += `<path d="M${x + (y === 132 ? 40 : 56)} ${y} Q${(x + nx) / 2} ${y + sag} ${nx - (y === 132 ? 40 : 56)} ${y}" stroke="#05050f" stroke-width="2.5" fill="none"/>`;
+  });
+  svg.innerHTML = s;
+}
+
+// ---------- DOM on the street: signs, lanterns, bulbs, tap targets ----------
+function buildDom() {
+  const dom = $('#dom'); let h = '';
+  const sign = (x, y, txt, c, size, cls = 'h') => `<span class="neon ${cls}" style="left:${x}px;top:${y}px;--c:${c};font-size:${size}px">${txt}</span>`;
+  for (const p of PLACES) {
+    let inner = `<i class="lit"></i>`;
+    if (p.k === 'arcade') inner += sign(70, 130, 'ARCADE', p.c, 64, 'h flick') + sign(-40, -30, 'ゲーセン', '#22e4ff', 34, 'v');
+    if (p.k === 'battle') inner += sign(150, 30, 'BATTLE', p.c, 54) + `<span class="neon always brush" style="left:${p.w / 2 - 40}px;top:300px;font-size:58px;color:#ffe9d0;text-shadow:0 2px 0 #000">戦</span>` + [60, 170, 360, 470].map((lx, i) => `<i class="lantern" style="left:${lx}px;top:186px;animation-delay:${-i * 0.7}s"></i>`).join('') + sign(-6, 80, '道場', '#ffb84a', 34, 'v');
+    if (p.k === 'draft') inner += sign(p.w / 2 - 150, 40, 'DRAFT 🎲', p.c, 60, 'h') + `<div class="bulbs" style="left:-10px;right:-10px;top:4px">${Array.from({ length: 30 }, (_, i) => `<i style="--k:${i % 3}"></i>`).join('')}</div>` + sign(p.w - 30, 90, '籤', '#ffe14d', 40, 'v');
+    if (p.k === 'daily') inner += sign(20, 60, 'DAILY', p.c, 46, 'h flick') + sign(p.w - 10, 20, '今日', '#ff2e88', 32, 'v') + `<div class="shutter" style="top:170px;left:16px;right:16px;max-height:190px"><span>また明日 · back tomorrow</span></div>` + `<span class="neon h open-sign" style="left:${p.w / 2 - 40}px;top:190px;--c:#3ee08f;font-size:26px">OPEN</span>`;
+    if (p.k === 'tower') inner += sign(p.w / 2 - 110, 40, 'TOWER 塔', p.c, 50, 'h') + `<span class="neon h always" id="gateFloor" style="left:${p.w / 2 - 38}px;top:126px;--c:#ffe14d;font-size:22px">17F</span>`;
+    if (p.lockText) inner += `<div class="lock"><b>🔒</b><span>${p.lockText}</span></div>`;
+    const top = { arcade: 300, battle: 300, draft: 250, daily: 400, tower: 360 }[p.k];
+    h += `<div class="bld" data-k="${p.k}" style="left:${p.x}px;top:${top}px;width:${p.w}px;height:${720 - top}px;--c:${p.c}">${inner}</div>`;
+  }
+  h += `<i class="steam" style="left:880px;top:620px"></i><i class="steam" style="left:2380px;top:640px;animation-delay:-2s"></i>`;
+  h += `<div class="car" id="car"><i></i><b class="hl"></b><b class="tl"></b></div>`;
+  dom.innerHTML = h;
+}
+
+// ---------- camera: drag / wheel / keys, with coasting and a gentle snap to the nearest place ----------
+let TOP = 0, s = 1, VW = 1200, cam = 0, vel = 0, target = null, drag = null, focus = -1, raf = 0, last = 0;
+const lays = [['#Lsky', 0], ['#Lfar', 0.14], ['#Lmid', 0.45], ['#Lst', 1], ['#Lfg', 1.12]].map(([q, d]) => ({ el: $(q), d }));
+const camOf = (i) => PLACES[i].x + PLACES[i].w / 2 - VW / 2;
+const clamp = (c) => Math.max(0, Math.min(W - VW, c));
+function layout() {
+  // landscape: the street fills the height. Portrait phones: it fills the width (about one building and its neighbours) and the card sits below it
+  s = Math.min(innerHeight / H, innerWidth / 640); VW = innerWidth / s;
+  if (VW > MAXV) { s = innerWidth / MAXV; VW = MAXV; }
+  TOP = innerHeight - H * s < 40 ? 0 : Math.max(56, innerHeight - H * s - 210);
+  $('#stage').style.transform = `translate(0,${TOP}px) scale(${s})`; $('#stage').style.width = `${VW}px`;
+  // the tower sits where it lines up behind its gate when the gate is centred
+  const gc = PLACES[4].x + PLACES[4].w / 2, tx = VW / 2 + (gc - VW / 2) * 0.14; $('#towerCv').style.left = `${tx - 120}px`; $('#towerCv').style.top = '0px';
+  setFloor(STATE.floor); cam = clamp(cam); apply(); rainSize();
+}
+function setFloor(f) {
+  STATE.floor = f; const gc = PLACES[4].x + PLACES[4].w / 2, tx = VW / 2 + (gc - VW / 2) * 0.14, y = 800 - 30 - (f / 50) * 680;
+  Object.assign($('#beacon').style, { left: `${tx}px`, top: `${y}px` }); Object.assign($('#floorTag').style, { left: `${tx + 70}px`, top: `${y - 34}px` });
+  $('#floorTag').textContent = f >= 50 ? 'TOP!' : `${f}F`; $('#gateFloor').textContent = `${f} / 50`;
+}
+function apply() { for (const L of lays) L.el.style.transform = `translate3d(${(-cam * L.d).toFixed(1)}px,0,0)`; pickFocus(); }
+function pickFocus() {
+  const mid = cam + VW / 2; let best = 0, bd = 1e9; PLACES.forEach((p, i) => { const dd = Math.abs(p.x + p.w / 2 - mid); if (dd < bd) { bd = dd; best = i; } });
+  if (best !== focus) { focus = best; document.querySelectorAll('.bld').forEach((b, i) => b.classList.toggle('on', i === best)); showCard(); }
+}
+function showCard() {
+  const p = PLACES[focus], locked = p.k === 'arcade' && STATE.arcadeLocked, card = $('#cardIn');
+  card.style.setProperty('--c', p.c); card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap');
+  card.innerHTML = `<h2>${p.icon} ${p.name}</h2><p>${p.desc}</p><small>${locked ? '🔒 ' + p.lockText : p.status()}</small><button id="go"${locked ? ' disabled' : ''}>${p.k === 'daily' && STATE.daily ? 'View' : 'Enter'} ▶</button>`;
+  $('#go').onclick = () => enter(focus);
+  document.querySelectorAll('#dots button').forEach((b, i) => { b.classList.toggle('on', i === focus); b.style.setProperty('--c', PLACES[i].c); });
+}
+function tick(now) {
+  raf = 0; const dt = Math.min(40, now - (last || now)); last = now;
+  if (!drag) {
+    if (target !== null) { const k = 1 - Math.exp(-dt / 140); cam += (target - cam) * k; if (Math.abs(target - cam) < 0.5) { cam = target; target = null; } }
+    else if (Math.abs(vel) > 0.02) { cam = clamp(cam + vel * dt); vel *= Math.exp(-dt / 380); if (Math.abs(vel) <= 0.06) { vel = 0; snap(); } }
+  }
+  apply();
+  if (drag || target !== null || vel) raf = requestAnimationFrame(tick); else last = 0;
+}
+const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+function snap() { const mid = cam + VW / 2, p = PLACES[focus], c = p.x + p.w / 2; if (Math.abs(c - mid) < VW * 0.35) { target = clamp(camOf(focus)); go(); } }
+const view = $('#view');
+view.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, x0: e.clientX, t: performance.now(), moved: 0, id: e.pointerId }; vel = 0; target = null; go(); });
+view.addEventListener('pointermove', (e) => {
+  if (!drag) return; const dx = (e.clientX - drag.x) / s, now = performance.now();
+  drag.moved += Math.abs(e.clientX - drag.x); if (drag.moved > 6 && !view.classList.contains('drag')) { view.classList.add('drag'); view.setPointerCapture(drag.id); hideHint(); }
+  cam = clamp(cam - dx); vel = vel * 0.4 + (-dx / Math.max(8, now - drag.t)) * 0.6; drag.x = e.clientX; drag.t = now;
+});
+const up = (e) => {
+  if (!drag) return; const d = drag; drag = null; view.classList.remove('drag');
+  if (performance.now() - d.t > 90) vel = 0;
+  if (d.moved < 6) { const b = e.target.closest?.('.bld'); if (b) { const i = PLACES.findIndex((p) => p.k === b.dataset.k); if (i === focus) enter(i); else { target = clamp(camOf(i)); } } }
+  else if (!vel) snap();
+  go();
+};
+view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+view.addEventListener('wheel', (e) => { e.preventDefault(); hideHint(); target = null; vel = 0; cam = clamp(cam + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / s); apply(); clearTimeout(view._w); view._w = setTimeout(snap, 180); }, { passive: false });
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') jump(Math.min(4, focus + 1)); else if (e.key === 'ArrowLeft') jump(Math.max(0, focus - 1)); else if (e.key === 'Enter') enter(focus); });
+const jump = (i) => { hideHint(); target = clamp(camOf(i)); vel = 0; go(); };
+$('#dots').innerHTML = PLACES.map((p, i) => `<button aria-label="${p.name}" title="${p.name}">${p.icon}</button>`).join('');
+document.querySelectorAll('#dots button').forEach((b, i) => (b.onclick = () => jump(i)));
+let hinted = false; const hideHint = () => { if (!hinted) { hinted = true; $('#hint').style.opacity = 0; } };
+
+// ---------- going in: the camera pushes into the doorway, then the mode would open ----------
+function enter(i) {
+  const p = PLACES[i]; if (p.k === 'arcade' && STATE.arcadeLocked) return;
+  if (camOf(i) !== cam) { cam = clamp(camOf(i)); apply(); }
+  const st = $('#stage'), ox = (p.x + p.w / 2 - cam), oy = 640;
+  st.animate([{ transform: `translate(0,${TOP}px) scale(${s})` }, { transform: `translate(${innerWidth / 2 - ox * s * 2.2}px, ${TOP + innerHeight * 0.55 - oy * s * 2.2}px) scale(${s * 2.2})` }], { duration: 700, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
+  const f = $('#fade'); f.style.setProperty('--c', p.c); f.textContent = `→ ${p.name}  (${p.href})`;
+  f.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 700, fill: 'forwards' });
+  setTimeout(() => { st.getAnimations().forEach((a) => a.cancel()); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 700, fill: 'forwards' }); }, 1300);
+}
+
+// ---------- life: a car now and then, rain ----------
+function carLoop() { const car = $('#car'), dir = Math.random() < 0.5 ? 1 : -1, x0 = dir > 0 ? cam - 400 : cam + VW + 400, x1 = dir > 0 ? cam + VW + 400 : cam - 400; car.style.scale = dir > 0 ? '1 1' : '-1 1'; car.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], { duration: 3800, easing: 'linear' }); setTimeout(carLoop, 7000 + Math.random() * 9000); }
+const rc = $('#rain'), rg = rc.getContext('2d'); let drops = [];
+function rainSize() { rc.width = innerWidth; rc.height = innerHeight; const n = COARSE ? 70 : 140; drops = Array.from({ length: n }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, v: 0.6 + Math.random() * 0.5, l: 10 + Math.random() * 14 })); }
+function rain(now) {
+  requestAnimationFrame(rain); if (!STATE.rain) { if (rc._on) { rg.clearRect(0, 0, rc.width, rc.height); rc._on = false; } return; } rc._on = true;
+  rg.clearRect(0, 0, rc.width, rc.height); rg.strokeStyle = 'rgba(190,200,255,.28)'; rg.lineWidth = 1; rg.beginPath();
+  for (const d of drops) { d.y += d.v * 16; d.x -= d.v * 3; if (d.y > rc.height) { d.y = -20; d.x = Math.random() * (rc.width + 100); } rg.moveTo(d.x, d.y); rg.lineTo(d.x - d.l * 0.2, d.y + d.l); }
+  rg.stroke();
+}
+STATE.rain = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- preview toggles ----------
+$('#dDaily').onchange = (e) => { STATE.daily = e.target.checked; document.querySelector('.bld[data-k=daily]').classList.toggle('done', STATE.daily); document.querySelector('.open-sign').style.display = STATE.daily ? 'none' : ''; showCard(); };
+$('#dLock').onchange = (e) => { STATE.arcadeLocked = e.target.checked; document.querySelector('.bld[data-k=arcade]').classList.toggle('locked', STATE.arcadeLocked); showCard(); };
+$('#dFloor').oninput = (e) => { setFloor(+e.target.value); showCard(); };
+$('#dRain').checked = STATE.rain; $('#dRain').onchange = (e) => (STATE.rain = e.target.checked);
+
+// ---------- start: paint once fonts are in, so the painted signs use the right faces ----------
+(document.fonts?.ready || Promise.resolve()).then(() => {
+  paintSky(); paintFar(); paintTower(); paintMid(); paintStreet(); paintFG(); buildDom();
+  layout(); cam = clamp(camOf(1)); apply(); requestAnimationFrame(rain); setTimeout(carLoop, 2500);
+});
+addEventListener('resize', () => { layout(); });
+</script>
+</body>
+</html>
