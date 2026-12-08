@@ -355,6 +355,7 @@ function enter(i) {
   st.animate([{ transform: `translate(0,${TOP}px) scale(${s})` }, { transform: `translate(${innerWidth / 2 - ox * s * 2.2}px, ${TOP + innerHeight * 0.55 - oy * s * 2.2}px) scale(${s * 2.2})` }], { duration: 700, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
   const f = $('#fade'); f.style.setProperty('--c', p.c); f.textContent = `→ ${p.name}  (${p.href})`;
   f.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 700, fill: 'forwards' });
+  const room = { battle: 'dojo.html' }[p.k]; if (room) { f.textContent = p.name; setTimeout(() => (location.href = room), 750); return; } // previews that exist open for real
   setTimeout(() => { st.getAnimations().forEach((a) => a.cancel()); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 700, fill: 'forwards' }); }, 1300);
 }
 
@@ -379,7 +380,7 @@ $('#dRain').checked = STATE.rain; $('#dRain').onchange = (e) => (STATE.rain = e.
 // ---------- start: paint once fonts are in, so the painted signs use the right faces ----------
 (document.fonts?.ready || Promise.resolve()).then(() => {
   paintSky(); paintFar(); paintTower(); paintMid(); paintStreet(); paintFG(); buildDom();
-  layout(); cam = clamp(camOf(1)); apply(); requestAnimationFrame(rain); setTimeout(carLoop, 2500);
+  layout(); const from = PLACES.findIndex((p) => p.k === new URLSearchParams(location.search).get('from')); cam = clamp(camOf(from >= 0 ? from : 1)); apply(); requestAnimationFrame(rain); setTimeout(carLoop, 2500);
 });
 addEventListener('resize', () => { layout(); });
 </script>
