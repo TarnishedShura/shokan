@@ -253,7 +253,8 @@ function route() {
   const [path, qs] = (location.hash.slice(1) || '/').split('?'), params = new URLSearchParams(qs || ''), parts = path.split('/').filter(Boolean);
   navRender(parts); checkUnlocks();
   refresh = () => {}; arcStop();
-  if (!parts.length) pageHome();
+  if (typeof worldRoute === 'function' && worldRoute(parts, params)) { /* the street and the rooms (js/world.js) */ }
+  else if (!parts.length) pageHome();
   else if (parts[0] === 'collection') pageCollection(params);
   else if (parts[0] === 'sets') pageSets();
   else if (parts[0] === 'set') pageSet(+parts[1]);

@@ -221,6 +221,7 @@ function pageProfile() {
       <label class="toggle">Pull cards out by hand<input type="checkbox" id="setPull" ${S.settings.handpull ? 'checked' : ''}></label>
       <label class="toggle">Flip all cards automatically<input type="checkbox" id="setFlip" ${S.settings.autoflip ? 'checked' : ''}></label>
       <label class="toggle">Reduce animations<input type="checkbox" id="setMotion" ${S.settings.motion ? 'checked' : ''}></label>
+      <label class="toggle" title="Show Play, Battle, Draft and Arcade as plain button pages instead of the street and rooms">Simple menus<input type="checkbox" id="setSimple" ${S.settings.simple ? 'checked' : ''}></label>
       <label class="toggle">Draft cinematics<select class="select" id="setCine">${[['full', 'Full'], ['short', 'Short'], ['off', 'Off']].map(([k, t]) => `<option value="${k}"${(S.settings.cine || 'full') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="toggle">Draft board<select class="select" id="setBoard">${[['socket', 'Card sockets'], ['manga', 'Manga frames']].map(([k, t]) => `<option value="${k}"${(S.settings.board || 'socket') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="toggle">Character names<select class="select" id="setJp"><option value="0">Romanized</option><option value="1"${S.settings.jpNames ? ' selected' : ''}>Japanese</option></select></label>
@@ -245,6 +246,7 @@ function pageProfile() {
   $('#setMont').onchange = (e) => set('montage', e.target.checked);
   $('#setFlip').onchange = (e) => set('autoflip', e.target.checked);
   $('#setMotion').onchange = (e) => { set('motion', e.target.checked); SCENE.refresh(); };
+  $('#setSimple').onchange = (e) => set('simple', e.target.checked);
   $('#exp').onclick = () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
     a.download = `shokan-save-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
