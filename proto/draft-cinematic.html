@@ -652,9 +652,9 @@ $('#replay').onclick = () => { if (!running) { CA.init(); play(); } };
 const pre = [...Object.keys(C).map((k) => img(k)), ...MINE.map((x) => IMG + x[1]), ...THEIRS.map((x) => IMG + x[1])].map((u) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = u; }));
 const REC = location.search.includes('rec'); if (REC) document.body.classList.add('rec');
 Promise.all([...pre, document.fonts.ready]).then(() => {
-  if (REC) { CA.init(); window.__t0 = CA.record(); return play(); }
+  if (REC) return CA.init().then(() => { window.__t0 = CA.record(); play(); });
   const go = el('<button id="go" class="disp">▶ PLAY WITH SOUND</button>'); document.body.append(go);
-  go.onclick = () => { go.remove(); CA.init(); play(); };
+  go.onclick = () => { go.textContent = 'LOADING…'; CA.init().then(() => { go.remove(); play(); }); };
 });
 </script>
 </body>
