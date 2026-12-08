@@ -345,6 +345,9 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Pack speed on phones/tablets:** while the pack wheel spins, the blend-mode shine layers and glow switch off (back when it stops), and only the front pack's shine updates. Big-pack summaries build 20 cards up front instead of 40, and off-screen cards skip drawing. The card-pause observer now scans once per frame.
 - **Support roles in card battles:** non-fighters whose Heart beats all their fighting ratings (and are under 60 in all of them) get a support skill instead: 💚 Heal (most hurt ally), 🔰 Barrier (team shield, 2 rounds), 📣 Rally (+40% damage and +35 energy to allies), 🌀 Distract (enemies lose energy and often miss). They build energy faster with high Heart. Balanced with bot-vs-bot sims: a support in the 5th slot now wins 43–51% against an equal-power fighter (non-fighters used to win about 34%).
 
+## v23.0.1
+- Home: back to the city backdrop. The shop scene is gone; the wheel keeps a soft glowing dais and light pool that fade into the city.
+
 ## v23.0 — the pack shop (Push 3)
 - Home: the pack wheel now stands on a glowing dais inside a painted pack shop: shelves of pack boxes in every pack's colours, neon 召喚屋 / パック pillars framing the page, a shop window onto the rainy city behind the wheel, spotlights on the dais, gacha capsule machines on wide screens and a glossy tiled floor. Painted once (and on resize), so spinning stays smooth; off with Simple menus.
 - Shard Clicker: pickaxes and drills now strike the crystal's real outline, miners flank its base (the front pair hit the crystal, the rest work their own shards), and the crystal sits still on the floor.
