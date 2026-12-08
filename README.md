@@ -311,3 +311,8 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 ## v21.6: pack opening backdrop
 - Behind the cards when opening packs: slowly turning pink and cyan light rays, a soft glow under the cards and a faint 召喚 watermark. Lag-free (CSS only, and the rays stop with reduced motion).
+
+## v21.8: mobile fixes
+- Long names fit inside the profile card (smaller on phones, wrap if needed).
+- Achievements on the Profile page fold away: tap the heading to open them; a progress bar shows how many are unlocked.
+- Turning a binder page on a phone no longer pushes the page sideways (the turning page is clipped to the binder).

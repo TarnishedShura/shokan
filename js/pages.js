@@ -206,7 +206,7 @@ function pageProfile() {
   const tierOwned = TIERS.map((_, t) => CHARS.filter((c) => c.t === t && have(c)).length);
   main().innerHTML = `<h1>Your profile</h1>${lookHTML()}<div class="section">${statsHTML()}</div>
     <section class="section"><div class="sec-head"><h2>Showcase</h2><span class="muted small">Pin up to 5 cards from their popup</span></div>${shelfHTML()}</section>
-    <section class="section"><div class="sec-head"><h2>Achievements</h2><span class="muted small">${fmt(Object.keys(S.ach || {}).length)} / ${ACH.length} unlocked</span></div>${achHTML()}</section>
+    <section class="section"><details class="achd"><summary class="sec-head"><h2>Achievements</h2><span class="muted small">${fmt(Object.keys(S.ach || {}).length)} / ${ACH.length} unlocked</span><i class="achd-bar"><b style="width:${(Object.keys(S.ach || {}).length / ACH.length) * 100}%"></b></i></summary>${achHTML()}</details></section>
     ${cosHTML()}
     <section class="section panel"><h2 style="margin-bottom:14px">Rarity breakdown</h2><div class="tiers">${TIERS.map((t, i) => `<div class="tier-row" style="--tc:${TIER_HEX[i]}"><b>${t.kanji} ${t.name}</b><div class="bar"><i style="width:${tierOwned[i] / TIER_COUNT[i] * 100}%"></i></div><span>${fmt(tierOwned[i])} / ${fmt(TIER_COUNT[i])}</span></div>`).join('')}</div>
       <p class="muted small" style="margin:14px 0 0">Odds per card: ${TIERS.map((t, i) => `${t.name} ${pct(TIER_P[i])}`).join(' · ')}.<br>Finishes per card: ${FINS.slice(1).map((f) => `${f.name} ${pct(f.p)}`).join(' · ')}.</p></section>
