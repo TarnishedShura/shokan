@@ -299,3 +299,6 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 ## v21.2: set complete celebration
 - Finishing a set plays a full-screen moment: a gold 完成 stamp, the set's top faces fanning into a row, rays and confetti, with a link to the set. Tap to close.
 - Completed sets on the Sets page get a slow gold shine.
+
+## v21.3: Today panel
+- Each item on Home's Today panel gets its own accent colour (missions yellow, Draft purple, Tower orange, challenges pink), an icon badge and a lift on hover.
