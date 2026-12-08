@@ -35,7 +35,8 @@ function pageFeedback(params) {
   const head = '<h1>Feedback</h1><p class="sub">Report bugs, suggest ideas and reply to other players. Keep it kind: posts are checked for bad language, and you can 🚩 flag anything that gets through.</p>';
   if (!cfgOK() || (!hosted && !EMU)) { main().innerHTML = head + '<p class="muted">The feedback board works once the site is online.</p>'; return; }
   if (!fbReady) { main().innerHTML = head + '<p class="muted">Connecting…</p>'; return; }
-  if (!signedIn()) { main().innerHTML = head + `<section class="section panel signin"><p class="muted">Sign in and pick a username to read and post feedback.</p><a class="btn neon" href="#/friends">Sign in</a></section>`; return; }
+  const quick = '<section class="section panel"><p><b>Quick feedback, no account needed.</b> Three questions and an optional comment.</p><button class="btn neon" type="button" onclick="betaOpen(\'fb\')">Give quick feedback</button></section>';
+  if (!signedIn()) { main().innerHTML = head + quick + `<section class="section panel signin"><p class="muted">To read the board, reply to others or post with screenshots, sign in and pick a username.</p><a class="btn" href="#/friends">Sign in</a></section>`; return; }
   main().innerHTML = head + `<div id="fbComposer"></div><div class="row section fb-filters" id="fbFilters"></div><div id="fbList"></div>`;
   fbComposer(); fbList(); fbSeenNow();
 }
