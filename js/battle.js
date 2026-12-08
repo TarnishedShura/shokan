@@ -454,7 +454,7 @@ function devPanelHTML() {
   return `<section class="section panel dev-panel"><h2>🛠 Dev tools</h2><p class="muted small">Only your account sees this.</p>
     <label class="toggle">Unlimited packs<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
     <label class="toggle">Arena<select class="select" id="setArena">${['random', ...CINE.arenas()].map((k) => `<option value="${k}"${(S.settings.arenaDev || 'random') === k ? ' selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></label>
-    <div class="row"><button class="btn sm" data-dev="shards">+10,000 欠片</button><button class="btn sm" data-dev="caps">Reset today’s paid wins</button><button class="btn sm" data-dev="tower">Tower: clear current tower</button><button class="btn sm" data-dev="tower9">Tower: to floor 9</button><button class="btn sm" data-dev="tower0">Tower: reset</button></div>
+    <div class="row"><button class="btn sm" data-dev="shards">+10,000 欠片</button><button class="btn sm" data-dev="caps">Reset today’s paid wins</button><button class="btn sm" data-dev="tower">Tower: clear current tower</button><button class="btn sm" data-dev="tower9">Tower: to floor 9</button><button class="btn sm" data-dev="tower0">Tower: reset</button><button class="btn sm" data-dev="setc">Preview set complete</button></div>
     <div class="row"><button class="btn sm" data-dev="tours">Replay tutorials</button><button class="btn sm" data-dev="season">End season now (test)</button><button class="btn sm" data-dev="boot">Preview loading screen</button></div>
     <div class="row"><span class="muted small">${Object.keys(ROVR).length} rating edits saved online.</span><button class="btn sm" data-dev="export">Copy rating edits</button></div>${fbBanListHTML()}</section>`;
 }
@@ -469,6 +469,7 @@ function wireDevPanel() {
     if (k === 'caps') { btS().day.paid = 0; drS().day.paid = 0; arc().earned = 0; }
     if (k === 'tower') twSetBest(twTop(), TOWER_N);
     if (k === 'tower9') twSetBest(twTop(), 9);
+    if (k === 'setc') { const big = SETS.filter((x) => x.members.length >= 7); return setCelebrate([big[Math.floor(Math.random() * big.length)]]); }
     if (k === 'tower0') S.tower = { best: 0 };
     if (k === 'boot') { persist(); location.href = location.pathname + '?boothold=1' + location.hash; return; }
     if (k === 'tours') S.tours = {};
