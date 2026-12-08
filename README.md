@@ -274,5 +274,14 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - A second arena for Draft: a temple courtyard at dusk (pagoda, torii, stone lanterns that flicker, drifting mist, falling petals, cherry branches), painted in the same 2.5D layer style, with the samurai track (`music-temple.mp3`). Each match picks an arena at random; the title card, colors and page background match it.
 - Dev tools: an Arena setting (Random, Rooftop or Temple) to force one for testing.
 
+## 20.3: card battles on the stage
+- Card battles (bots, Tower and live friend battles) play on the cinematic stage in the rooftop or temple arena with its song. Gameplay, balance and rewards are unchanged.
+- Intro: arena title, entrances (each side's best card), the VS slash and a BATTLE title. The Tower skips the intro on Auto and uses the short one otherwise, so it stays quick.
+- Field: your five cards on the left, theirs on the right (back column of three, front column of two), with the log, actions, Auto and speed in the middle. Cards lunge across the ring; hits freeze and shake with a punch sound, crits and heavy skills hit harder, KOs shatter with an impact frame.
+- Skills: a slanted manga panel with the character, the move name and their splash style's effect (fire, lightning, tech, aura, love).
+- Finish: VICTORY or DEFEAT slams in, then the results page with rewards.
+- Skip: vs bots and in the Tower it skips right away. In live friend battles it only happens once both players press it (`skA`/`skB` on the duel: 1 = the intro, 2 = the fight); the waiting side sees "Waiting for … to skip".
+- Portrait phones and Cinematics Off keep the page layout.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

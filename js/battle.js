@@ -131,20 +131,27 @@ function btRun(o) {
   const A = o.A, B = o.B, R = o.rng || Math.random, my = o.mySide || 0; A.forEach((u, i) => Object.assign(u, { side: 0, i })); B.forEach((u, i) => Object.assign(u, { side: 1, i }));
   const all = [...A, ...B], alive = (t) => t.filter((u) => u.hp > 0), foes = (u) => (u.side ? A : B), mates = (u) => (u.side ? B : A), team = (s) => (s ? B : A);
   let auto = o.auto ?? !!S.btlAuto, speed = Math.max(o.minSpeed || 1, S.btlSpeed || 1), round = 0, skip = false, DM = o.dmg || 1, queue = [], cur = null, waiting = null, over = false;
-  const here = () => !over && main().contains($('.bt-field'));
+  const here = () => !over && box.isConnected && box.contains($('.bt-field'));
   const quick = () => skip || !!o.fast?.();
   const pause = (ms) => (quick() ? Promise.resolve() : wait(ms / speed));
   const unitHTML = (u) => `<div class="bt-u${u.hp <= 0 ? ' ko' : ''}" data-s="${u.side}" data-i="${u.i}" style="--tc:${TIER_HEX[u.c.t]}"><div class="bt-cd">${cardHTML(u.c, { tag: 'div', fin: u.f })}<span class="bt-st"></span></div>
     <div class="bt-bars"><i class="hp"><b></b></i><i class="en"><b></b></i></div><small class="bt-nm">${esc(u.c.name)}</small></div>`;
   const names = [o.nameA, o.nameB];
-  main().innerHTML = `<div class="dr-arena">${arenaBG()}<div class="dr-in">
+  // on the cinematic stage (bigger screens, Cinematics on), else the page layout
+  const mode = cineMode(), onStage = mode !== 'off' && !o.noStage && !matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
+  let box = main();
+  const ctlHTML = `<div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button>${o.forfeit ? '<button class="chip" id="btFf">Forfeit</button>' : ''}</div>`;
+  const stageHTML = () => `<div class="cnb-head"><span class="who l">${esc(names[my])}</span><b id="btRound">Round 1</b><span class="who r">${esc(names[1 - my])}<small id="btOppSt"></small></span></div>
+    <div class="bt-field"><div class="bt-team ally"><div class="bt-row">${team(my).map(unitHTML).join('')}</div></div><div class="bt-team foe"><div class="bt-row">${team(1 - my).map(unitHTML).join('')}</div></div>
+      <div class="bt-mid"><p class="bt-log" id="btLog">Get ready…</p><div class="bt-acts" id="btActs"></div>${ctlHTML}<ol id="btHist" hidden></ol></div></div>`;
+  const pageHTML = () => `<div class="dr-arena">${arenaBG()}<div class="dr-in">
     <div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${o.title}</h1><span class="arc-score" id="btRound">Round 1</span></div>
     <div class="bt-field"><div class="bt-team foe"><span class="bt-tn">${esc(names[1 - my])}<small id="btOppSt"></small></span><div class="bt-row">${team(1 - my).map(unitHTML).join('')}</div></div>
       <div class="bt-mid"><p class="bt-log" id="btLog">Get ready…</p><div class="bt-acts" id="btActs"></div>
         <div class="row bt-ctl"><button class="chip" id="btAuto" aria-pressed="${auto}">Auto</button><button class="chip" id="btSpd">${speed}×</button>${o.forfeit ? '<button class="chip" id="btFf">Forfeit</button>' : '<button class="chip" id="btSkip" title="Finish the fight instantly on Auto">Skip ⏭</button>'}</div><details class="bt-hist"><summary>Battle log</summary><ol id="btHist"></ol></details></div>
       <div class="bt-team ally"><div class="bt-row">${team(my).map(unitHTML).join('')}</div><span class="bt-tn">${esc(names[my])}</span></div></div>
     <div id="btEnd"></div></div></div>`;
-  { const top = all.reduce((a, u) => Math.max(a, u.c.t), 0); $('.dr-arena')?.style.setProperty('--glow', TIER_HEX[top]); }
+  const render = () => { box.innerHTML = onStage ? stageHTML() : pageHTML(); if (!onStage) { const top = all.reduce((a, u) => Math.max(a, u.c.t), 0); $('.dr-arena')?.style.setProperty('--glow', TIER_HEX[top]); } wire(); };
   const el = (u) => $(`.bt-u[data-s="${u.side}"][data-i="${u.i}"]`);
   const paint = (u) => {
     const e = el(u); if (!e) return;
@@ -159,8 +166,8 @@ function btRun(o) {
   // visuals: a streak from attacker to target, and an effect layer on a card
   const streak = (a, t, cls = '') => {
     if (quick()) return; const f = $('.bt-field'), ea = el(a), et = el(t); if (!f || !ea || !et) return;
-    const fr = f.getBoundingClientRect(), ra = $('.bt-cd', ea).getBoundingClientRect(), rt = $('.bt-cd', et).getBoundingClientRect();
-    const x1 = ra.left + ra.width / 2 - fr.left, y1 = ra.top + ra.height / 2 - fr.top, x2 = rt.left + rt.width / 2 - fr.left, y2 = rt.top + rt.height / 2 - fr.top;
+    const fr = f.getBoundingClientRect(), ra = $('.bt-cd', ea).getBoundingClientRect(), rt = $('.bt-cd', et).getBoundingClientRect(), k = fr.width / (f.offsetWidth || fr.width) || 1;
+    const x1 = (ra.left + ra.width / 2 - fr.left) / k, y1 = (ra.top + ra.height / 2 - fr.top) / k, x2 = (rt.left + rt.width / 2 - fr.left) / k, y2 = (rt.top + rt.height / 2 - fr.top) / k;
     const d = document.createElement('i'); d.className = `bt-streak ${a.side === my ? 'mine' : 'theirs'} ${cls}`;
     d.style.cssText = `left:${x1}px;top:${y1}px;width:${Math.hypot(x2 - x1, y2 - y1)}px;rotate:${Math.atan2(y2 - y1, x2 - x1)}rad;--dur:${0.45 / speed}s`;
     f.append(d); setTimeout(() => d.remove(), 700 / speed);
@@ -190,17 +197,17 @@ function btRun(o) {
     if (t.st.guard) dmg *= 0.5; if (t.st.counter) dmg *= 0.5;
     dmg = Math.max(1, Math.round(dmg));
     if (t.st.shield > 0) { const s = Math.min(t.st.shield, dmg); t.st.shield -= s; dmg -= s; if (s) pop(t, `🔰${s}`, 'shield'); }
-    t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); anim(t, 'hurt'); anim(t, crit ? 'hitc' : 'hit'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
-    if (t.hp <= 0) { pop(t, 'KO', 'ko'); fx(t, 'ko'); shatter(t); note(`${nm(t)} is knocked out!`); if (!quick()) sfx.tap(); }
+    t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); if (onStage && !quick() && dmg) CINE.hitFx(crit, base > a.atk * 1.5); anim(t, 'hurt'); anim(t, crit ? 'hitc' : 'hit'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
+    if (t.hp <= 0) { pop(t, 'KO', 'ko'); fx(t, 'ko'); shatter(t); note(`${nm(t)} is knocked out!`); if (!quick()) { if (onStage) CINE.koFx(); else sfx.tap(); } }
     if (t.st.counter && t.hp > 0 && a.hp > 0) { const c = Math.round(t.atk * 0.8 * DM * (100 / (100 + a.def))); a.hp = Math.max(0, a.hp - c); pop(a, `⚔${c}`, 'crit'); anim(a, 'hurt'); }
     paint(t); paint(a); return dmg;
   }
   const targetable = (u) => { const f = alive(foes(u)), t = f.filter((x) => x.st.taunt); return t.length ? t : f; };
   async function act(u, kind, t) {
     if (kind === 'guard') { u.st.guard = 1; u.en = Math.min(100, u.en + 15); note(`${nm(u)} guards.`); anim(u, 'pulse'); fx(u, 'guard'); paint(u); return pause(500); }
-    anim(u, u.side === my ? 'lunge-u' : 'lunge-d'); if (!quick()) sfx.whoosh();
+    anim(u, u.side === my ? 'lunge-u' : 'lunge-d'); if (!quick() && !onStage) sfx.whoosh();
     if (kind === 'attack') { note(`${nm(u)} attacks ${nm(t)}.`); streak(u, t); await pause(220); hit(u, t, u.atk); return pause(520); }
-    u.en = 0; const s = u.sk; note(`${nm(u)} uses <b>${s.icon} ${esc(u.mv)}</b>${t && ['heavy', 'strat'].includes(s.k) ? ` on ${nm(t)}` : ''}!`); fx(u, 'cast'); cutIn(u); await pause(380); if (!quick()) sfx.flip(); pop(u, u.mv, 'skill'); await pause(300);
+    u.en = 0; const s = u.sk; note(`${nm(u)} uses <b>${s.icon} ${esc(u.mv)}</b>${t && ['heavy', 'strat'].includes(s.k) ? ` on ${nm(t)}` : ''}!`); fx(u, 'cast'); if (onStage) { if (!quick()) await CINE.skillCut({ ...cineChar(u.c), move: u.mv, skill: `${s.icon} ${s.name}` }, 1100 / speed, u.side === my); } else { cutIn(u); await pause(380); } if (!quick() && !onStage) sfx.flip(); pop(u, u.mv, 'skill'); await pause(300);
     if (s.k === 'heavy') { streak(u, t, 'heavy'); fx(t, 'heavy'); hit(u, t, u.atk * 2.2, 0.5); }
     else if (s.k === 'flurry') for (let k = 0; k < 3; k++) { const f = targetable(u); if (!f.length) break; const x = f[Math.floor(R() * f.length)]; streak(u, x, 'thin'); hit(u, x, u.atk * 0.8); await pause(180); }
     else if (s.k === 'sig') alive(foes(u)).forEach((f) => { fx(f, 'sig'); hit(u, f, u.abi * 0.95); });
@@ -232,24 +239,41 @@ function btRun(o) {
     $$('[data-a]', acts).forEach((bn) => (bn.onclick = () => { const k = bn.dataset.a; sfx.tap(); if (k === 'guard' || (k === 'skill' && !['heavy', 'strat'].includes(s.k))) return done([k]); pickTarget(k); }));
     waiting = (r) => done(r || think(u, 2));
   });
+  const skipAll = () => { skip = true; auto = true; const a = $('#btAuto'); a?.setAttribute('aria-pressed', true); if (waiting) waiting(); };
+  function wire() {
   $('#btAuto').onclick = (e) => { auto = !auto; S.btlAuto = auto; persist(); e.target.setAttribute('aria-pressed', auto); o.onAuto?.(auto); if (auto && waiting) waiting(); };
   $('#btSpd').onclick = (e) => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; S.btlSpeed = speed; persist(); e.target.textContent = speed + '×'; };
   $('#btSkip')?.addEventListener('click', (e) => { skip = true; auto = true; e.target.disabled = true; const a = $('#btAuto'); a.setAttribute('aria-pressed', true); if (waiting) waiting(); });
   $('#btFf')?.addEventListener('click', (e) => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Forfeit?'; return; } o.forfeit(); });
-  arcCleanup = () => { over = true; if (waiting) waiting(['guard']); o.cleanup?.(); };
-  const api = { ask, think, targetable, auto: () => auto, pause, log, cancel: (r) => waiting && waiting(r), finish: (win, why) => finish(win, why) };
+  }
+  arcCleanup = () => { over = true; if (waiting) waiting(['guard']); o.cleanup?.(); if (onStage) { CINE.close(true); musicSync(); } };
+  const api = { skipAll, ask, think, targetable, auto: () => auto, pause, log, cancel: (r) => waiting && waiting(r), finish: (win, why) => finish(win, why) };
   let finished = false;
   function finish(win, why) {
     if (finished) return; finished = true; over = true; cur = null; paintAll(); const acts = $('#btActs'); if (acts) acts.innerHTML = '';
-    if (!main().contains($('.bt-field'))) { o.end(win); return; }
-    if (win) sfx.setDone(); else sfx.done();
+    if (!box.isConnected || !box.contains($('.bt-field'))) { o.end(win); return; }
     const extra = o.end(win);
+    if (onStage) { CINE.slam(win, why).then(() => { if (location.hash.split('?')[0] !== startHash) return; musicSync(); main().innerHTML = `<div class="dr-arena cn">${CINE.pageBG()}<div class="dr-in"><div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${o.title}</h1></div><div id="btEnd"></div></div></div>`; showEnd(win, why, extra); }); return; }
+    if (win) sfx.setDone(); else sfx.done();
+    showEnd(win, why, extra);
+  }
+  function showEnd(win, why, extra) {
     $('#btEnd').innerHTML = `<div class="arc-result"><h2 class="dr-verdict ${win ? 'w' : 'l'}">${win ? 'Victory' : 'Defeat'}</h2><p class="muted">${why}</p>${extra}
       <div class="row" style="justify-content:center">${o.again ? `<a class="btn neon" href="${o.again}" data-again>Fight again</a>` : ''}<a class="btn" href="#/battle">Back to Battle</a></div></div>`;
     $('[data-again]')?.addEventListener('click', (e) => { if (location.hash === o.again) { e.preventDefault(); route(); } });
     $('#btEnd').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
+  const startHash = location.hash.split('?')[0];
   (async () => {
+    if (onStage) {
+      CINE.pickArena(); const f = isDev() && S.settings.arenaDev; if (f && f !== 'random') CINE.arena(f);
+      CINE.open({ keep: true, leave: '#/battle', onSkip: o.skipGate ? () => o.skipGate(1) : null });
+      const face = (t) => t.slice().sort((x, y) => y.c.t - x.c.t || x.c.rank - y.c.rank)[0].c.img;
+      if (!(o.tower && auto)) await CINE.intro({ name: names[my], img: face(team(my)) }, { name: names[1 - my], img: face(team(1 - my)) }, { short: mode === 'short' || o.tower, keep: true, word: 'BATTLE', seal: '戦' });
+      if (over || location.hash.split('?')[0] !== startHash) return;
+      box = CINE.battleScene(); CINE.audio.music('full'); CINE.setOnSkip(o.skipGate ? () => o.skipGate(2) : skipAll);
+    }
+    render();
     paintAll(); await pause(700);
     while (here()) {
       if (!alive(A).length || !alive(B).length || round > 40) break;
@@ -261,7 +285,7 @@ function btRun(o) {
       if (!here()) return;
       await act(cur, kind, t && t.hp > 0 ? t : targetable(cur)[0]);
     }
-    if (finished || !main().contains($('.bt-field'))) return;
+    if (finished || !box.isConnected || !box.contains($('.bt-field'))) return;
     const hp = (s) => alive(team(s)).reduce((a, u) => a + u.hp / u.max, 0), mine = alive(team(my)).length, theirs = alive(team(1 - my)).length;
     const win = !theirs || (mine > 0 && hp(my) > hp(1 - my));
     finish(win, round > 40 ? 'Time! Decided by remaining HP.' : `${mine} of your cards still standing.`);
@@ -331,7 +355,8 @@ function pageDuel(id) {
   if (!signedIn() || !d0) { main().innerHTML = '<div class="empty">Battle not found. <a href="#/battle">Back</a></div>'; return; }
   if (d0.status === 'invite') { main().innerHTML = `<div class="arc-result"><h2>Waiting for ${esc(d0.toName)}</h2><p class="muted">The battle starts when they accept.</p><a class="btn" href="#/battle">Back to Battle</a></div>`; return; }
   const mySide = d0.from === me.uid ? 0 : 1, oppName = mySide ? d0.fromName : d0.toName;
-  let doc = d0, n = 0, wake = null, timer = 0, submitting = false;
+  let doc = d0, n = 0, wake = null, timer = 0, submitting = false, skDone = 0;
+  const skipCheck = () => { const g = Math.min(doc.skA || 0, doc.skB || 0); if (g > skDone) { skDone = g; CINE.waitNote(''); if (g === 1) CINE.doSkip(); else { try { api.skipAll(); } catch { /* not started */ } } } };
   const acts = () => doc.acts || [];
   const enc = (k, t) => (k === 'guard' ? 'g' : `${k === 'skill' ? 's' : 'a'}${t ? `,${t.side},${t.i}` : ''}`);
   const dec = (s, A, B) => { const [k, ts, ti] = s.split(','); const t = ts != null ? (+ts ? B : A)[+ti] : null; return [k === 'g' ? 'guard' : k === 's' ? 'skill' : 'attack', t]; };
@@ -341,6 +366,7 @@ function pageDuel(id) {
     const st = $('#btOppSt'); if (st) st.textContent = (mySide ? doc.autoA : doc.autoB) ? ' · Auto' : '';
     if (doc.status === 'done' && doc.ff != null) api.finish(doc.ff !== mySide, doc.ff === mySide ? 'You forfeited.' : `${esc(oppName)} forfeited.`);
     if (acts().length > n && wake) { const w = wake; wake = null; w(); }
+    skipCheck();
   });
   const push = async (s) => {
     if (submitting) return; submitting = true;
@@ -350,6 +376,7 @@ function pageDuel(id) {
   const nextAct = () => new Promise((res) => { if (acts().length > n) return res(); wake = res; });
   const api = btRun({ A, B, mySide, rng: rngOf(d0.seed), nameA: d0.a.name + ` (${d0.fromName})`, nameB: d0.b.name + ` (${d0.toName})`, title: `vs ${esc(oppName)}`,
     fast: () => acts().length - n > 1,
+    skipGate: (seg) => { if ((mySide ? doc.skB : doc.skA) >= seg) return; CINE.waitNote(`Waiting for ${oppName} to skip…`); db.doc(`duels/${id}`).update({ [mySide ? 'skB' : 'skA']: seg }).catch(() => {}); },
     onAuto: (on) => db.doc(`duels/${id}`).update({ [mySide ? 'autoB' : 'autoA']: on }).catch(() => {}),
     forfeit: () => db.doc(`duels/${id}`).update({ status: 'done', ff: mySide, win: 1 - mySide, doneT: Date.now() }).catch((e) => toast(e.message, true)),
     cleanup: () => { stop(); clearTimeout(timer); },
@@ -459,7 +486,7 @@ function towerFight(n) {
   const f = towerFloor(n), A = d.cards.map((x) => { const c = BY_ID.get(x.id); return mine(c, x.f); }), B = f.cards.map((x) => fighter(x.c, x.f, x.lv, f.boost));
   // Tower fights are quick: Auto on, at least 2× speed, hits land harder, and enemies have a bit less HP
   B.forEach((u) => { u.hp = u.max = Math.round(u.max * 0.85); });
-  btRun({ A, B, auto: true, minSpeed: 2, dmg: 1.8, nameA: d.name, nameB: f.name, title: `🗼 ${f.boss ? 'Boss · ' : ''}Floor ${n}`, again: `#/battle/tfloor/${n}`,
+  btRun({ A, B, auto: true, tower: true, minSpeed: 2, dmg: 1.8, nameA: d.name, nameB: f.name, title: `🗼 ${f.boss ? 'Boss · ' : ''}Floor ${n}`, again: `#/battle/tfloor/${n}`,
     decide: async (cur, api) => (cur.side === 0 && !api.auto() ? api.ask(cur) : (await api.pause(250), api.think(cur, cur.side ? f.smart : 2))),
     end: (win) => {
       let html = '';

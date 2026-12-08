@@ -295,7 +295,7 @@ const CINE = (() => {
     root = el(`<div id="cine" class="${o.board === 'manga' ? 'manga' : ''}" role="dialog" aria-label="Cinematic"><div class="cn-stage"><div class="cn-cam layer"><div class="cn-arena layer"></div>
       <canvas class="cn-fxb layer" width="${W}" height="${H}"></canvas><div class="cn-scenes layer"></div><canvas class="cn-fx layer" width="${W}" height="${H}"></canvas></div>
       <div class="layer cn-half"></div><div class="layer cn-scan"></div><div class="layer cn-vig"></div><div class="layer cn-impact"></div><div class="layer cn-flash"></div></div>
-      <button class="cn-skip" type="button">Skip ⏭</button>${o.leave ? '<a class="cn-leave" href="#/draft">← Leave</a>' : ''}<span class="cn-wait"></span></div>`);
+      <button class="cn-skip" type="button">Skip ⏭</button>${o.leave ? `<a class="cn-leave" href="${typeof o.leave === 'string' ? o.leave : '#/draft'}">← Leave</a>` : ''}<span class="cn-wait"></span></div>`);
     document.body.append(root); document.body.classList.add('cine-on');
     stage = $c('.cn-stage'); cam = $c('.cn-cam'); scenes = $c('.cn-scenes'); fxC = $c('.cn-fx'); fxbC = $c('.cn-fxb'); fx = fxC.getContext('2d'); fxb = fxbC.getContext('2d');
     const arena = $c('.cn-arena'); LAYERS = [];
@@ -402,9 +402,9 @@ const CINE = (() => {
       await Promise.all([top, bot].map((h) => fin(anim(h, [{ opacity: 1 }, { opacity: 0 }], { duration: 250 }))));
     } finally { top.remove(); bot.remove(); cam.style.visibility = ''; P.lines = 0; s.remove(); }
   }
-  async function draftTitle() {
+  async function draftTitle(word = 'THE DRAFT', seal = '選') {
     const s = scene(`<div class="layer" style="background:rgba(5,4,13,.55)"></div><div class="cn-ink"><svg viewBox="0 0 1100 520"><path fill="#07070f" d="M70,260 C90,120 300,70 520,95 C720,60 960,80 1040,210 C1090,300 1010,420 820,440 C640,470 420,470 240,430 C110,400 55,350 70,260 Z M980,150 l70,-40 l-30,60 z M90,400 l-60,40 l70,-10 z M600,470 l20,45 l10,-45 z"/></svg></div>
-      <div class="cn-draftT disp">THE DRAFT</div><div class="cn-seal brush">選</div>`);
+      <div class="cn-draftT disp">${word}</div><div class="cn-seal brush">${seal}</div>`);
     anim($c('svg', s), [{ transform: 'scale(0.1) rotate(-10deg)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], { duration: 420, easing: ease.out });
     await w(200);
     anim($c('.cn-draftT', s), [{ clipPath: 'inset(0 100% 0 0)', letterSpacing: '0.3em' }, { clipPath: 'inset(0 0 0 0)', letterSpacing: '0.04em' }], { duration: 520, easing: ease.out });
@@ -414,12 +414,12 @@ const CINE = (() => {
     await fin(anim(s, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.15)' }], { duration: 300 })); s.remove();
   }
   // full: arena, both entrances, VS, title. short: VS and title only.
-  async function intro(A, B, short) {
+  async function intro(A, B, short, word, seal) {
     await preload([A.img, B.img]);
     try {
       if (!short) { CA.music('intro'); await arenaIntro(); CA.music('full'); await entrance(A, 'l'); await entrance(B, 'r'); }
       else CA.music('full');
-      await versus(A, B); await draftTitle();
+      await versus(A, B); await draftTitle(word, seal);
     } catch (e) { if (e !== SKIP) throw e; }
     scenes.innerHTML = ''; clearFx(); rearm();
   }
@@ -639,6 +639,41 @@ const CINE = (() => {
   function idle(on) { if (root) root.classList.toggle('idle', !!on); }
   // a sequence that opens the stage itself only when it isn't open already (a whole match keeps it open)
   async function sess(o, f) { const was = !!root; if (!was) open(o); try { return await f(); } finally { if (!was) await close(); } }
-  async function intro1(A, B, o = {}) { return sess(o, () => intro(A, B, o.short)); }
-  return { arena: setArena, pickArena, arenas: () => Object.keys(ARENAS), open, close, isOpen, draftBoard, idle, skip, doSkip, waitNote, intro: intro1, splash, reveal, pageBG, audio: CA, paintRoof };
+  async function intro1(A, B, o = {}) { return sess(o, () => intro(A, B, o.short, o.word, o.seal)); }
+  // ---------- card battles on the stage ----------
+  function setOnSkip(f) { onSkip = f || null; }
+  function battleScene() { const s = scene(''); s.classList.add('cn-battle'); idle(false); return s; }
+  // a landed hit: freeze, shake, impact frame and a punch; crits hit harder
+  function hitFx(crit, big) { if (!root) return; shake(crit || big ? 20 : 9, crit ? 420 : 260); if (crit || big) { impact(); flash(0.35, 160); } CA.hit(crit || big ? 0.9 : 0.45); }
+  function koFx() { if (!root) return; impact(); shake(24, 450); flash(0.6, 220); CA.impact(); }
+  // a skill: a slanted manga panel with the character, the move name and their style's effect, then it slides away
+  async function skillCut(c, ms, mine) {
+    if (!root) return;
+    const st = c.style || 'none', dir = mine ? 1 : -1;
+    const s = scene(`<div class="cn-cut ${mine ? 'l' : 'r'}" style="--tc:${c.tc}"><div class="cn-cutart"><img src="${escH(c.img)}" alt=""><div class="ht"></div></div>
+      <div class="cn-cuttx"><small>${escH(c.skill)}</small><b class="disp">${escH(c.move)}</b><span>${escH(c.n)}</span></div></div>`);
+    if (st === 'fire') { P.fireOn = true; P.fx0 = 200; P.fw = 880; }
+    if (st === 'aura') { X.ax = 640; X.ay = 300; X.auraCol = c.col || [60, 230, 120]; X.aurOn = true; }
+    if (st === 'love') { X.petOn = true; }
+    if (st === 'bolt') { bolt(400 + Math.random() * 480, -20, 500 + Math.random() * 300, 700); CA.thunder(); }
+    if (st === 'tech') for (let i = 0; i < 14; i++) P.eq.push({ t: EQ[i % EQ.length], x: 200 + Math.random() * 880, y: 160 + Math.random() * 400, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5), r: 0, vr: 0, a: 0, o: 0.8, s: 22, c: '#e8e6ff' });
+    P.cx = 640; P.cy = 360; P.linesCol = c.tc; tween(P, 'lines', 0.4, 100);
+    impact(); CA.slash();
+    const band = s.firstElementChild;
+    anim(band, [{ transform: `translateX(${dir * -110}%) skewY(-6deg)` }, { transform: 'skewY(-6deg)', offset: 0.18 }, { transform: 'skewY(-6deg)', offset: 0.82 }, { transform: `translateX(${dir * 110}%) skewY(-6deg)` }], { duration: ms, easing: 'linear' });
+    anim(band.querySelector('img'), [{ transform: 'scale(1.25)' }, { transform: 'scale(1.05)' }], { duration: ms, easing: 'linear' });
+    await sleep(ms);
+    s.remove(); P.fireOn = false; X.aurOn = false; X.petOn = false; P.eq = []; tween(P, 'lines', 0, 200);
+  }
+  // the finish: VICTORY or DEFEAT slams in, then the stage closes
+  async function slam(win, sub) {
+    if (!root) return;
+    idle(true); CA.stop(0.3); if (win) CA.fanfare(); else CA.impact();
+    const f = el(`<div class="fin" style="position:absolute;inset:0;z-index:30"><b class="disp ${win ? 'v' : 'd'}">${win ? 'VICTORY' : 'DEFEAT'}</b><small>${escH(sub || '')}</small></div>`); scenes.append(f);
+    impact(); shake(24); flash(0.8);
+    anim($c('b', f), [{ transform: 'scale(3)', opacity: 0, letterSpacing: '.5em' }, { transform: 'scale(1)', opacity: 1, letterSpacing: '.04em' }], { duration: 400, easing: ease.snap });
+    anim($c('small', f), [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 400 });
+    await sleep(2200); keep = false; await close();
+  }
+  return { setOnSkip, battleScene, hitFx, koFx, skillCut, slam, arena: setArena, pickArena, arenas: () => Object.keys(ARENAS), open, close, isOpen, draftBoard, idle, skip, doSkip, waitNote, intro: intro1, splash, reveal, pageBG, audio: CA, paintRoof };
 })();

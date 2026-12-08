@@ -1326,3 +1326,37 @@ body.cine-on { overflow: hidden; }
 #cine.manga .ds .dl { max-width: calc(100% - 4px); }
 #cine .ttl small { color: var(--ac, var(--cyan)); } #cine .ttl b { text-shadow: 0 0 30px color-mix(in srgb, var(--ac, #22e4ff) 55%, transparent); }
 .cn-pbg.temple { background: #3d1d4f; }
+
+/* ---------- card battles on the stage: yours on the left, theirs on the right, facing across the ring ---------- */
+#cine .cn-battle { pointer-events: auto; color: var(--ink); }
+#cine .cnb-head { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 8px 22px; border-radius: 14px; background: rgba(5, 4, 13, 0.75); border: 1px solid rgba(255, 255, 255, 0.18); z-index: 5; white-space: nowrap; }
+#cine .cnb-head .who { font-weight: 900; font-size: 15px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; } #cine .cnb-head .l { color: var(--cyan); } #cine .cnb-head .r { color: var(--pink); }
+#cine .cnb-head b { font-family: var(--display); font-size: 20px; color: var(--yellow); }
+#cine .cn-battle .bt-field { position: absolute; inset: 0; margin: 0; display: block; }
+#cine .cn-battle .bt-team { position: absolute; inset: 0; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; pointer-events: none; }
+#cine .cn-battle .bt-row { display: block; }
+#cine .cn-battle .bt-u { position: absolute; width: 112px; padding: 4px; pointer-events: auto; background: rgba(6, 5, 16, 0.55); }
+#cine .cn-battle .bt-nm { font-size: 11px; color: #cfcbe8; }
+/* formation: back column of three, front column of two in between */
+#cine .cn-battle .ally .bt-u:nth-child(1) { left: 40px; top: 78px; } #cine .cn-battle .ally .bt-u:nth-child(3) { left: 40px; top: 288px; } #cine .cn-battle .ally .bt-u:nth-child(5) { left: 40px; top: 498px; }
+#cine .cn-battle .ally .bt-u:nth-child(2) { left: 190px; top: 183px; } #cine .cn-battle .ally .bt-u:nth-child(4) { left: 190px; top: 393px; }
+#cine .cn-battle .foe .bt-u:nth-child(1) { right: 40px; top: 78px; } #cine .cn-battle .foe .bt-u:nth-child(3) { right: 40px; top: 288px; } #cine .cn-battle .foe .bt-u:nth-child(5) { right: 40px; top: 498px; }
+#cine .cn-battle .foe .bt-u:nth-child(2) { right: 190px; top: 183px; } #cine .cn-battle .foe .bt-u:nth-child(4) { right: 190px; top: 393px; }
+#cine .cn-battle .bt-u.turn { transform: none; }
+#cine .cn-battle .bt-u.lunge-u .bt-cd { animation: cnLungeR 0.42s; } #cine .cn-battle .bt-u.lunge-d .bt-cd { animation: cnLungeL 0.42s; }
+@keyframes cnLungeR { 40% { transform: translateX(90px) scale(1.1) rotate(4deg); } }
+@keyframes cnLungeL { 40% { transform: translateX(-90px) scale(1.1) rotate(-4deg); } }
+#cine .cn-battle .bt-mid { position: absolute; left: 340px; right: 340px; bottom: 22px; display: grid; gap: 10px; justify-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(5, 4, 13, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); }
+#cine .cn-battle .bt-log { min-height: 2.6em; font-size: 15px; }
+#cine .cn-battle .bt-pop { font-size: 26px; } #cine .cn-battle .bt-pop.crit { font-size: 32px; }
+/* the skill panel cut */
+#cine .cn-cut { position: absolute; left: -4%; right: -4%; top: 220px; height: 230px; display: flex; align-items: center; gap: 34px; padding: 0 12%; z-index: 8;
+  background: linear-gradient(90deg, rgba(5, 4, 13, 0.92), color-mix(in srgb, var(--tc) 40%, rgba(5, 4, 13, 0.92)), rgba(5, 4, 13, 0.92)); border-block: 5px solid #f4f1ff; box-shadow: 0 0 0 3px #000, 0 0 40px color-mix(in srgb, var(--tc) 60%, transparent); }
+#cine .cn-cut.r { flex-direction: row-reverse; text-align: right; }
+#cine .cn-cutart { position: relative; width: 340px; height: 200px; overflow: hidden; border: 4px solid #f4f1ff; flex: none; }
+#cine .cn-cutart img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+#cine .cn-cutart .ht { position: absolute; inset: 0; background-image: radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.7px); background-size: 6px 6px; mix-blend-mode: multiply; }
+#cine .cn-cuttx small { display: block; font-weight: 900; letter-spacing: 0.25em; font-size: 15px; color: var(--tc); }
+#cine .cn-cuttx b { display: block; font-size: 60px; line-height: 1; color: #fff; text-shadow: 0 0 26px var(--tc), 5px 5px 0 #07070f; }
+#cine .cn-cuttx span { display: block; margin-top: 8px; font-weight: 800; font-size: 18px; color: #cfcbe8; }
+.dr-arena.cn .arc-result { background: rgba(5, 4, 13, 0.62); border-radius: 20px; padding: 22px; backdrop-filter: blur(6px); max-width: 640px; margin-inline: auto; }
