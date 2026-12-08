@@ -308,3 +308,6 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 ## v21.5: Binder look
 - The binder looks like a collector's binder: a purple leather cover with gold stitching and gold corners, ring clips on the spine, paper-grain pages, sleeve pockets with dashed outlines when empty, a gold page-number tab, and cards lift slightly on hover.
+
+## v21.6: pack opening backdrop
+- Behind the cards when opening packs: slowly turning pink and cyan light rays, a soft glow under the cards and a faint 召喚 watermark. Lag-free (CSS only, and the rays stop with reduced motion).

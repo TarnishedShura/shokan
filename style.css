@@ -1508,3 +1508,9 @@ button.td { --ac: var(--yellow); } a.td[href*="draft"] { --ac: #b66bff; } a.td[h
 .spine::before, .spine::after { content: ''; position: absolute; left: 50%; width: 20px; height: 20px; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2c0, #c99a3a 55%, #6a4a10); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6); }
 .spine::before { top: 18%; } .spine::after { bottom: 18%; }
 @media (prefers-reduced-motion: reduce) { .pocket { transition: none; } }
+/* pack opening backdrop (v21.6): slow light rays, a soft floor glow and a faint 召喚 watermark behind the cards */
+.ov::before { content: ''; position: absolute; left: 50%; top: 45%; width: 160vmax; height: 160vmax; translate: -50% -50%; z-index: -1; pointer-events: none; background: repeating-conic-gradient(rgba(255, 46, 136, 0.07) 0 5deg, transparent 5deg 15deg, rgba(34, 228, 255, 0.05) 15deg 20deg, transparent 20deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 70%); mask: radial-gradient(closest-side, #000 15%, transparent 70%); animation: setcSpin 40s linear infinite; }
+.ov::after { content: '召喚'; position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: -1; pointer-events: none; writing-mode: vertical-rl; font: 400 min(46vh, 60vw)/1 var(--display); color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, 0.05); }
+.ov { isolation: isolate; }
+.ov-stage::after { content: ''; position: absolute; left: 50%; bottom: 4%; width: min(80vw, 700px); height: 60px; translate: -50% 0; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 46, 136, 0.35), rgba(34, 228, 255, 0.12) 60%, transparent); filter: blur(6px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .ov::before { animation: none; } }
