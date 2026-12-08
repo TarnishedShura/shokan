@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHŌKAN · Cinematic preview 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root { --pink: #ff2e88; --cyan: #22e4ff; --yellow: #ffe14d; --ink: #f4f1ff; --mute: #9a95b8; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--ink); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; }
+#wrap { position: fixed; inset: 0; display: grid; place-items: center; }
+#stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #05040d; transform-origin: center; }
+.layer { position: absolute; inset: 0; }
+canvas.layer { width: 100%; height: 100%; }
+.scene { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.disp { font-family: 'Dela Gothic One', system-ui, sans-serif; letter-spacing: 0.02em; }
+.brush { font-family: 'Yuji Syuku', serif; }
+
+/* rooftop arena */
+#arena { opacity: 1; }
+#sky { background: linear-gradient(#2a1450 0%, #7a2a63 38%, #e0644a 62%, #f7a35c 72%, #2a1235 100%); }
+#moon { position: absolute; left: 50%; top: 300px; width: 220px; height: 220px; margin-left: -110px; border-radius: 50%;
+  background: radial-gradient(circle, #fff3c4 0%, #ffcf7a 45%, #ff8a4a 100%); box-shadow: 0 0 80px 30px rgba(255, 170, 90, 0.55), 0 0 260px 90px rgba(255, 110, 70, 0.3); }
+#floor { position: absolute; left: -10%; right: -10%; bottom: 0; height: 250px; background: linear-gradient(#3a2230, #120810);
+  transform: perspective(500px) rotateX(55deg); transform-origin: bottom; }
+#floor::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(0, 0, 0, 0.45) 3px, transparent 3px), linear-gradient(90deg, rgba(0, 0, 0, 0.45) 3px, transparent 3px); background-size: 120px 80px; }
+#ring { position: absolute; left: 50%; bottom: 70px; width: 760px; height: 150px; margin-left: -380px; border-radius: 50%; border: 3px solid rgba(255, 230, 190, 0.7);
+  box-shadow: 0 0 24px rgba(255, 150, 80, 0.8), inset 0 0 24px rgba(255, 150, 80, 0.4); }
+#ring::after { content: ''; position: absolute; inset: 26px 90px; border-radius: 50%; border: 2px solid rgba(255, 46, 136, 0.55); box-shadow: 0 0 16px rgba(255, 46, 136, 0.5); }
+.vignette { background: radial-gradient(130% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75) 100%); }
+.halftone { background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.2px, transparent 1.6px); background-size: 7px 7px; mix-blend-mode: overlay; }
+.scan { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px); mix-blend-mode: multiply; }
+
+/* titles */
+.ttl { position: absolute; left: 70px; bottom: 80px; }
+.ttl small { display: block; color: var(--cyan); font-weight: 900; letter-spacing: 0.35em; font-size: 15px; margin-bottom: 6px; }
+.ttl b { display: block; font-size: 64px; line-height: 1; text-shadow: 0 0 30px rgba(34, 228, 255, 0.5); }
+.ttl i { display: block; height: 5px; margin-top: 14px; background: linear-gradient(90deg, var(--pink), var(--cyan)); transform-origin: left; box-shadow: 0 0 14px var(--pink); }
+.bigk { position: absolute; right: 40px; top: 40px; font-size: 230px; line-height: 1; color: rgba(255, 255, 255, 0.06); }
+
+/* manga panels */
+.panels { position: absolute; inset: 0; }
+.pn { position: absolute; overflow: hidden; background: #000; border: 6px solid #f4f1ff; box-shadow: 0 0 0 3px #000, 0 20px 50px rgba(0, 0, 0, 0.7); }
+.pn img { position: absolute; width: 100%; height: 100%; object-fit: cover; filter: contrast(1.12) saturate(1.1); }
+.pn .ht { position: absolute; inset: 0; background-image: radial-gradient(rgba(0, 0, 0, 0.35) 1.3px, transparent 1.7px); background-size: 6px 6px; mix-blend-mode: multiply; }
+.plate { position: absolute; padding: 12px 26px 14px; background: #f4f1ff; color: #07070f; transform: skewX(-12deg); box-shadow: 8px 8px 0 var(--pink); }
+.plate > * { display: block; transform: skewX(12deg); }
+.plate small { font-weight: 900; letter-spacing: 0.3em; font-size: 13px; color: var(--pink); }
+.plate b { font-size: 40px; line-height: 1.05; }
+.sfxk { position: absolute; font-size: 120px; color: #fff; -webkit-text-stroke: 5px #07070f; paint-order: stroke; transform: rotate(-12deg); text-shadow: 6px 6px 0 var(--pink); }
+
+/* VS */
+.fcard { position: absolute; width: 250px; height: 350px; border-radius: 14px; overflow: hidden; border: 4px solid #fff; background: #111;
+  box-shadow: 0 0 30px var(--gl, rgba(34, 228, 255, 0.6)), 0 30px 40px rgba(0, 0, 0, 0.6); }
+.fcard img { width: 100%; height: 100%; object-fit: cover; }
+.fcard .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 10px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.9)); font-weight: 900; font-size: 18px; }
+.shadow { position: absolute; width: 220px; height: 34px; border-radius: 50%; background: radial-gradient(rgba(0, 0, 0, 0.8), transparent 70%); }
+#vs { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: 170px; color: #fff; -webkit-text-stroke: 4px #07070f; paint-order: stroke;
+  text-shadow: 0 0 40px var(--pink), 8px 8px 0 var(--pink); }
+.slash { position: absolute; left: -10%; top: 50%; width: 120%; height: 6px; background: #fff; box-shadow: 0 0 20px #fff, 0 0 60px var(--cyan); transform: rotate(-18deg); transform-origin: left center; }
+.half { position: absolute; inset: 0; overflow: hidden; }
+
+/* ink title */
+#ink svg { filter: drop-shadow(0 0 18px rgba(255, 46, 136, 0.6)); position: absolute; left: 50%; top: 50%; width: 1100px; height: 520px; margin: -260px 0 0 -550px; }
+#draftT { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 150px; color: #fff; letter-spacing: 0.04em; }
+#seal { position: absolute; left: 50%; top: 50%; margin: 70px 0 0 330px; width: 96px; height: 96px; border-radius: 12px; background: #e0263c; color: #fff; display: grid; place-items: center; font-size: 62px; box-shadow: 0 0 0 4px #fff3; }
+
+/* draw splash */
+.drawlbl { position: absolute; left: 820px; right: 50px; bottom: 90px; text-align: left; }
+.drawlbl small { display: block; font-weight: 900; letter-spacing: 0.3em; font-size: 14px; color: var(--tc); }
+.drawlbl b { display: block; line-height: 1.02; text-shadow: 0 0 30px var(--tc); }
+.drawlbl span { display: block; color: #cfcbe8; font-size: 18px; margin-top: 8px; font-weight: 700; }
+.drawlbl .tier { display: inline-block; margin-top: 10px; padding: 4px 14px; border-radius: 999px; border: 2px solid var(--tc); color: var(--tc); font-weight: 900; letter-spacing: 0.1em; }
+.yourdraw { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); padding: 8px 22px; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(5, 4, 13, 0.7); font-weight: 900; letter-spacing: 0.3em; font-size: 14px; }
+
+/* battle */
+.hp { position: absolute; width: 230px; height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.25); }
+.hp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3ee08f, #b6ff6a); transform-origin: left; }
+.dmg { position: absolute; font-size: 64px; color: #fff; -webkit-text-stroke: 4px #07070f; paint-order: stroke; text-shadow: 4px 4px 0 var(--pink); }
+.skillT { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 96px; color: #fff; -webkit-text-stroke: 4px #3a0008; paint-order: stroke; text-shadow: 0 0 40px #ff2a3d, 0 0 90px #b0001a; }
+
+#flash { background: #fff; opacity: 0; mix-blend-mode: normal; }
+#impact { opacity: 0; mix-blend-mode: difference; background: #fff; }
+.bars::before, .bars::after { content: ''; position: absolute; left: 0; right: 0; height: 64px; background: #000; z-index: 50; }
+.bars::before { top: 0; } .bars::after { bottom: 0; }
+#ui { position: fixed; right: 14px; bottom: 14px; display: flex; gap: 8px; z-index: 99; }
+#ui button { font: 700 14px 'Zen Kaku Gothic New', sans-serif; color: #fff; background: rgba(20, 18, 40, 0.85); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+#cap { position: fixed; left: 14px; bottom: 16px; color: var(--mute); font-size: 13px; z-index: 99; }
+.rec #ui, .rec #cap { display: none; }
+
+.dboard, .oboard { position: absolute; top: 90px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 470px; }
+.dboard { left: 60px; } .oboard { right: 60px; width: 330px; opacity: 0.55; }
+.dslot { position: relative; height: 128px; border-radius: 14px; border: 1px dashed rgba(255, 255, 255, 0.3); background: rgba(8, 6, 18, 0.75); padding: 10px 12px; }
+.dslot span { font-weight: 900; font-size: 13px; letter-spacing: 0.12em; }
+.dslot .dpk { position: absolute; left: 22px; top: 26px; width: 64px; height: 90px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.15); overflow: hidden; display: grid; place-items: center; color: var(--mute); }
+.dslot .dpk img { width: 100%; height: 100%; object-fit: cover; }
+.dslot.new { border-color: rgba(255, 143, 200, 0.7); } .dslot.bum { border-color: rgba(255, 225, 77, 0.7); }
+.dslot em { position: absolute; right: 10px; top: 8px; font-style: normal; font-weight: 900; font-size: 11px; color: #07070f; background: var(--yellow); padding: 2px 8px; border-radius: 999px; }
+.oboard .dslot { height: 128px; } .oboard .dslot .dpk { width: 50px; height: 70px; }
+.fly { position: absolute; z-index: 30; }
+.fcard .nm small { font-size: 11px; letter-spacing: .1em; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div id="cam" class="layer">
+    <div id="arena" class="layer">
+      <div id="sky" class="layer"></div>
+      <div id="moon"></div>
+      <canvas id="city" class="layer" width="1280" height="720"></canvas>
+      <div id="floor"></div><div id="ring"></div>
+    </div>
+    <canvas id="fxBack" class="layer" width="1280" height="720"></canvas>
+    <div id="scenes" class="layer"></div>
+    <canvas id="fx" class="layer" width="1280" height="720"></canvas>
+  </div>
+  <div class="layer halftone"></div><div class="layer scan"></div><div class="layer vignette"></div>
+  <div id="impact" class="layer"></div><div id="flash" class="layer"></div>
+</div></div>
+<div id="ui"><button id="replay">↻ Replay</button></div>
+<div id="cap">SHŌKAN · cinematic preview (prototype, not in the game yet)</div>
+<script>
+'use strict';
+const IMG = 'https://s4.anilist.co/file/anilistcdn/character/large/';
+const C = {
+  guts: { n: 'Guts', a: 'Berserk', img: 'b422-XTaiTuvRohsV.png' },
+  itachi: { n: 'Itachi Uchiha', a: 'Naruto', img: 'b14-9Kb1E5oel1ke.png' },
+  accel: { n: 'Accelerator', a: 'A Certain Magical Index', img: 'b13917-160NVNDNgywA.png', tier: 'LEGENDARY', tc: '#ffb13d' },
+  killua: { n: 'Killua Zoldyck', a: 'Hunter x Hunter', img: 'b27-Z5O02kQUydpT.jpg', tier: 'MYTHIC', tc: '#22e4ff' },
+  rengoku: { n: 'Kyoujurou Rengoku', a: 'Demon Slayer', img: 'b129133-VlTPowwt68rJ.png', tier: 'LEGENDARY', tc: '#ff6a2b' },
+};
+const $ = (s, el = document) => el.querySelector(s);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const stage = $('#stage'), cam = $('#cam'), scenes = $('#scenes');
+const fit = () => { const k = Math.min(innerWidth / 1280, innerHeight / 720); stage.style.transform = `scale(${k})`; };
+addEventListener('resize', fit); fit();
+const img = (k) => IMG + C[k].img;
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+const anim = (node, kf, o) => node.animate(kf, { fill: 'both', easing: 'cubic-bezier(.2,.8,.2,1)', ...o });
+const ease = { snap: 'cubic-bezier(.1,1.4,.3,1)', out: 'cubic-bezier(.16,1,.3,1)', in: 'cubic-bezier(.7,0,.84,0)' };
+function shake(mag = 14, dur = 380) {
+  const f = []; for (let i = 0; i < 9; i++) f.push({ transform: `translate(${(Math.random() - 0.5) * mag * (1 - i / 9)}px, ${(Math.random() - 0.5) * mag * (1 - i / 9)}px)` });
+  f.push({ transform: 'translate(0,0)' }); stage.animate(f, { duration: dur });
+}
+function flash(o = 0.9, dur = 260) { $('#flash').animate([{ opacity: o }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); }
+// manga impact frame: two quick inverted frames
+async function impact() { const n = $('#impact'); n.style.opacity = 1; await wait(55); n.style.opacity = 0; await wait(45); n.style.opacity = 1; await wait(45); n.style.opacity = 0; }
+
+// ---------- city skyline (drawn once) ----------
+(function city() {
+  const g = $('#city').getContext('2d'), rnd = mulberry(11);
+  const ridge = (base, amp, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, 720); for (let x = 0; x <= 1280; x += 20) g.lineTo(x, base - Math.abs(Math.sin(x / 210 + amp)) * amp * 60 - rnd() * 8); g.lineTo(1280, 720); g.fill(); };
+  ridge(470, 2.2, '#5a2448'); ridge(500, 1.4, '#3a1634');
+  // trees either side
+  g.fillStyle = '#1c0b1c'; for (const x0 of [30, 150, 1080, 1190]) { g.beginPath(); g.ellipse(x0, 430, 90, 120, 0, 0, Math.PI * 2); g.fill(); g.fillRect(x0 - 8, 430, 16, 160); }
+  // the torii gate
+  g.fillStyle = '#c8252c'; g.fillRect(430, 300, 24, 260); g.fillRect(826, 300, 24, 260); g.fillRect(400, 345, 480, 22);
+  g.fillStyle = '#1a0a10'; g.beginPath(); g.moveTo(360, 290); g.quadraticCurveTo(640, 300, 920, 290); g.lineTo(930, 272); g.quadraticCurveTo(640, 286, 350, 272); g.fill();
+  g.fillStyle = '#c8252c'; g.fillRect(370, 290, 540, 16);
+  // stone lanterns
+  for (const x of [250, 1010]) { g.fillStyle = '#2b1824'; g.fillRect(x - 10, 470, 20, 90); g.fillRect(x - 34, 450, 68, 14); g.fillRect(x - 24, 420, 48, 32); g.beginPath(); g.moveTo(x - 42, 422); g.lineTo(x, 396); g.lineTo(x + 42, 422); g.fill();
+    g.fillStyle = 'rgba(255, 200, 110, 0.95)'; g.fillRect(x - 14, 428, 28, 18); g.fillStyle = 'rgba(255, 170, 80, 0.25)'; g.beginPath(); g.arc(x, 437, 40, 0, 7); g.fill(); }
+  const im = new Image(); im.id = 'city'; im.className = 'layer'; im.src = $('#city').toDataURL(); $('#city').replaceWith(im);
+})();
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ---------- particle / fx engine ----------
+const HOOKS = [];
+const fx = $('#fx').getContext('2d'), fxb = $('#fxBack').getContext('2d');
+const P = { rain: true, lines: 0, linesCol: '#fff', cx: 640, cy: 360, eq: [], bolts: [], fire: [], embers: [], orb: null, beam: 0, trail: [] };
+const EQ = ['f(x) → ∞', '∇·v = 0', 'Σ F = ma', 'E = mc²', 'v⃗ = −v⃗', 'dθ/dt', '∂/∂x', 'P(win) = 1', '∫ F·dx', 'x ↦ −x', 'λ = h/p', 'Δv'];
+let drops = Array.from({ length: 70 }, () => ({ x: Math.random() * 1400, y: Math.random() * 720, v: 1.2 + Math.random() * 1.5, r: Math.random() * 6, s: 4 + Math.random() * 4 }));
+function bolt(x1, y1, x2, y2, d = 0) {
+  const pts = [[x1, y1]], n = 10;
+  for (let i = 1; i < n; i++) { const t = i / n; pts.push([x1 + (x2 - x1) * t + (Math.random() - 0.5) * 80, y1 + (y2 - y1) * t + (Math.random() - 0.5) * 40]); }
+  pts.push([x2, y2]); P.bolts.push({ pts, life: 1 });
+  if (d < 1) for (let i = 0; i < 2; i++) { const p = pts[2 + (Math.random() * 6 | 0)]; bolt(p[0], p[1], p[0] + (Math.random() - 0.5) * 300, p[1] + 100 + Math.random() * 200, d + 1); }
+}
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(50, now - last) / 16.67; last = now;
+  fx.clearRect(0, 0, 1280, 720); fxb.clearRect(0, 0, 1280, 720);
+  if (P.rain) for (const d of drops) { d.y += d.v * dt; d.x -= d.v * 0.8 * dt + Math.sin(d.y / 50) * 0.6; d.r += 0.03 * dt; if (d.y > 740) { d.y = -20; d.x = Math.random() * 1400; }
+    fxb.save(); fxb.translate(d.x, d.y); fxb.rotate(d.r); fxb.fillStyle = 'rgba(255, 190, 210, 0.85)'; fxb.beginPath(); fxb.ellipse(0, 0, d.s, d.s * 0.55, 0, 0, 7); fxb.fill(); fxb.restore(); }
+  // radial speed lines (manga focus lines)
+  if (P.lines > 0.01) { fx.save(); fx.globalAlpha = P.lines; fx.fillStyle = P.linesCol;
+    for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, r0 = 170 + Math.random() * 160, w = 0.006 + Math.random() * 0.012;
+      fx.beginPath(); fx.moveTo(P.cx + Math.cos(a) * r0, P.cy + Math.sin(a) * r0); fx.lineTo(P.cx + Math.cos(a - w) * 1100, P.cy + Math.sin(a - w) * 1100); fx.lineTo(P.cx + Math.cos(a + w) * 1100, P.cy + Math.sin(a + w) * 1100); fx.fill(); }
+    fx.restore(); }
+  // floating equations / vectors (tech style)
+  for (const e of P.eq) { e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.vr * dt; e.a = Math.min(1, e.a + 0.04 * dt);
+    fx.save(); fx.translate(e.x, e.y); fx.rotate(e.r); fx.globalAlpha = e.a * e.o * 0.85; fx.fillStyle = e.c; fx.font = `700 ${e.s}px 'Zen Kaku Gothic New', serif`; fx.shadowColor = e.c; fx.shadowBlur = 14;
+    if (e.arrow) { fx.strokeStyle = e.c; fx.lineWidth = 3; fx.beginPath(); fx.moveTo(-e.s, 0); fx.lineTo(e.s, 0); fx.lineTo(e.s - 14, -9); fx.moveTo(e.s, 0); fx.lineTo(e.s - 14, 9); fx.stroke(); }
+    else if (e.ring) { fx.strokeStyle = e.c; fx.lineWidth = 2; fx.beginPath(); fx.arc(0, 0, e.s, 0, Math.PI * 1.6); fx.stroke(); }
+    else fx.fillText(e.t, 0, 0); fx.restore(); }
+  // lightning
+  P.bolts = P.bolts.filter((b) => (b.life -= 0.09 * dt) > 0);
+  for (const b of P.bolts) { for (const [w, c] of [[12, 'rgba(80, 170, 255, 0.35)'], [5, 'rgba(160, 230, 255, 0.8)'], [2, '#fff']]) { fx.save(); fx.globalAlpha = b.life; fx.strokeStyle = c; fx.lineWidth = w; fx.shadowColor = '#5ac8ff'; fx.shadowBlur = 25; fx.beginPath(); b.pts.forEach(([x, y], i) => (i ? fx.lineTo(x, y) : fx.moveTo(x, y))); fx.stroke(); fx.restore(); } }
+  // fire
+  if (P.fireOn) for (let i = 0; i < 9 * dt; i++) P.fire.push({ x: P.fx0 + Math.random() * P.fw, y: 740, vx: (Math.random() - 0.5) * 2, vy: -(6 + Math.random() * 9), s: 30 + Math.random() * 60, life: 1 });
+  fx.save(); fx.globalCompositeOperation = 'lighter';
+  P.fire = P.fire.filter((f) => (f.life -= 0.022 * dt) > 0);
+  for (const f of P.fire) { f.x += f.vx * dt + Math.sin(f.y / 40) * 0.8; f.y += f.vy * dt; const r = f.s * f.life, g = fx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+    g.addColorStop(0, `rgba(255, 230, 150, ${0.5 * f.life})`); g.addColorStop(0.4, `rgba(255, 110, 30, ${0.35 * f.life})`); g.addColorStop(1, 'rgba(200, 20, 0, 0)'); fx.fillStyle = g; fx.fillRect(f.x - r, f.y - r, r * 2, r * 2); }
+  if (P.fireOn && Math.random() < 0.6) P.embers.push({ x: P.fx0 + Math.random() * P.fw, y: 720, vx: (Math.random() - 0.5) * 4, vy: -(4 + Math.random() * 7), life: 1 });
+  P.embers = P.embers.filter((e) => (e.life -= 0.012 * dt) > 0);
+  for (const e of P.embers) { e.x += e.vx * dt; e.y += e.vy * dt; fx.fillStyle = `rgba(255, ${150 + 80 * e.life | 0}, 60, ${e.life})`; fx.fillRect(e.x, e.y, 3, 3); }
+  // hollow-purple style orb + beam
+  if (P.orb) { const o = P.orb; o.t += dt; const r = o.r * (1 + Math.sin(o.t / 3) * 0.06), g = fx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
+    g.addColorStop(0, 'rgba(255, 235, 235, 1)'); g.addColorStop(0.3, 'rgba(255, 40, 60, 0.95)'); g.addColorStop(0.7, 'rgba(150, 0, 20, 0.5)'); g.addColorStop(1, 'rgba(60, 0, 0, 0)'); fx.fillStyle = g; fx.fillRect(o.x - r, o.y - r, r * 2, r * 2); }
+  if (P.beam > 0.01) { const y = P.beamY, h = 150 * P.beam, g = fx.createLinearGradient(0, y - h, 0, y + h);
+    g.addColorStop(0, 'rgba(200, 0, 30, 0)'); g.addColorStop(0.5, `rgba(255, 210, 210, ${P.beam})`); g.addColorStop(1, 'rgba(200, 0, 30, 0)'); fx.fillStyle = g; fx.fillRect(P.beamX0, y - h, P.beamX1 - P.beamX0, h * 2); }
+  fx.restore();
+  for (const h of HOOKS) h(dt);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+const tween = (obj, key, to, ms) => new Promise((res) => { const from = obj[key], t0 = performance.now(); const st = (n) => { const k = Math.min(1, (n - t0) / ms); obj[key] = from + (to - from) * (1 - Math.pow(1 - k, 3)); k < 1 ? requestAnimationFrame(st) : res(); }; requestAnimationFrame(st); });
+function clearFx() { P.eq = []; P.bolts = []; P.fireOn = false; P.orb = null; P.beam = 0; P.lines = 0; }
+function scene(html) { const s = el(`<div class="scene">${html}</div>`); scenes.append(s); s.style.opacity = 1; return s; }
+
+// ---------- extra effect styles for preview 2 ----------
+C.lee = { n: 'Rock Lee', a: 'Naruto', img: 'b306-oUTOO45xInXt.png', tier: 'EPIC', tc: '#3ee08f' };
+C.bocchi = { n: 'Hitori Gotou', a: 'Bocchi the Rock!', img: 'b257562-Ru35NYPfsqhY.png', tier: 'MYTHIC', tc: '#ff8fc8' };
+C.yamcha = { n: 'Yamcha', a: 'Dragon Ball', img: 'b4014-of2ONLvA7T8p.jpg', tier: 'COMMON', tc: '#9a95b8' };
+C.orihime = { n: 'Orihime Inoue', a: 'Bleach', img: 'b7-JdR4betokDjR.jpg', tier: 'EPIC', tc: '#ffcf5a' };
+C.nezuko = { n: 'Nezuko Kamado', a: 'Demon Slayer', img: 'b127518-NRlq1CQ1v1ro.png', tier: 'MYTHIC', tc: '#ff5a8a' };
+const X = { aura: [], aurOn: false, ax: 0, ay: 0, spark: [], sparkOn: false, cloud: null, drips: [] };
+HOOKS.push((dt) => {
+  if (X.aurOn) for (let i = 0; i < 6 * dt; i++) X.aura.push({ x: X.ax + (Math.random() - 0.5) * 360, y: X.ay + 260, vy: -(5 + Math.random() * 7), s: 20 + Math.random() * 40, life: 1 });
+  fx.save(); fx.globalCompositeOperation = 'lighter';
+  X.aura = X.aura.filter((a) => (a.life -= 0.025 * dt) > 0);
+  for (const a of X.aura) { a.y += a.vy * dt; a.x += Math.sin(a.y / 30) * 1.2; const r = a.s * a.life, g = fx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r);
+    g.addColorStop(0, `rgba(220, 255, 220, ${0.5 * a.life})`); g.addColorStop(0.5, `rgba(60, 230, 120, ${0.3 * a.life})`); g.addColorStop(1, 'rgba(0, 120, 40, 0)'); fx.fillStyle = g; fx.fillRect(a.x - r, a.y - r, r * 2, r * 2); }
+  fx.restore();
+  if (X.sparkOn && Math.random() < 0.5 * dt) X.spark.push({ x: 380 + Math.random() * 860, y: 60 + Math.random() * 600, s: 6 + Math.random() * 14, life: 1, c: ['#ffd1e8', '#fff3a8', '#c8e9ff', '#ffffff'][Math.random() * 4 | 0] });
+  X.spark = X.spark.filter((p) => (p.life -= 0.02 * dt) > 0);
+  for (const p of X.spark) { const k = Math.sin(p.life * Math.PI), s = p.s * k; fx.save(); fx.translate(p.x, p.y); fx.globalAlpha = k; fx.fillStyle = p.c; fx.shadowColor = p.c; fx.shadowBlur = 12;
+    fx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? s * 0.28 : s, a = (i / 8) * Math.PI * 2; fx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } fx.fill(); fx.restore(); }
+  if (X.cloud) { const c = X.cloud; c.t += dt; fx.save(); fx.fillStyle = '#3a3f55'; for (const [dx, dy, r] of [[-60, 0, 46], [0, -20, 60], [60, 0, 46], [-20, 20, 44], [30, 18, 44]]) { fx.beginPath(); fx.arc(c.x + dx + Math.sin(c.t / 20) * 4, c.y + dy, r, 0, 7); fx.fill(); }
+    fx.strokeStyle = 'rgba(160, 180, 230, 0.7)'; fx.lineWidth = 2; fx.beginPath(); for (let i = 0; i < 14; i++) { const x = c.x - 80 + ((i * 37 + c.t * 9) % 170), y = c.y + 50 + ((i * 53 + c.t * 14) % 220); fx.moveTo(x, y); fx.lineTo(x - 3, y + 16); } fx.stroke(); fx.restore(); }
+});
+
+// ---------- the draft board (8 slots: 6 now + Heart + Bum) ----------
+const CATS = [['💪', 'STRENGTH'], ['⚡', 'SPEED'], ['✦', 'ABILITY'], ['⚔', 'BATTLE IQ'], ['🧠', 'INTELLIGENCE'], ['🛡', 'DURABILITY'], ['💗', 'HEART'], ['🗑', 'BUM']];
+function board() {
+  const s = scene(`<div class="layer" style="background:rgba(10,4,12,.55)"></div><div class="yourdraw" style="top:20px">THE DRAFT · PICK <b id="pk">1</b> / 8</div>
+    <div class="dboard">${CATS.map(([i, n], k) => `<div class="dslot${k > 5 ? ' new' : ''}${k === 7 ? ' bum' : ''}" data-k="${k}"><span>${i} ${n}</span><div class="dpk"></div>${k > 5 ? '<em>NEW</em>' : ''}</div>`).join('')}</div>
+    <div class="oboard">${CATS.map(([i, n]) => `<div class="dslot o"><span>${i} ${n}</span><div class="dpk">·</div></div>`).join('')}</div>`);
+  [...s.querySelectorAll('.dslot')].forEach((n, i) => anim(n, [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: (i % 8) * 50, easing: ease.out }));
+  return s;
+}
+// the drawn card shrinks and flies into its slot
+async function place(bd, k, key, pickNo) {
+  const slot = bd.querySelector(`.dslot[data-k="${k}"]`), r = slot.getBoundingClientRect(), sr = stage.getBoundingClientRect(), sc = sr.width / 1280;
+  const tx = (r.left - sr.left) / sc + 22, ty = (r.top - sr.top) / sc + 26;
+  const card = el(`<div class="fcard fly"><img src="${img(key)}"></div>`); scenes.append(card);
+  await anim(card, [{ left: '515px', top: '180px', width: '250px', height: '350px', transform: 'rotate(0)' }, { left: '515px', top: '160px', width: '250px', height: '350px', transform: 'rotate(-4deg)', offset: 0.25 }, { left: `${tx}px`, top: `${ty}px`, width: '64px', height: '90px', transform: 'rotate(0)' }], { duration: 650, easing: 'cubic-bezier(.6,0,.2,1)' }).finished;
+  card.remove(); $('.dpk', slot).innerHTML = `<img src="${img(key)}">`; slot.classList.add('full'); shake(6, 200); flash(0.25, 160);
+  anim(slot, [{ boxShadow: `0 0 0 3px ${C[key].tc}, 0 0 30px ${C[key].tc}` }, { boxShadow: `0 0 0 1px ${C[key].tc}, 0 0 10px ${C[key].tc}` }], { duration: 700 });
+  if (pickNo) $('#pk').textContent = pickNo;
+}
+
+// fighter draw: green aura and the gates kanji
+async function drawAura(k) {
+  const c = C[k], s = splashBase(k, 'radial-gradient(circle at 45% 60%,#0a3a1c,#020a05 70%)');
+  X.ax = 585; X.ay = 330; X.aurOn = true;
+  const kj = el('<div class="brush" style="position:absolute;left:820px;top:60px;font-size:84px;color:#9dffb8;text-shadow:0 0 20px #2bdc6a;writing-mode:vertical-rl">八門遁甲</div>'); s.append(kj);
+  await heroIn(s, '#c8ffd6'); anim(kj, [{ opacity: 0, transform: 'translateY(-40px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: ease.out });
+  for (let i = 0; i < 3; i++) setTimeout(() => { shake(10, 250); flash(0.2, 120); }, 500 + i * 450);
+  await wait(2000); X.aurOn = false; await splashOut(s);
+}
+// gag draw: starts like a hype reveal, then record-scratches into a pastel gag
+async function drawGag(k) {
+  const c = C[k], s = splashBase(k, 'radial-gradient(circle at 45% 50%,#20203a,#05040d 70%)');
+  await heroIn(s, '#fff');
+  await wait(700);
+  const scr = el('<div class="disp" style="position:absolute;left:0;right:0;top:46%;text-align:center;font-size:40px;letter-spacing:.3em;color:#fff">— SCRATCH —</div>'); s.append(scr);
+  anim(scr, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: 500 });
+  P.lines = 0; anim(s.firstElementChild, [{ background: 'radial-gradient(circle at 45% 50%,#20203a,#05040d 70%)' }, { background: 'radial-gradient(circle at 45% 50%,#ffe6f2,#ffc2dc 70%)' }], { duration: 250 });
+  const hero = $('#hero', s); anim(hero, [{ transform: 'none' }, { transform: 'scaleY(.82) scaleX(1.06) translateY(60px)', filter: 'grayscale(.6)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.5,1)' });
+  X.sparkOn = true;
+  const drop = el('<div style="position:absolute;left:720px;top:110px;width:70px;height:100px;background:radial-gradient(circle at 35% 35%,#fff,#9fd8ff 45%,#4aa8ff);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;transform:rotate(15deg);border:4px solid #07070f"></div>'); s.append(drop);
+  anim(drop, [{ opacity: 0, transform: 'rotate(15deg) translateY(-60px)' }, { opacity: 1, transform: 'rotate(15deg)' }], { duration: 400, delay: 300, easing: ease.snap });
+  const dd = el('<div class="pn" style="left:60px;top:360px;width:300px;height:280px;background:#fff;display:grid;place-items:center;transform:rotate(2deg)"><b class="disp" style="color:#07070f;font-size:90px">…</b></div>'); s.append(dd);
+  anim(dd, [{ opacity: 0, transform: 'translateY(300px) rotate(2deg)' }, { opacity: 1, transform: 'rotate(2deg)' }], { duration: 350, delay: 500, easing: ease.out });
+  const lab = $('.drawlbl', s); lab.querySelector('small').textContent = 'GAG PULL'; lab.style.setProperty('--tc', '#ff4fa3');
+  $('.drawlbl span', s).style.color = '#5a3048';
+  await wait(1900); X.sparkOn = false; X.spark = []; await splashOut(s);
+}
+// bum draw: a dramatic build-up that deflates
+async function drawBum(k) {
+  const c = C[k], s = splashBase(k, 'radial-gradient(circle at 45% 50%,#2a2a34,#08080c 70%)');
+  const tease = el('<div class="disp" style="position:absolute;left:0;right:0;top:40%;text-align:center;font-size:46px;color:#fff;letter-spacing:.08em">A LEGENDARY WARRIOR APPEARS…</div>'); s.append(tease);
+  $('#hero', s).style.opacity = 0; $('.drawlbl', s).style.opacity = 0; const side = [...s.querySelectorAll('.pn:not(#hero)')]; side.forEach((n) => (n.style.visibility = 'hidden'));
+  await anim(tease, [{ opacity: 0, letterSpacing: '.4em' }, { opacity: 1, letterSpacing: '.08em' }], { duration: 800, easing: ease.out }).finished;
+  await wait(500); tease.remove(); side.forEach((n) => (n.style.visibility = ''));
+  await heroIn(s, '#ccc');
+  const hero = $('#hero', s); hero.style.filter = 'grayscale(1) brightness(.85)';
+  anim(hero, [{ transform: 'rotate(0)' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(2deg)' }, { transform: 'rotate(-1deg) translateY(10px)' }], { duration: 900, delay: 200 });
+  X.cloud = { x: 585, y: 120, t: 0 };
+  const st = el('<div class="disp" style="position:absolute;left:470px;top:300px;font-size:120px;color:#e0263c;border:10px solid #e0263c;padding:0 26px;border-radius:14px;transform:rotate(-14deg);background:rgba(255,255,255,.85)">BUM</div>'); s.append(st);
+  anim(st, [{ opacity: 0, transform: 'rotate(-14deg) scale(3)' }, { opacity: 1, transform: 'rotate(-14deg) scale(1)' }], { duration: 260, delay: 600, easing: ease.snap });
+  setTimeout(() => shake(16, 300), 820);
+  const lab = $('.drawlbl', s); lab.querySelector('small').textContent = 'PERFECT FOR THE BUM SLOT'; lab.style.setProperty('--tc', '#ffe14d');
+  await wait(2300); X.cloud = null; await splashOut(s);
+}
+function splashBase(k, bg) {
+  const c = C[k];
+  const s = scene(`<div class="layer" style="background:${bg}"></div><div class="yourdraw">YOUR DRAW</div>
+    <div class="panels"><div class="pn" style="left:60px;top:90px;width:300px;height:250px;transform:rotate(-3deg)"><img src="${img(k)}" style="object-position:50% 18%;transform:scale(2.4)"><div class="ht"></div></div>
+      <div class="pn" style="left:60px;top:360px;width:300px;height:280px;transform:rotate(2deg)"><img src="${img(k)}" style="object-position:50% 70%;transform:scale(1.7)"><div class="ht"></div></div>
+      <div class="pn" id="hero" style="left:385px;top:70px;width:400px;height:580px"><img src="${img(k)}" style="object-position:50% 15%"><div class="ht"></div></div></div>
+    <div class="drawlbl" style="--tc:${c.tc}"><small>DRAWN</small><b class="disp" style="font-size:${Math.min(54, Math.floor(390 / (Math.max(...c.n.split(' ').map((w) => w.length)) * 0.78)))}px">${c.n.toUpperCase()}</b><span>${c.a}</span><span class="tier">${c.tier}</span></div>`);
+  const pn = [...s.querySelectorAll('.pn')];
+  anim(pn[0], [{ transform: 'translateY(-500px) rotate(-3deg)' }, { transform: 'rotate(-3deg)' }], { duration: 300, easing: ease.out });
+  anim(pn[1], [{ transform: 'translateY(500px) rotate(2deg)' }, { transform: 'rotate(2deg)' }], { duration: 300, delay: 90, easing: ease.out });
+  anim($('img', pn[0]), [{ translate: '0 20px' }, { translate: '0 -20px' }], { duration: 3000, easing: 'linear' });
+  return s;
+}
+async function heroIn(s, lineCol) {
+  const h = $('#hero', s); h.style.opacity = '';
+  anim(h, [{ transform: 'scale(1.5)', opacity: 0, filter: 'brightness(4) contrast(2)' }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }], { duration: 300, easing: ease.snap });
+  anim($('img', h), [{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 2800, easing: 'linear' });
+  await wait(120); impact(); shake(18); P.cx = 585; P.cy = 330; P.linesCol = lineCol; tween(P, 'lines', 0.5, 120).then(() => tween(P, 'lines', 0.12, 900));
+  const lb = $('.drawlbl', s); lb.style.opacity = '';
+  anim(lb, [{ opacity: 0, transform: 'translateX(-60px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 150, easing: ease.out });
+}
+async function splashOut(s) {
+  tween(P, 'lines', 0, 200);
+  await anim(s, [{ clipPath: 'polygon(0 0,100% 0,100% 100%,0 100%)' }, { clipPath: 'polygon(0 0,0 0,0 100%,0 100%)' }], { duration: 260, easing: ease.in }).finished; s.remove();
+}
+
+// ---------- battle moment: a hit, then a support skill heals and shields ----------
+async function supportBeat() {
+  const s = scene(`<div class="shadow" style="left:150px;top:600px"></div><div class="shadow" style="left:420px;top:600px"></div><div class="shadow" style="left:880px;top:600px"></div>
+    <div class="fcard" id="sL" style="left:145px;top:255px;--gl:rgba(62,224,143,.7)"><img src="${img('lee')}"><div class="nm">Rock Lee</div></div>
+    <div class="fcard" id="sO" style="left:415px;top:255px;--gl:rgba(255,207,90,.7)"><img src="${img('orihime')}"><div class="nm">Orihime Inoue <small style="color:#ffcf5a">· SUPPORT</small></div></div>
+    <div class="fcard" id="sN" style="left:875px;top:255px;--gl:rgba(255,90,138,.7)"><img src="${img('nezuko')}"><div class="nm">Nezuko Kamado</div></div>
+    <div class="hp" style="left:145px;top:225px"><i id="hpL"></i></div><div class="hp" style="left:415px;top:225px"><i></i></div><div class="hp" style="left:875px;top:225px"><i></i></div>`);
+  const L = $('#sL', s), O = $('#sO', s), N = $('#sN', s);
+  for (const [n, d] of [[L, 0], [O, 300], [N, 600]]) n.animate([{ translate: '0 0' }, { translate: '0 -10px' }, { translate: '0 0' }], { duration: 1600, delay: d, iterations: Infinity, easing: 'ease-in-out' });
+  await wait(600);
+  // Nezuko's kick
+  await anim(N, [{ transform: 'none' }, { transform: 'translateX(40px) rotate(6deg)' }], { duration: 240, easing: ease.out }).finished;
+  await anim(N, [{ transform: 'translateX(40px) rotate(6deg)' }, { transform: 'translateX(-640px) rotate(-6deg) scale(1.05)' }], { duration: 180, easing: ease.in }).finished;
+  anim(cam, [{ transform: 'scale(1)' }, { transform: 'scale(1.15) translate(250px, 0)', offset: 0.15 }, { transform: 'scale(1)' }], { duration: 1100, easing: ease.out });
+  impact(); shake(26, 400); flash(0.7); P.cx = 270; P.cy = 420; P.linesCol = '#fff'; tween(P, 'lines', 0.55, 80).then(() => tween(P, 'lines', 0, 500));
+  anim(L, [{ transform: 'none' }, { transform: 'translateX(-90px) rotate(-12deg)', filter: 'brightness(2.5)', offset: 0.2 }, { transform: 'translateX(-30px) rotate(-3deg)', filter: 'none' }], { duration: 700, easing: ease.out });
+  const d1 = el('<div class="dmg disp" style="left:200px;top:300px">-620</div>'); s.append(d1);
+  anim(d1, [{ transform: 'scale(1.6)', opacity: 1 }, { transform: 'translateY(-90px)', opacity: 1, offset: 0.6 }, { transform: 'translateY(-120px)', opacity: 0 }], { duration: 1200, easing: ease.out });
+  anim($('#hpL', s), [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0.22)' }], { duration: 500, delay: 120, fill: 'forwards' });
+  anim(N, [{ transform: 'translateX(-640px)' }, { transform: 'none' }], { duration: 500, delay: 300, easing: ease.out });
+  await wait(1300);
+  // Orihime: panel cut (face / six hairpin lights) then the golden dome
+  const cut = el(`<div class="layer" style="background:#120a02">
+      <div class="pn" style="left:-20px;top:20px;width:1320px;height:250px;transform:rotate(-2deg)"><img src="${img('orihime')}" style="object-position:50% 28%;transform:scale(1.35)"><div class="ht"></div></div>
+      <div class="pn" id="pins" style="left:-20px;top:285px;width:1320px;height:410px;transform:rotate(1deg);background:radial-gradient(circle,#4a3208,#120a02)"></div></div>`); s.append(cut);
+  const cp = [...cut.querySelectorAll('.pn')];
+  anim(cp[0], [{ transform: 'translateX(-1400px) rotate(-2deg)' }, { transform: 'rotate(-2deg)' }], { duration: 260, easing: ease.out });
+  anim(cp[1], [{ transform: 'translateX(1400px) rotate(1deg)' }, { transform: 'rotate(1deg)' }], { duration: 260, delay: 120, easing: ease.out });
+  anim($('img', cp[0]), [{ translate: '-40px 0' }, { translate: '40px 0' }], { duration: 2000, easing: 'linear' });
+  await wait(380);
+  for (let i = 0; i < 6; i++) { const p = el(`<div style="position:absolute;left:${190 + i * 170}px;top:150px;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,#fffbe6,#ffcf5a 45%,rgba(255,170,40,0) 72%);box-shadow:0 0 40px #ffcf5a"></div>`); $('#pins', cut).append(p);
+    anim(p, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 360, delay: i * 90, easing: ease.snap }); }
+  await wait(700);
+  const sk = el('<div class="skillT disp" style="-webkit-text-stroke:4px #4a2a00;text-shadow:0 0 40px #ffcf5a,0 0 90px #ff9a2a">SŌTEN KISSHUN</div>'); s.append(sk);
+  anim(sk, [{ opacity: 0, transform: 'translateY(-50%) scale(1.8)', letterSpacing: '0.4em' }, { opacity: 1, transform: 'translateY(-50%) scale(1)', letterSpacing: '0.04em' }], { duration: 380, easing: ease.snap });
+  await wait(1100);
+  await anim(cut, [{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished; cut.remove(); sk.remove();
+  // golden dome over Lee, heal number, bar refills
+  const dome = el('<div style="position:absolute;left:105px;top:205px;width:330px;height:430px;border-radius:50% 50% 46% 46%;border:3px solid rgba(255,230,150,.9);background:radial-gradient(ellipse at 50% 40%,rgba(255,240,180,.25),rgba(255,190,60,.12) 60%,rgba(255,170,40,.35));box-shadow:0 0 40px rgba(255,207,90,.8),inset 0 0 40px rgba(255,207,90,.5)"></div>'); s.append(dome);
+  anim(dome, [{ transform: 'scale(0.2)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 500, easing: ease.out });
+  flash(0.35, 300);
+  const h1 = el('<div class="dmg disp" style="left:200px;top:300px;text-shadow:4px 4px 0 #1f9e5a;color:#d8ffe6">+480</div>'); s.append(h1);
+  anim(h1, [{ transform: 'scale(1.6)', opacity: 1 }, { transform: 'translateY(-90px)', opacity: 1, offset: 0.6 }, { transform: 'translateY(-120px)', opacity: 0 }], { duration: 1400, delay: 200, easing: ease.out });
+  anim($('#hpL', s), [{ transform: 'scaleX(0.22)' }, { transform: 'scaleX(0.84)' }], { duration: 700, delay: 250, fill: 'forwards' });
+  const sh = el('<div class="disp" style="position:absolute;left:170px;top:640px;font-size:20px;color:#ffcf5a;letter-spacing:.15em">🛡 SHIELD · 2 TURNS</div>'); s.append(sh);
+  anim(sh, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 400 });
+  await wait(2200);
+  await anim(s, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).finished; s.remove();
+}
+
+async function arenaTitle2() {
+  anim(cam, [{ transform: 'scale(1.22) translateY(40px)' }, { transform: 'scale(1) translateY(0)' }], { duration: 3000, easing: ease.out });
+  anim($('#moon'), [{ transform: 'translateY(60px)' }, { transform: 'translateY(0)' }], { duration: 3000, easing: ease.out });
+  const s = scene(`<div class="bigk brush" style="color:rgba(255,230,200,.1)">神社</div><div class="ttl"><small style="color:#ffcf7a">ARENA</small><b class="disp" style="text-shadow:0 0 30px rgba(255,140,80,.6)">TEMPLE COURTYARD</b><i></i></div>`);
+  anim($('.bigk', s), [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], { duration: 1600, delay: 300 });
+  anim($('.ttl small', s), [{ opacity: 0, letterSpacing: '1em' }, { opacity: 1, letterSpacing: '0.35em' }], { duration: 900, delay: 500 });
+  anim($('.ttl b', s), [{ opacity: 0, transform: 'translateX(-80px)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 900, delay: 650, easing: ease.out });
+  anim($('.ttl i', s), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 700, delay: 1000, easing: ease.out });
+  await wait(2700);
+  await anim(s, [{ opacity: 1 }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 300 }).finished; s.remove();
+}
+
+async function outro() {
+  const s = scene(`<div class="layer" style="background:rgba(5,4,13,.75)"></div><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center">
+    <div><div class="brush" style="font-size:96px;color:var(--pink);text-shadow:0 0 30px var(--pink)">召喚</div><div class="disp" style="font-size:44px;color:var(--cyan);letter-spacing:.3em">SHŌKAN</div><div style="color:var(--mute);margin-top:10px;font-weight:700">cinematic preview 2</div></div></div>`);
+  anim(s, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
+  await wait(1800);
+}
+
+let running = false;
+async function play() {
+  if (running) return; running = true; scenes.innerHTML = '';
+  await arenaTitle2();
+  const bd = board(); await wait(900);
+  bd.style.opacity = 0; await drawAura('lee'); bd.style.opacity = 1; await place(bd, 1, 'lee', 2); await wait(500);
+  bd.style.opacity = 0; await drawGag('bocchi'); bd.style.opacity = 1; await place(bd, 6, 'bocchi', 3); await wait(500);
+  bd.style.opacity = 0; await drawBum('yamcha'); bd.style.opacity = 1; await place(bd, 7, 'yamcha', 4); await wait(900);
+  await anim(bd, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 }).finished; bd.remove();
+  await supportBeat();
+  await outro();
+  running = false;
+  if (document.body.classList.contains('rec')) window.__done = true;
+}
+$('#replay').onclick = () => { if (!running) play(); };
+const pre = Object.keys(C).map((k) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = img(k); }));
+if (location.search.includes('rec')) document.body.classList.add('rec');
+Promise.all([...pre, document.fonts.ready]).then(() => setTimeout(play, 400));
+</script>
+</body>
+</html>
