@@ -324,3 +324,6 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 ## v21.10: binder page turn
 - Cards are flattened onto their page while it turns (no per-card 3D tilt or glare), binder pictures load and decode right away instead of lazily, and a tapped card no longer stays tilted on touch screens.
+
+## v21.11: binder turn draws on top
+- The binder itself is flat and each turning page carries its own perspective, so a page turning forward always sweeps over the left page (counterclockwise) instead of slipping under it.

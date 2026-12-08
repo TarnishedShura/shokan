@@ -1531,3 +1531,5 @@ button.td { --ac: var(--yellow); } a.td[href*="draft"] { --ac: #b66bff; } a.td[h
 .leaf .card, .leaf .pocket { transform: none !important; transition: none !important; }
 .leaf .c-glare, .leaf .pocket::after { display: none; }
 @media (hover: none) { .pocket:not(.empty):hover { transform: none; } }
+/* v21.11: flat book so the turning leaf (own perspective, z-index 10) is always drawn on top */
+.book { transform-style: flat; } .book > .page { backface-visibility: visible; -webkit-backface-visibility: visible; }

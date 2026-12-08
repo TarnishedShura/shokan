@@ -528,15 +528,17 @@ function pageBinder() {
     else if (dir > 0) { front = pageHTML(s * 2 + 1); back = pageHTML(ns * 2); under = pageHTML(ns * 2 + 1); }
     else { front = pageHTML(s * 2); back = pageHTML(ns * 2 + 1); under = pageHTML(ns * 2); }
     leaf.innerHTML = `<div class="lf front page">${front}</div><div class="lf backf page">${back}</div><div class="lshade"></div>`;
-    if (single()) { if (dir > 0) $('#pl').innerHTML = under; else { leaf.style.transform = 'rotateY(-180deg)'; } }
+    if (single()) { if (dir > 0) $('#pl').innerHTML = under; else { leaf.style.transform = `${LP}rotateY(-180deg)`; } }
     else (dir > 0 ? $('#pr') : $('#pl')).innerHTML = under;
     book.append(leaf);
     return { leaf, ns, sign: single() || dir > 0 ? -1 : 1, from: single() && dir < 0 ? -180 : 0 };
   }
-  const setAng = (L, deg) => { L.leaf.style.transform = `rotateY(${deg}deg)`; $('.lshade', L.leaf).style.opacity = (Math.sin(Math.abs(deg) * Math.PI / 180) * 0.45).toFixed(3); };
+  // each leaf carries its own perspective, so it always draws above the flat pages instead of slipping under them
+  const LP = 'perspective(1800px) ';
+  const setAng = (L, deg) => { L.leaf.style.transform = `${LP}rotateY(${deg}deg)`; $('.lshade', L.leaf).style.opacity = (Math.sin(Math.abs(deg) * Math.PI / 180) * 0.45).toFixed(3); };
   async function finishTurn(L, cur, done) {
     const end = done ? (L.from === -180 ? 0 : L.sign * 180) : L.from;
-    const a = L.leaf.animate([{ transform: `rotateY(${cur}deg)` }, { transform: `rotateY(${end}deg)` }], { duration: reduce() ? 1 : 260 + Math.abs(end - cur) * 2.2, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'forwards' });
+    const a = L.leaf.animate([{ transform: `${LP}rotateY(${cur}deg)` }, { transform: `${LP}rotateY(${end}deg)` }], { duration: reduce() ? 1 : 260 + Math.abs(end - cur) * 2.2, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'forwards' });
     if (done) setTimeout(() => sfx.flip(), 120);
     await a.finished;
     if (done) bind.spread = L.ns;
