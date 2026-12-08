@@ -1452,3 +1452,6 @@ body.tw-on { overflow: hidden; } body.tw-on footer { display: none; } body.tw-on
 @media (prefers-reduced-motion: reduce) { .tw-flag i, .tw-flag b, .tw2.boss .tw-red { animation: none; } }
 .tw-title span, .tw-towers .chip { white-space: nowrap; }
 @media (max-width: 440px) { .tw-title span { display: none; } .tw-tix small { display: none; } }
+body.tw-on #navSub { display: none; }
+@media (max-height: 760px) { .tw-note { display: none; } .tw-card { padding: 9px 10px; gap: 6px; } .tw-bot { padding-top: 14px; } }
+.tw-fl b { white-space: nowrap; } .tw-fl span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

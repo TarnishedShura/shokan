@@ -287,12 +287,14 @@ function pageTower(arg) {
   const later = (fn, ms) => { const id = setTimeout(() => alive && fn(), ms); tmr.push(id); return id; };
   const sleepT = (ms) => new Promise((r) => later(r, ms));
   // ----- layout and camera -----
-  const camFor = (m) => G.yF(m) + G.FH * 0.58 + (m + 1 <= TOWER_N && (m + 1) % 10 === 0 ? 45 : 0);
+  // frame your landing and the floor above (with room for a boss card) between the top bar and the bottom panel
+  const BAND = () => [70, Vh - 165];
+  const camFor = (m) => { const [t0, t1] = BAND(), lo = G.yF(m) - 20, hi = G.yF(Math.min(TOWER_N, m + 1)) + 300; return (lo + hi) / 2 - (Vh * 0.5 - (t0 + t1) / 2) / s; };
   const clampC = (c) => Math.max(Vh * 0.5 / s - 30, Math.min(G.WH - Vh * 0.5 / s, c));
   function layout() {
-    const sn = $('#navSub'), top = Math.max($('.top')?.getBoundingClientRect().bottom || 60, sn && !sn.hidden ? sn.getBoundingClientRect().bottom : 0); root.style.top = `${Math.max(0, top)}px`;
+    const sn = $('#navSub'), top = Math.max($('.top')?.getBoundingClientRect().bottom || 60, sn && sn.offsetHeight ? sn.getBoundingClientRect().bottom : 0); root.style.top = `${Math.max(0, top)}px`;
     const col = $('.tw-col', root); Vh = root.clientHeight; Vw = Math.min(root.clientWidth, 640); col.style.width = `${Vw}px`;
-    const s0 = s; s = Math.min(Vw / 470, Vh / 700); R = Math.min(1.6, Math.min(2, devicePixelRatio || 1) * s);
+    const s0 = s; s = Math.min(Vw / 470, Vh / 700, (Vh - 235) / (G.FH + 320)); R = Math.min(matchMedia('(pointer: coarse)').matches ? 1.25 : 1.6, Math.min(2, devicePixelRatio || 1) * s);
     if (laid && Math.abs(s0 - s) < 0.01) { dyn.style.width = `${Vw}px`; place(true); return; } laid = true;
     dyn.width = Math.round(Vw * Math.min(2, devicePixelRatio || 1)); dyn.height = Math.round(Vh * Math.min(2, devicePixelRatio || 1)); dyn.style.width = `${Vw}px`; dyn.style.height = `${Vh}px`;
     for (const L of Object.values(lays)) { L.el.style.height = `${G.WH * L.d + G.PAD * 2}px`; L.el.style.width = `${G.W}px`; L.ch.forEach((c) => c.remove()); L.ch.clear(); }
