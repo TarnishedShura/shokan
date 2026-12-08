@@ -1,0 +1,35 @@
+/* shared by the room previews: stage, touchable objects, info card, title, fades */
+:root { --pink: #ff2e88; --cyan: #22e4ff; --yellow: #ffe14d; --gold: #e8b848; --ink: #f4f1ff; --mute: #a59fc2; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #06050e; overflow: hidden; color: var(--ink); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+#view { position: fixed; inset: 0; overflow: hidden; touch-action: none; background: var(--room-bg, #06050e); }
+#stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
+#stage canvas.paint { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+#fx { pointer-events: none; }
+#band { position: fixed; left: 0; right: 0; top: 0; height: 130px; pointer-events: none; background: linear-gradient(var(--room-bg, #06050e) 40%, transparent); opacity: 0.96; }
+.vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(130% 100% at 50% 40%, transparent 50%, rgba(0, 0, 0, 0.72)); }
+.obj { position: absolute; cursor: pointer; border-radius: 14px; transition: filter 0.3s; }
+.obj::after { content: ''; position: absolute; inset: -10px; border-radius: 18px; pointer-events: none; opacity: 0; transition: opacity 0.3s; box-shadow: 0 0 0 2px color-mix(in srgb, var(--oc) 70%, transparent), 0 0 40px color-mix(in srgb, var(--oc) 45%, transparent); }
+.obj.on::after { opacity: 1; } .obj.on { filter: brightness(1.12); }
+.neon { position: absolute; white-space: nowrap; color: #fff; pointer-events: none; font-family: 'Dela Gothic One'; text-shadow: 0 0 6px var(--nc), 0 0 18px var(--nc), 0 0 42px var(--nc); }
+.neon.v { font-family: 'Yuji Syuku', serif; writing-mode: vertical-rl; padding: 10px 6px; background: rgba(8, 6, 20, 0.92); border: 2px solid var(--nc); border-radius: 6px; color: var(--nc); text-shadow: 0 0 8px var(--nc); box-shadow: 0 0 18px color-mix(in srgb, var(--nc) 60%, transparent); }
+.flick { animation: flick 6s infinite; } @keyframes flick { 0%, 90%, 100% { opacity: 1; } 91% { opacity: 0.3; } 92% { opacity: 1; } 94% { opacity: 0.5; } 95% { opacity: 1; } }
+#back { position: fixed; left: 14px; top: 12px; z-index: 3; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(34, 228, 255, 0.5); background: rgba(10, 7, 14, 0.85); color: #fff; font: 700 14px 'Zen Kaku Gothic New'; cursor: pointer; }
+#title { position: fixed; left: 18px; top: 58px; pointer-events: none; }
+#title b { display: block; font: 400 30px/1 'Dela Gothic One'; text-shadow: 0 0 12px var(--c), 0 2px 0 #000; }
+#title small { color: var(--mute); font-weight: 700; font-size: 13px; } @media (orientation: landscape) { .ponly { display: none; } }
+#card { position: fixed; left: 50%; bottom: 18px; translate: -50% 0; }
+@media (orientation: landscape) { #card { left: auto; right: 18px; top: 14px; bottom: auto; translate: none; } }
+.card { width: min(420px, calc(100vw - 24px)); display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: rgba(10, 7, 18, 0.9); border: 1px solid color-mix(in srgb, var(--oc, var(--c)) 55%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--oc, var(--c)) 25%, transparent), 0 20px 40px rgba(0, 0, 0, 0.6); }
+.card h2 { margin: 0; font: 400 22px/1.1 'Dela Gothic One'; text-shadow: 0 0 12px var(--oc); }
+.card p { margin: 0; color: var(--mute); font-size: 14px; } .card small { font-weight: 900; color: var(--oc); font-size: 13px; }
+.card button { grid-column: 2; grid-row: 1 / 4; min-height: 50px; padding: 0 20px; border: 0; border-radius: 12px; cursor: pointer; font: 400 17px 'Dela Gothic One'; color: #0a0a12; background: var(--oc); box-shadow: 0 0 22px var(--oc); }
+.card button:disabled { background: #333; color: #888; box-shadow: none; }
+.card.swap { animation: cswap 0.3s ease-out; } @keyframes cswap { from { opacity: 0; translate: 0 8px; } }
+#dev { position: fixed; right: 12px; bottom: 12px; display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(8, 7, 20, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 12px; z-index: 9; }
+#dev label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+@media (orientation: portrait) { #dev { top: 10px; right: 8px; bottom: auto; } #dev:not(:hover) label { display: none; } }
+#fade { position: fixed; inset: 0; pointer-events: none; display: grid; place-items: center; opacity: 0; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), #000 70%); }
+#fade b { font: 400 min(30vw, 220px)/1 'Yuji Syuku'; color: #fff; text-shadow: 0 0 30px var(--c), 0 0 80px var(--c); }
+#fade span { position: absolute; bottom: 20%; font: 400 22px 'Dela Gothic One'; color: #fff; text-shadow: 0 0 12px var(--c); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHŌKAN · Daily Draft kiosk preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<script src="../data.js"></script>
+<link rel="stylesheet" href="room-kit.css">
+<style>
+:root { --c: #ffe14d; --room-bg: #0c0706; }
+/* today's eight face-down cards on the counter */
+.cats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; padding: 10px; }
+.dc { position: relative; aspect-ratio: 5 / 7; perspective: 600px; }
+.dc .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1); transition-delay: calc(var(--i) * 90ms); }
+.dc .f { position: absolute; inset: 0; border-radius: 7px; backface-visibility: hidden; display: grid; place-items: center; align-content: center; gap: 2px; box-shadow: 0 8px 14px rgba(0, 0, 0, 0.55); }
+.dc .back { background: repeating-linear-gradient(45deg, #3a1a5a 0 8px, #2a1044 8px 16px); border: 3px solid #e8b848; color: #ffe9a8; font: 400 26px 'Yuji Syuku'; }
+.dc .back small { font: 900 11px 'Zen Kaku Gothic New'; letter-spacing: 0.08em; color: #ffe14d; }
+.dc .front { transform: rotateY(180deg); background: #111 center / cover; border: 3px solid var(--tc, #e8b848); }
+.dc .front small { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 0; background: rgba(0, 0, 0, 0.75); font: 900 10px 'Zen Kaku Gothic New'; color: #fff; text-align: center; }
+.done .dc .in { transform: rotateY(180deg); }
+.obj.cats-o { padding-top: 0; }
+.on .dc .back { animation: shimmer 2s ease-in-out infinite; animation-delay: calc(var(--i) * 0.12s); } @keyframes shimmer { 50% { filter: brightness(1.35); } }
+/* chalkboard */
+.chalk { padding: 18px 22px; border-radius: 6px; background: radial-gradient(120% 100% at 30% 20%, #2e3a32, #1a221c); border: 10px solid #5a3a1e; box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6), 0 12px 24px rgba(0, 0, 0, 0.6); color: #eef2e8; font: 600 26px/1.25 'Caveat', cursive; }
+.chalk h3 { margin: 0 0 6px; font: 400 24px 'Yuji Syuku'; color: #ffe9a8; text-align: center; }
+.chalk li { list-style: none; display: flex; justify-content: space-between; gap: 20px; } .chalk ol { margin: 0; padding: 0; }
+.chalk li.me { color: #ffe14d; }
+/* service bell and the receipt that replaces it once you've played */
+.bell { display: grid; justify-items: center; }
+.bell.ring canvas { animation: ring 0.5s ease-out; } @keyframes ring { 20% { rotate: -8deg; } 40% { rotate: 6deg; } 60% { rotate: -3deg; } }
+.bell .wave { position: absolute; left: 50%; top: 30px; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%; border: 3px solid #ffe14d; opacity: 0; pointer-events: none; }
+.bell.ring .wave { animation: wave 0.7s ease-out; } @keyframes wave { from { opacity: 0.9; scale: 0.6; } to { opacity: 0; scale: 2.6; } }
+.receipt { display: none; position: absolute; left: 50%; top: 10px; translate: -50% 0; width: 170px; padding: 12px 12px 18px; background: #fbf7ea; color: #2a1e10; font: 700 14px/1.35 ui-monospace, 'Courier New', monospace; text-align: center; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5); clip-path: polygon(0 0, 100% 0, 100% 92%, 90% 100%, 80% 92%, 70% 100%, 60% 92%, 50% 100%, 40% 92%, 30% 100%, 20% 92%, 10% 100%, 0 92%); rotate: -3deg; }
+.receipt b { display: block; font: 400 34px 'Dela Gothic One'; color: #b0101a; }
+.done .receipt { display: block; } .done canvas.bellc { visibility: hidden; }
+/* the lucky cat's waving paw */
+.cat canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.cat .paw { transform-origin: 30% 92%; animation: wave2 1.2s ease-in-out infinite; }
+.cat.fast .paw { animation-duration: 0.25s; } @keyframes wave2 { 50% { rotate: -28deg; } }
+.heart { position: absolute; left: 50%; top: 0; font-size: 34px; pointer-events: none; animation: heart 1s ease-out forwards; } @keyframes heart { to { translate: -50% -70px; opacity: 0; } from { translate: -50% 0; } }
+.lantern { position: absolute; width: 50px; height: 66px; border-radius: 45%; background: radial-gradient(circle at 50% 40%, #fff2c0, #ffb02e 55%, #8a4a0a); box-shadow: 0 0 40px rgba(255, 180, 60, 0.7); transform-origin: 50% -80px; animation: sway 4s ease-in-out infinite; pointer-events: none; }
+.lantern::before { content: ''; position: absolute; left: 50%; top: -80px; width: 2px; height: 80px; background: #160a05; }
+.lantern span { position: absolute; inset: 0; display: grid; place-items: center; font: 400 20px 'Yuji Syuku'; color: #5a2a00; }
+@keyframes sway { 50% { rotate: 4deg; } }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage"><canvas class="paint" id="bg"></canvas><canvas class="paint" id="fx"></canvas><div id="dom"></div></div></div>
+<div class="vig"></div><div id="band"></div>
+<button id="back" onclick="location.href='play-street.html?from=daily'">← Street</button>
+<div id="title"><b>DAILY DRAFT</b><small>今日 · tap something to look at it, tap again to go<span class="ponly"> · drag to look around</span></small></div>
+<div id="card"><div class="card" id="cardIn"></div></div>
+<div id="dev"><b>Preview states</b><label><input type="checkbox" id="dDaily"> Daily Draft played</label></div>
+<div id="fade"><b></b><span></span></div>
+<script src="room-kit.js"></script>
+<script>
+const rnd = mulberry(12), STATE = { daily: false };
+const CATS = [['💪', 'Strength'], ['⚡', 'Speed'], ['✦', 'Ability'], ['⚔', 'Battle IQ'], ['🧠', 'Intel.'], ['🛡', 'Durability'], ['💗', 'Heart'], ['🗑', 'Bum']];
+const D = window.SHOKAN_DATA, PICKS = [0, 4, 9, 2, 14, 6, 40, 300].map((i) => ({ img: D.imgBase + D.chars[i][4], name: D.chars[i][1], t: D.chars[i][6] }));
+const TIER_HEX = ['#a3abbd', '#3ee08f', '#3aa0ff', '#b66bff', '#ffc53d', '#ff3d6e', '#ffd84d'];
+const BEST = [['Kai', 702], ['Sofia', 655], ['Mateo', 641], ['Leo', 618]];
+
+// ---------- the painted shop ----------
+function paint() {
+  const g = cv($('#bg'));
+  // back wall: warm plaster and timber, shelves of card boxes
+  const wl = g.createLinearGradient(0, 0, 0, 600); wl.addColorStop(0, '#2a1a12'); wl.addColorStop(1, '#3a2418'); g.fillStyle = wl; g.fillRect(0, 0, W, 600);
+  for (let x = 0; x <= W; x += 260) { g.fillStyle = '#1a0e08'; g.fillRect(x - 10, 0, 20, 600); }
+  g.fillStyle = '#140a06'; g.fillRect(0, 0, W, 50);
+  for (const sy of [190, 330, 470]) {
+    g.fillStyle = '#5a3a1e'; g.fillRect(40, sy, 820, 16); g.fillStyle = 'rgba(255,210,150,.25)'; g.fillRect(40, sy, 820, 3);
+    for (let x = 52; x < 840;) { const bw = 26 + rnd() * 34, bh = 50 + rnd() * 66, c = ['#ff2e88', '#22e4ff', '#b66bff', '#3ee08f', '#ffe14d', '#ff8a3d', '#e8e6ef'][(rnd() * 7) | 0];
+      const bg2 = g.createLinearGradient(x, 0, x + bw, 0); bg2.addColorStop(0, c); bg2.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = c; g.fillRect(x, sy - bh, bw, bh); g.fillStyle = bg2; g.globalAlpha = 0.5; g.fillRect(x, sy - bh, bw, bh); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 4, sy - bh + 8, bw - 8, 3); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1.5; g.strokeRect(x, sy - bh, bw, bh); x += bw + 4 + rnd() * 6; }
+  }
+  // a little window to the street on the right, rain on the glass
+  const wx = 1180, wy = 110, ww = 300, wh = 250; const sk = g.createLinearGradient(0, wy, 0, wy + wh); sk.addColorStop(0, '#0c0c34'); sk.addColorStop(1, '#3a2466'); g.fillStyle = sk; g.fillRect(wx, wy, ww, wh);
+  for (let x = wx; x < wx + ww; x += 30 + rnd() * 30) { const bh = 60 + rnd() * 120; g.fillStyle = '#1a1640'; g.fillRect(x, wy + wh - bh, 26, bh); for (let y = wy + wh - bh + 6; y < wy + wh; y += 10) if (rnd() < 0.4) { g.fillStyle = 'rgba(255,200,130,.8)'; g.fillRect(x + 6 + (rnd() * 12 | 0), y, 4, 5); } }
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, wx + 90, wy + wh - 30, 90, 'rgba(255,46,136,A)', 0.3); glow(g, wx + 230, wy + wh - 40, 70, 'rgba(34,228,255,A)', 0.3); g.restore();
+  g.strokeStyle = 'rgba(200,210,255,.25)'; g.lineWidth = 1.5; for (let i = 0; i < 30; i++) { const x = wx + rnd() * ww, y = wy + rnd() * wh; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y + 10 + rnd() * 14); g.stroke(); }
+  g.fillStyle = '#1a0e08'; g.fillRect(wx - 12, wy - 12, ww + 24, 14); g.fillRect(wx - 12, wy + wh - 2, ww + 24, 14); g.fillRect(wx - 12, wy, 12, wh); g.fillRect(wx + ww, wy, 12, wh); g.fillRect(wx + ww / 2 - 4, wy, 8, wh); g.fillRect(wx, wy + wh / 2 - 4, ww, 8);
+  // counter: dark wood with a glass display edge, lit from above
+  const ct = 560; g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, ct - 8, W, 14);
+  const top = g.createLinearGradient(0, ct, 0, ct + 70); top.addColorStop(0, '#8a5a30'); top.addColorStop(1, '#5a3418'); g.fillStyle = top; g.beginPath(); g.moveTo(0, ct + 70); g.lineTo(60, ct); g.lineTo(W - 60, ct); g.lineTo(W, ct + 70); g.fill();
+  g.fillStyle = 'rgba(255,220,170,.35)'; g.fillRect(60, ct, W - 120, 3);
+  const front = g.createLinearGradient(0, ct + 70, 0, H); front.addColorStop(0, '#3a2010'); front.addColorStop(1, '#1a0c06'); g.fillStyle = front; g.fillRect(0, ct + 70, W, H - ct - 70);
+  for (let x = 40; x < W; x += 180) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, ct + 80, 150, H - ct - 100); g.fillStyle = 'rgba(255,200,140,.08)'; g.fillRect(x, ct + 80, 150, 3); }
+  g.save(); g.globalCompositeOperation = 'lighter'; for (const x of [350, 800, 1250]) glow(g, x, ct + 20, 300, 'rgba(255,190,100,A)', 0.16); g.restore();
+  // noren over the back doorway, behind the counter on the left
+  g.fillStyle = '#0c0604'; g.fillRect(900, 60, 220, 430); g.fillStyle = '#1e3a6a'; g.fillRect(900, 60, 220, 120); g.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 1; i < 4; i++) g.fillRect(900 + i * 55, 60, 3, 120);
+  g.fillStyle = '#f2ead6'; g.font = "44px 'Yuji Syuku', serif"; g.fillText('福', 985, 140);
+}
+// a brass service bell and a maneki-neko, each on their own canvas so they can move
+function paintBell(g) {
+  g.fillStyle = '#1a0e06'; g.beginPath(); g.ellipse(60, 92, 50, 10, 0, 0, 7); g.fill();
+  const bs = g.createLinearGradient(10, 0, 110, 0); bs.addColorStop(0, '#8a6a2a'); bs.addColorStop(0.4, '#ffe9a8'); bs.addColorStop(1, '#6a4a14'); g.fillStyle = bs; g.beginPath(); g.ellipse(60, 86, 46, 9, 0, 0, 7); g.fill();
+  const dome = g.createRadialGradient(44, 40, 4, 60, 60, 50); dome.addColorStop(0, '#fff6d0'); dome.addColorStop(0.4, '#e8c060'); dome.addColorStop(1, '#7a5418'); g.fillStyle = dome; g.beginPath(); g.ellipse(60, 84, 40, 6, 0, 0, Math.PI); g.lineTo(20, 84); g.bezierCurveTo(20, 30, 100, 30, 100, 84); g.fill(); outline(g, 2);
+  g.fillStyle = '#e8c060'; g.fillRect(56, 24, 8, 14); g.beginPath(); g.ellipse(60, 22, 9, 5, 0, 0, 7); g.fill(); outline(g, 1.5);
+}
+function paintCat(body, paw) {
+  // body
+  const b = body; b.fillStyle = 'rgba(0,0,0,.4)'; b.beginPath(); b.ellipse(80, 196, 62, 10, 0, 0, 7); b.fill();
+  b.fillStyle = '#fbf7ee'; b.beginPath(); b.ellipse(80, 150, 56, 50, 0, 0, 7); b.fill(); outline(b, 3);
+  b.fillStyle = '#f4ecd8'; b.beginPath(); b.ellipse(80, 196, 58, 12, 0, 0, Math.PI); b.lineTo(22, 160); b.fill();
+  b.fillStyle = '#d42a2a'; b.beginPath(); b.ellipse(80, 108, 40, 10, 0, 0, 7); b.fill(); b.fillStyle = '#ffd84d'; b.beginPath(); b.arc(80, 122, 12, 0, 7); b.fill(); outline(b, 2);
+  b.fillStyle = '#ffd84d'; b.beginPath(); b.roundRect(56, 150, 48, 30, 6); b.fill(); outline(b, 2); b.fillStyle = '#7a4a00'; b.font = "18px 'Yuji Syuku', serif"; b.textAlign = 'center'; b.fillText('千万両', 80, 172);
+  // head
+  b.fillStyle = '#fbf7ee'; b.beginPath(); b.ellipse(80, 66, 54, 44, 0, 0, 7); b.fill(); outline(b, 3);
+  for (const sd of [-1, 1]) { b.fillStyle = '#fbf7ee'; b.beginPath(); b.moveTo(80 + sd * 18, 30); b.lineTo(80 + sd * 46, 4); b.lineTo(80 + sd * 50, 44); b.fill(); outline(b, 3); b.fillStyle = '#ffb3c6'; b.beginPath(); b.moveTo(80 + sd * 26, 30); b.lineTo(80 + sd * 44, 14); b.lineTo(80 + sd * 46, 38); b.fill(); }
+  b.fillStyle = '#e8a030'; b.beginPath(); b.ellipse(104, 40, 14, 10, 0.4, 0, 7); b.fill(); b.fillStyle = '#2a2a2a'; b.beginPath(); b.ellipse(60, 44, 10, 7, -0.4, 0, 7); b.fill();
+  b.strokeStyle = '#1a1a1a'; b.lineWidth = 3.5; b.lineCap = 'round'; for (const sd of [-1, 1]) { b.beginPath(); b.arc(80 + sd * 20, 66, 9, Math.PI * 1.1, Math.PI * 1.9); b.stroke(); }
+  b.fillStyle = '#ff7a9a'; b.beginPath(); b.moveTo(74, 78); b.lineTo(86, 78); b.lineTo(80, 84); b.fill();
+  b.lineWidth = 2.5; b.beginPath(); b.moveTo(80, 84); b.quadraticCurveTo(72, 92, 66, 86); b.moveTo(80, 84); b.quadraticCurveTo(88, 92, 94, 86); b.stroke();
+  b.lineWidth = 1.5; b.strokeStyle = '#666'; for (const sd of [-1, 1]) for (const dy of [-3, 4]) { b.beginPath(); b.moveTo(80 + sd * 30, 80 + dy); b.lineTo(80 + sd * 58, 76 + dy * 2); b.stroke(); }
+  // the raised paw (on its own canvas)
+  const p = paw; p.fillStyle = '#fbf7ee'; p.beginPath(); p.roundRect(14, 10, 26, 58, 13); p.fill(); outline(p, 3); p.fillStyle = '#ffb3c6'; for (const [x, y, r] of [[27, 22, 6], [19, 15, 3], [27, 12, 3], [35, 15, 3]]) { p.beginPath(); p.arc(x, y, r, 0, 7); p.fill(); }
+}
+
+// ---------- things you can touch ----------
+function build() {
+  let h = '';
+  h += [[200, 120], [600, 120], [1100, 120], [1440, 400]].map(([x, y], i) => `<i class="lantern" style="left:${x - 25}px;top:${y}px;animation-delay:${-i}s"><span>${'今日福籤'[i]}</span></i>`).join('');
+  h += `<span class="neon flick" style="left:930px;top:200px;--nc:#ffe14d;font-size:38px">DAILY</span>`;
+  h += `<div class="obj cats-o" data-o="cards" style="left:300px;top:590px;width:1000px;height:200px;--oc:#e8b848"><div class="cats">${CATS.map(([ic, nm], i) => `<div class="dc" style="--i:${i}"><div class="in"><div class="f back">${ic}<small>${nm.toUpperCase()}</small></div><div class="f front" style="--tc:${TIER_HEX[PICKS[i].t] || '#aaa'};background-image:url('${PICKS[i].img}')"><small>${nm}</small></div></div></div>`).join('')}</div></div>`;
+  h += `<div class="obj bell" data-o="bell" style="left:1330px;top:470px;width:180px;height:130px;--oc:#ffe14d"><canvas class="bellc" style="position:absolute;left:30px;top:10px;width:120px;height:100px"></canvas><i class="wave"></i><div class="receipt">TODAY'S DRAFT<b>612</b>#14 of 203<br>また明日</div></div>`;
+  h += `<div class="obj chalk" data-o="board" style="left:380px;top:70px;width:360px"><h3>今日の番付 · Today's best</h3><ol id="ranks"></ol></div>`;
+  h += `<div class="obj cat" data-o="cat" style="left:80px;top:395px;width:170px;height:205px;--oc:#ff8aa8"><canvas class="body" style="width:160px;height:205px"></canvas><canvas class="paw" style="left:20px;top:56px;width:54px;height:80px"></canvas></div>`;
+  $('#dom').innerHTML = h;
+  paintBell(cv($('.bellc'), 120, 100)); paintCat(cv($('.cat .body'), 160, 205), cv($('.cat .paw'), 54, 80));
+  ranks();
+}
+function ranks() { $('#ranks').innerHTML = BEST.map(([n, v], i) => `<li><span>${i + 1}. ${n}</span><span>${v}</span></li>`).join('') + `<li class="me"><span>· you</span><span>${STATE.daily ? '612 (#14)' : '—'}</span></li>`; }
+const INFO = {
+  bell: () => (STATE.daily ? { t: '🧾 Today’s draft', p: 'You scored 612 · #14 of 203. New rolls at midnight.', s: 'Come back tomorrow', b: 'Replay', c: '#ffe14d' } : { t: '🛎 Ring for today’s draft', p: 'Same 8 rolls for everyone today. One try, one reroll.', s: 'Open now · not played yet', b: 'Ring', c: '#ffe14d' }),
+  cards: () => ({ t: '🎴 Today’s rolls', p: STATE.daily ? 'Your picks for today, one per category.' : 'Face down until you play. Everyone gets the same eight.', s: '8 categories · 1 reroll', b: STATE.daily ? 'See result' : 'Start', c: '#e8b848' }),
+  board: () => ({ t: '📋 Today’s best', p: 'Top scores for today’s rolls. Resets at midnight.', s: '203 players today', b: 'Full board', c: '#9be0b0' }),
+  cat: () => ({ t: '🐱 Maneki-neko', p: 'The shop’s lucky cat. It waves for luck (no actual luck bonus).', s: '', b: 'Pet', c: '#ff8aa8' }),
+};
+startRoom({
+  info: INFO, order: ['cat', 'board', 'cards', 'bell'], first: 'bell', paint, build,
+  act: (k) => {
+    if (k === 'cat') { const c = $('.cat'); c.classList.add('fast'); const ht = document.createElement('i'); ht.className = 'heart'; ht.textContent = '❤'; c.append(ht); setTimeout(() => { c.classList.remove('fast'); ht.remove(); }, 1200); return; }
+    if (k === 'board') return flash('→ today’s full leaderboard', '#9be0b0');
+    const b = $('.bell'); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring');
+    setTimeout(() => zoomIn('cards', '今日', STATE.daily ? 'Your daily result' : 'Daily Draft · same rolls for everyone', '#ffe14d'), STATE.daily ? 0 : 450);
+  },
+});
+$('#dDaily').onchange = (e) => { STATE.daily = e.target.checked; $$('.obj[data-o=cards], .obj[data-o=bell]').forEach((o) => o.classList.toggle('done', STATE.daily)); ranks(); select(ROOM.sel, true); };
+</script>
+</body>
+</html>

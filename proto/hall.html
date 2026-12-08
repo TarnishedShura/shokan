@@ -222,7 +222,7 @@ function select(k, quiet) {
 function act(k) {
   if (k === 'bot') return crank();
   if (k === 'season') return flaps('#r1', 'GOLD II', true), flaps('#r2', '1,840 PTS');
-  flash(k === 'daily' ? '→ the Daily Draft kiosk' : '→ friend draft');
+  if (k === 'daily') { location.href = 'kiosk.html'; return; } flash('→ friend draft');
 }
 // cranking the drum: two turns, a ball rolls down the chute into the tray, then into the draft
 function crank() {
