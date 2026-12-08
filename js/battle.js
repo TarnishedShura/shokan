@@ -494,7 +494,7 @@ function devPanelHTML() {
   return `<section class="section panel dev-panel"><h2>🛠 Dev tools</h2><p class="muted small">Only your account sees this.</p>
     <label class="toggle">Unlimited packs<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
     <div class="row"><button class="btn sm" data-dev="shards">+10,000 欠片</button><button class="btn sm" data-dev="caps">Reset today’s paid wins</button><button class="btn sm" data-dev="tower">Tower: clear all floors</button><button class="btn sm" data-dev="tower0">Tower: reset</button></div>
-    <div class="row"><button class="btn sm" data-dev="tours">Replay tutorials</button><button class="btn sm" data-dev="season">End season now (test)</button></div>
+    <div class="row"><button class="btn sm" data-dev="tours">Replay tutorials</button><button class="btn sm" data-dev="season">End season now (test)</button><button class="btn sm" data-dev="boot">Preview loading screen</button></div>
     <div class="row"><span class="muted small">${Object.keys(ROVR).length} rating edits saved online.</span><button class="btn sm" data-dev="export">Copy rating edits</button></div>${fbBanListHTML()}</section>`;
 }
 function wireDevPanel() {
@@ -507,6 +507,7 @@ function wireDevPanel() {
     if (k === 'caps') { btS().day.paid = 0; drS().day.paid = 0; arc().earned = 0; }
     if (k === 'tower') towerS().best = TOWER_N;
     if (k === 'tower0') towerS().best = 0;
+    if (k === 'boot') { persist(); location.href = location.pathname + '?boothold=1' + location.hash; return; }
     if (k === 'tours') S.tours = {};
     if (k === 'season') { S.season = { k: '2000-01', played: { draft: 1, battle: 1 } }; seasonCheck(); }
     if (k === 'export') { try { await navigator.clipboard.writeText(JSON.stringify(ROVR)); toast('Copied. Paste it to Claude to bake into ratings.js.'); } catch { toast('Couldn’t copy', true); } return; }
