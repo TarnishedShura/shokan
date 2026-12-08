@@ -345,6 +345,9 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Pack speed on phones/tablets:** while the pack wheel spins, the blend-mode shine layers and glow switch off (back when it stops), and only the front pack's shine updates. Big-pack summaries build 20 cards up front instead of 40, and off-screen cards skip drawing. The card-pause observer now scans once per frame.
 - **Support roles in card battles:** non-fighters whose Heart beats all their fighting ratings (and are under 60 in all of them) get a support skill instead: 💚 Heal (most hurt ally), 🔰 Barrier (team shield, 2 rounds), 📣 Rally (+40% damage and +35 energy to allies), 🌀 Distract (enemies lose energy and often miss). They build energy faster with high Heart. Balanced with bot-vs-bot sims: a support in the 5th slot now wins 43–51% against an equal-power fighter (non-fighters used to win about 34%).
 
+## v22.4 — side dressing for wide screens
+- Each room paints props into the extra side space: Dojo banners, bokken rack and taiko; Draft Hall pillars, palms, sconces and tables (floor tiles now reach the edges); Arcade claw machine and a spare cabinet; Daily kiosk bookshelves, lanterns and sake barrels; Notice Board flyers, street lamp, bike and bin; Sets wall extra lanterns and a stone tōrō; Forge tool rack, anvil, chains and barrel.
+
 ## v22.3 — real room extensions
 - Wide screens: every room now paints its walls, floor, pillars, bricks and ropes out past the edges (no more mirroring), with a soft shadow toward the screen edge.
 - Info card, title and buttons scale up on large PC screens; when a room leaves a wide side margin, the card sizes itself to sit there.
