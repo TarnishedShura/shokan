@@ -295,3 +295,7 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Tower 2 and up:** clearing floor 50 opens the next tower: same bands, a new palette and one new signature band (Tower 2: dusk shrine mountain with cherry trees and the temple song; Tower 3: neon city). Later towers are harder and pay more. Tower 1's floors and bosses are unchanged.
 - Cleared floors stay cleared. The leaderboard's Tower column now counts floors across all towers. New achievement: Second ascent (clear Tower 2).
 - `btRun` accepts `view` and `box` options so another layout can draw the same fight.
+
+## v21.2: set complete celebration
+- Finishing a set plays a full-screen moment: a gold 完成 stamp, the set's top faces fanning into a row, rays and confetti, with a link to the set. Tap to close.
+- Completed sets on the Sets page get a slow gold shine.

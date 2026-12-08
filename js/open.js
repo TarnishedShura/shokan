@@ -209,7 +209,7 @@ function showActions(ov, close, completed, gained) {
   const b = $('.ov-bottom', ov);
   b.innerHTML = `${gained ? `<div class="muted small">+${fmt(gained)} 欠片 from duplicates</div>` : ''}${completed.length ? `<div class="hint">🏮 Set${completed.length > 1 ? 's' : ''} complete: <b>${setList(completed)}</b></div>` : ''}<div class="row" style="justify-content:center">${actionsHTML()}</div>`;
   wireActions(b, close); tickShards(); sfx.done();
-  if (completed.length) { sfx.setDone(); toast(`Set complete: ${seriesName(completed[0])}${completed.length > 1 ? ` +${completed.length - 1} more` : ''}`); }
+  if (completed.length) setCelebrate(completed);
 }
 
 function showSummary(ov, cards, n, completed, close, gained = 0, gods = 0, pities = 0) {
@@ -238,7 +238,7 @@ function showSummary(ov, cards, n, completed, close, gained = 0, gods = 0, pitie
   wireActions(sum, close); tickShards();
   $('#showRest', sum)?.addEventListener('click', (e) => { $('.grid', sum).insertAdjacentHTML('beforeend', list.slice(FIRST).map((x) => cell(x, 0)).join('')); e.target.closest('.row').remove(); });
   sum.addEventListener('click', (e) => { const c = e.target.closest('[data-char]'); if (c) openChar(+c.dataset.char, c.dataset.fin); });
-  sfx.done(); if (completed.length) sfx.setDone();
+  sfx.done(); if (completed.length) setTimeout(() => setCelebrate(completed), 500);
 }
 
 // ---------- 3D viewer ----------
@@ -349,3 +349,20 @@ document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-char]');
   if (c && !c.closest('.summary, .modal')) openChar(+c.dataset.char, c.dataset.fin);
 });
+// set complete: a gold stamp, the set's faces fanning into a row, rays and confetti. Tap to close.
+function setCelebrate(list) {
+  if (!list?.length || $('.setc')) return;
+  const s = list[0], faces = s.members.slice().sort((a, b) => b.fav - a.fav).slice(0, 7), more = list.length - 1;
+  const d = document.createElement('div'); d.className = 'setc'; d.setAttribute('role', 'dialog');
+  d.innerHTML = `<i class="setc-rays"></i><canvas class="setc-cf"></canvas><div class="setc-in"><b class="setc-k">完成</b><small>SET COMPLETE</small><h2>${esc(seriesName(s))}</h2>
+    <div class="setc-faces">${faces.map((c, i) => `<span style="--i:${i};--n:${faces.length};--tc:${TIER_HEX[c.t]};background-image:url('${esc(c.img)}')"></span>`).join('')}</div>
+    <p>${s.members.length} / ${s.members.length} collected${more ? ` · +${more} more set${more > 1 ? 's' : ''}` : ''}</p><a class="btn sm" href="#/set/${s.id}">View set</a></div>`;
+  document.body.append(d); sfx.setDone();
+  const cv = $('.setc-cf', d), g = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const P = Array.from({ length: reduce() ? 0 : 120 }, () => ({ x: innerWidth / 2, y: innerHeight * 0.4, vx: (Math.random() - 0.5) * 16, vy: -4 - Math.random() * 12, r: Math.random() * 6, c: ['#ffe14d', '#ffb02e', '#ff2e88', '#22e4ff', '#fff'][Math.random() * 5 | 0], s: 4 + Math.random() * 5 }));
+  let raf = 0; const step = () => { g.clearRect(0, 0, cv.width, cv.height); for (const p of P) { p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += 0.15; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore(); } if (P.some((p) => p.y < cv.height + 20)) raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step);
+  const close = () => { cancelAnimationFrame(raf); d.classList.add('out'); setTimeout(() => d.remove(), 300); };
+  d.addEventListener("click", close);
+  setTimeout(() => d.isConnected && close(), 5000);
+}
