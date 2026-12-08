@@ -31,6 +31,16 @@ Daniel's direction: like the edits people make from manga panels, with panels cu
 - **D: entrance effects:** about 15 effect styles (fire, lightning, ice, shadow, blood, wind, tech/math, blades, divine…). Hand-assign the top 700 using their signature moves; everyone else gets an effect based on their tier and finish.
 - A **Cinematics: Full / Short / Off** setting, with Skip always available (iPad performance).
 - **Preview approved (Dec 7):** `proto/cinematic.html` (arena title, panel-cut entrances, VS slash, ink "THE DRAFT", draw splashes in tech / lightning / fire styles, battle lunge plus a skill panel cut). Daniel and a friend liked it. Keep that quality for every arena and effect. Some AniList art doesn't suit hype moments (e.g. Gojo's goofy face), so effects need per-character crop choices or fallbacks.
+- **Final Draft preview approved (Dec 7):** `proto/draft-cinematic.html` + `proto/cine-audio.js` + `audio/` is the reference build.
+  - 2.5D painted-layer rooftop. Keep that style for every arena.
+  - Entrances, VS slash, THE DRAFT title.
+  - Quick reveal (most characters) vs featured splash (hand-picked).
+  - Gag and bum styles.
+  - Card-socket slots (A); manga frame (C) as a "Board style" setting; compact rows (B) on phones.
+  - Category-by-category result ending in the Bum-off, then Victory.
+  - Audio is real tracks from Pixabay (`audio/CREDITS.md`), looped on the beat. Sound effects only at key moments: punch on entrances, VS and clashes (faint and pitch-varied, full when the lead changes), flip, lightning, scratch, fanfare.
+  - Lessons: never animate `transform` on the scaled stage (shake uses `translate`), and keep board slots in `minmax(0, 1fr)` columns so they fit.
+  - **Next:** build it into the real Draft (v20), then card battles.
 - **Non-fighters (slice of life, comedy, romance…):**
   - Raise Draft odds so about 75% of rolls are fighters (now about 60%), leaving 1–2 non-fighters per draft.
   - A **gag cinematic style** for them: shōjo sparkles and flowers, a chibi bounce, a giant sweat drop, a deadpan "…" panel, a record-scratch stop.
