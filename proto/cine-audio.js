@@ -27,7 +27,7 @@
   }
   function stopSrc(fade = 0.5) { if (!src) return; const s = src; src = null; const g = musGain.gain; g.cancelScheduledValues(ctx.currentTime); g.setValueAtTime(g.value, ctx.currentTime); g.linearRampToValueAtTime(0, ctx.currentTime + fade); s.stop(ctx.currentTime + fade + 0.05); }
   const pos = () => (src ? ctx.currentTime - src._t0 : 0);
-  function fx(name, vol = 1) { const b = buf[name]; if (!b || !ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = b; s.connect(g).connect(sfxGain); s.start(); duck(); }
+  function fx(name, vol = 1, rate = 1) { const b = buf[name]; if (!b || !ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = b; s.playbackRate.value = rate; s.connect(g).connect(sfxGain); s.start(); if (vol > 0.5) duck(); }
   // the music dips a little under a hit, then comes back
   function duck() { if (!src) return; const g = musGain.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.45, t + 0.03); g.linearRampToValueAtTime(0.7, t + 0.45); }
   function filt(hz) { musFilter.frequency.cancelScheduledValues(ctx.currentTime); musFilter.frequency.setTargetAtTime(hz, ctx.currentTime, 0.12); }
@@ -46,6 +46,8 @@
     },
     stop() { stopSrc(0.5); },
     impact() { fx('punch', 0.9); },
+    // a punch with a slightly different pitch each time, so repeats don't sound identical
+    hit(vol = 0.5) { fx('punch', vol, 0.88 + Math.random() * 0.24); },
     stamp() { fx('punch', 0.7); },
     slash() { fx('slash', 1); },
     flip() { fx('flip', 0.9); },
