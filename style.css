@@ -1935,3 +1935,5 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 .w-pet.hop { animation: wHop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); } .w-pet.hop::after { content: '♥'; position: absolute; left: 50%; top: -30px; color: #ff4d8a; font-size: 22px; animation: wHeart 0.9s ease-out forwards; }
 @keyframes wBreathe { 50% { scale: 1.04 0.96; } } @keyframes wBlink { 0%, 94%, 100% { scale: 1 1; } 97% { scale: 1 0.1; } }
 @keyframes wHop { 0% { scale: 1.2 0.8; } 40% { translate: 0 -40px; scale: 0.9 1.1; } 100% { translate: 0 0; scale: 1; } } @keyframes wHeart { to { translate: -50% -30px; opacity: 0; } }
+/* big screens: the info card, title and HUD grow with the window */
+.w.land .w-card, .w.land .w-title, .w.land .w-hud { zoom: var(--cz, 1); }
