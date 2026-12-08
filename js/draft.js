@@ -240,7 +240,7 @@ function drPlay(o) {
   const reroll = () => { if (busy || rr || done()) return; rr = true; idx++; roll(); };
   const key = (e) => { if (e.target.closest('input, textarea')) return; const k = +e.key; if (k >= 1 && k <= N) place(k - 1); else if (e.key === 'r' || e.key === 'R') reroll(); };
   addEventListener('keydown', key); sfx.music({ on: false });
-  arcCleanup = () => { live = false; removeEventListener('keydown', key); if (CINE.isOpen()) CINE.close(); CINE.audio.stop(0.4); musicSync(); };
+  arcCleanup = () => { live = false; removeEventListener('keydown', key); CINE.close(true); CINE.audio.stop(0.3); musicSync(); };
   main().innerHTML = `<div class="dr-arena cn">${CINE.pageBG()}</div>`;
   (async () => {
     const iA = { name: A.name, img: faceOf(A) }, iB = { name: B.name, img: faceOf(B), bot: opp.bot };
@@ -251,6 +251,9 @@ function drPlay(o) {
   })();
 }
 
+// the arena behind card battles: neon showdown stage
+const arenaBG = () => `<div class="ar-bg" aria-hidden="true"><div class="ar-sky"></div><div class="ar-sign">対決</div><div class="ar-crowd"></div><div class="ar-spot l"></div><div class="ar-spot r"></div><div class="ar-floor"></div><div class="ar-dust"></div></div>`;
+
 // ----- the reveal: category by category -----
 async function drReveal(A, B, o) {
   const n = Math.min(A.p.length || 8, B.p.length || 8), cats = CATS.slice(0, n), mode = cineMode();
@@ -259,7 +262,7 @@ async function drReveal(A, B, o) {
   if (mode !== 'off' && !o.instant) {
     const here = location.hash, val = (X, i) => { const c = BY_ID.get(X.p[i]); return c ? { n: c.name, img: c.img, v: drVal(X.p[i], i, X.b) } : { n: '—', img: '', v: 0 }; };
     const rows = cats.map((_, i) => ({ a: val(A, i), b: val(B, i) }));
-    arcCleanup = () => { CINE.close(); musicSync(); };
+    arcCleanup = () => { CINE.close(true); CINE.audio.stop(0.3); musicSync(); };
     const bumWin = n > 6 && rows[7].a.v > rows[7].b.v && res > 0 && fin[0] - fin[1] <= rows[7].a.v - rows[7].b.v;
     await CINE.reveal({ name: A.name }, { name: B.name }, rows, cats.map((c, i) => ({ name: c.name, icon: c.icon, col: CAT_COL[i], bum: c.k === 'bum' })),
       { short: mode === 'short', board: boardStyle(), note: bumWin ? `Won on the Bum-off. ${rows[7].a.n} carried.` : '' });

@@ -224,8 +224,10 @@ const CINE = (() => {
   function skip() { if (onSkip) { onSkip(); return; } doSkip(); }
   function doSkip() { if (skipped || !root) return; skipped = true; skipRes(); }
   function waitNote(t) { const n = root && $c('.cn-wait'); if (n) n.textContent = t || ''; }
-  async function close() {
+  async function close(force) {
     if (!root) return;
+    if (force) keep = false;
+    skipped = true; skipRes?.();
     const r = root; root = null; cancelAnimationFrame(raf); removeEventListener('resize', fit); removeEventListener('keydown', keySkip);
     if (!keep) { CA.stop(0.4); if (typeof musicSync === 'function') musicSync(); }
     document.body.classList.remove('cine-on'); DYN = null; onSkip = null; BD = null;
