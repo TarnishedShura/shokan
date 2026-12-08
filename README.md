@@ -345,6 +345,13 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Pack speed on phones/tablets:** while the pack wheel spins, the blend-mode shine layers and glow switch off (back when it stops), and only the front pack's shine updates. Big-pack summaries build 20 cards up front instead of 40, and off-screen cards skip drawing. The card-pause observer now scans once per frame.
 - **Support roles in card battles:** non-fighters whose Heart beats all their fighting ratings (and are under 60 in all of them) get a support skill instead: 💚 Heal (most hurt ally), 🔰 Barrier (team shield, 2 rounds), 📣 Rally (+40% damage and +35 energy to allies), 🌀 Distract (enemies lose energy and often miss). They build energy faster with high Heart. Balanced with bot-vs-bot sims: a support in the 5th slot now wins 43–51% against an equal-power fighter (non-fighters used to win about 34%).
 
+## v22.1 — four more rooms
+- **Your Room** (Profile): framed favourite cards (your Showcase, else your rarest), best-pulls shelf, trophy shelf (battle record, Tower floor, draft tier, achievements), a live stats PC, and your name plate with avatar.
+- **Notice Board** (Feedback): the top posts pinned up as flyers with kind tag, votes, replies and a screenshot marker. Tapping one opens its thread in List view.
+- **Sets lantern wall**: 24 lanterns that fill with light as you collect each series; finished sets get a 完 seal.
+- **The Forge** (Trade-up): spares fly into ten slots around the brazier; forging burns them and the new card rises from the fire. Keep/favourite/fuse-all options stay in List view.
+- Dojo dummy selection boxes hug each dummy instead of overlapping the deck shelf; room titles sit clear of the art.
+
 ## v22.0: the street and the rooms (js/world.js)
 - **Play** is now a rainy neon street you walk along (drag, scroll, arrow keys or the icon bar). It loops endlessly, and cars drive by and leave once they're off your screen. Buildings: Arcade, Notice Board, Battle Dojo, Draft Hall, Daily Draft shop, Your Room, and the Tower gate with the real Tower behind it (a beacon marks your floor). Each building's card shows live status: paid wins left, the arcade pool, Daily done or not, Tower floor and tickets, and a lock with progress for modes that aren't open yet.
 - **Battle → Battle Dojo:** your real deck on the shrine shelf (Switch cycles decks, Edit decks), three sparring dummies for Easy/Normal/Hard bots (tap twice to fight), friend challenges as wooden plaques, your record on a scroll.
