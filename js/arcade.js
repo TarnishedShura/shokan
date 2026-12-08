@@ -51,7 +51,7 @@ function pageArcade(game) {
   if (game && GAMES[game]) return ({ guess: gGuess, hilo: gHilo, memory: gMemory, mines: gMines, clicker: gClicker })[game]();
   const a = arc();
   main().innerHTML = `<h1>Arcade</h1><p class="sub">Quick games for a break. They pay shards from a shared daily pool.</p>${poolBar()}
-    <div class="arc-grid section">${Object.entries(GAMES).map(([k, g]) => `<a class="arc-tile" href="#/arcade/${k}"><span class="ai">${g.icon}</span><b>${g.name}</b><span>${g.desc}</span><small>Pays ${g.pays}${a.best[k] !== undefined && k !== 'mines' ? ` · best ${fmt(a.best[k])}${k === 'memory' ? ' moves' : ''}` : ''}</small></a>`).join('')}</div>
+    <div class="arc-grid section">${Object.entries(GAMES).map(([k, g]) => `<a class="arc-tile" href="#/arcade/${k}"><span class="ai">${g.icon}</span><b>${g.name}</b><span>${g.desc}</span><small>Pays ${g.pays}${a.best[k] !== undefined && k !== 'mines' ? ` · best ${fmt(a.best[k])}${k === 'memory' ? ' moves' : ''}` : ''}</small><i class="ap">▶ PLAY</i><em class="abg">${g.icon}</em></a>`).join('')}</div>
     <p class="muted small">Lifetime arcade earnings: ${fmt(a.total)} 欠片</p>`;
   refresh = () => pageArcade();
 }

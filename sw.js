@@ -1,6 +1,6 @@
 // Offline support. Site files: network first, so updates show up right away when online.
 // Character art: cache first, so collections load fast and offline.
-const SHELL = 'shokan-shell-v10', ART = 'shokan-art-v1', ART_MAX = 1500;
+const SHELL = 'shokan-shell-v11', ART = 'shokan-art-v1', ART_MAX = 1500;
 const CORE = ['./', 'index.html', 'style.css', 'data.js', 'ratings.js', 'js/core.js', 'js/open.js', 'js/pages.js', 'js/arcade.js', 'js/online.js', 'js/feedback.js', 'js/cine.js', 'js/draft.js', 'js/battle.js', 'js/tower.js', 'js/hub.js', 'sfx.js', 'bg.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== SHELL && k !== ART).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
