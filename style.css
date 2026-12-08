@@ -1324,3 +1324,5 @@ body.cine-on { overflow: hidden; }
 #cine .cn-locked { margin-top: 200px; font-size: 44px; color: var(--cyan); text-shadow: 0 0 24px var(--cyan); }
 #cine .cn-keys { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; color: #9a95b8; font-size: 13px; z-index: 4; }
 #cine.manga .ds .dl { max-width: calc(100% - 4px); }
+#cine .ttl small { color: var(--ac, var(--cyan)); } #cine .ttl b { text-shadow: 0 0 30px color-mix(in srgb, var(--ac, #22e4ff) 55%, transparent); }
+.cn-pbg.temple { background: #3d1d4f; }

@@ -270,5 +270,9 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - The whole match is now one scene: intro, then the draft board on the rooftop (your slots left, the opponent's right, the roll in the middle with Reroll), splashes cut in over it, cards fly into their slots, and the reveal clashes play on the same board. A ← Leave button sits in the corner; Skip only shows while something is playing.
 - Portrait phones (and Cinematics Off) keep the page board with compact rows, since the stage is too small to tap there.
 
+## 20.2: temple courtyard arena
+- A second arena for Draft: a temple courtyard at dusk (pagoda, torii, stone lanterns that flicker, drifting mist, falling petals, cherry branches), painted in the same 2.5D layer style, with the samurai track (`music-temple.mp3`). Each match picks an arena at random; the title card, colors and page background match it.
+- Dev tools: an Arena setting (Random, Rooftop or Temple) to force one for testing.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.

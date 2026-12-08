@@ -493,6 +493,7 @@ function devPanelHTML() {
   if (!isDev()) return '';
   return `<section class="section panel dev-panel"><h2>🛠 Dev tools</h2><p class="muted small">Only your account sees this.</p>
     <label class="toggle">Unlimited packs<input type="checkbox" id="setUnl" ${S.settings.unlimited ? 'checked' : ''}></label>
+    <label class="toggle">Arena<select class="select" id="setArena">${['random', ...CINE.arenas()].map((k) => `<option value="${k}"${(S.settings.arenaDev || 'random') === k ? ' selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></label>
     <div class="row"><button class="btn sm" data-dev="shards">+10,000 欠片</button><button class="btn sm" data-dev="caps">Reset today’s paid wins</button><button class="btn sm" data-dev="tower">Tower: clear all floors</button><button class="btn sm" data-dev="tower0">Tower: reset</button></div>
     <div class="row"><button class="btn sm" data-dev="tours">Replay tutorials</button><button class="btn sm" data-dev="season">End season now (test)</button><button class="btn sm" data-dev="boot">Preview loading screen</button></div>
     <div class="row"><span class="muted small">${Object.keys(ROVR).length} rating edits saved online.</span><button class="btn sm" data-dev="export">Copy rating edits</button></div>${fbBanListHTML()}</section>`;
@@ -500,6 +501,7 @@ function devPanelHTML() {
 function wireDevPanel() {
   if (!isDev()) return;
   wireBanList();
+  $('#setArena')?.addEventListener('change', (e) => { S.settings.arenaDev = e.target.value; persist(); });
   $('#setUnl')?.addEventListener('change', (e) => { S.settings.unlimited = e.target.checked; persist(); tickShards(); });
   $$('[data-dev]').forEach((x) => (x.onclick = async () => {
     const k = x.dataset.dev;

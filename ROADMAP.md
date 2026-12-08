@@ -44,7 +44,7 @@ Daniel's direction: like the edits people make from manga panels, with panels cu
   - **Skip rule (Daniel, Dec 7):** vs bots, pressing Skip skips right away. In live battles against another person, it only skips once both players have pressed Skip. Draft friend battles are async (each side watches their own replay), so there each player's Skip is their own. `CINE.open({ onSkip })` is the hook for live battles.
   - **v20.1:** drafting happens on the stage itself (portrait phones keep the page board).
   - **Next (Daniel's pick, Dec 7):**
-    1. **Temple courtyard arena** for Draft: 2.5D painted layers in the same style as the rooftop, with `audio/music-temple.mp3` (samurai track, loop 13.96–40.44). The arena is picked at random per match, and the title card, colors and particles (petals or lanterns) match it.
+    1. ✅ (v20.2) **Temple courtyard arena** for Draft: 2.5D painted layers in the same style as the rooftop, with `audio/music-temple.mp3` (samurai track, loop 13.96–40.44). The arena is picked at random per match, and the title card, colors and particles (petals or lanterns) match it.
     2. **Card battles on the stage:** both arenas and their songs. Gameplay and balance stay exactly the same; only the layout, sound effects and visual effects change to match the Draft cinematics (entrances, the VS slash, lunges and hits, panel cuts for skills, KO shatter).
     3. Later: arenas 3–4 (ruined city, neon street) once more songs are picked., then the full entrance-effect list (D). Non-fighter support roles in card battles still to do.
 - **Non-fighters (slice of life, comedy, romance…):**

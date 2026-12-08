@@ -151,6 +151,8 @@ const FEAT = (() => {
   m[89616].kanji = '???%'; m[23277].kanji = '王'; m[53901].kanji = '輪廻眼';
   return m;
 })();
+// the arena for a match: random, or the dev's pick
+const drArena = () => { const f = isDev() && S.settings.arenaDev; return f && f !== 'random' ? CINE.arena(f) : CINE.pickArena(); };
 const cineMode = () => (reduce() ? 'off' : S.settings.cine || 'full');
 const boardStyle = () => S.settings.board || 'socket';
 const cineChar = (c, who) => ({ n: c.name, a: seriesName(seriesOf(c)), img: c.img, tier: TIERS[c.t].name.toUpperCase(), tc: TIER_HEX[c.t], who, ...(FEAT[c.id] || {}) });
@@ -241,6 +243,7 @@ function drPlay(o) {
   const key = (e) => { if (e.target.closest('input, textarea')) return; const k = +e.key; if (k >= 1 && k <= N) place(k - 1); else if (e.key === 'r' || e.key === 'R') reroll(); };
   addEventListener('keydown', key); sfx.music({ on: false });
   arcCleanup = () => { live = false; removeEventListener('keydown', key); CINE.close(true); CINE.audio.stop(0.3); musicSync(); };
+  drArena();
   main().innerHTML = `<div class="dr-arena cn">${CINE.pageBG()}</div>`;
   (async () => {
     const iA = { name: A.name, img: faceOf(A) }, iB = { name: B.name, img: faceOf(B), bot: opp.bot };
@@ -259,6 +262,7 @@ async function drReveal(A, B, o) {
   const n = Math.min(A.p.length || 8, B.p.length || 8), cats = CATS.slice(0, n), mode = cineMode();
   // the result is settled (and paid) before the show, so leaving mid-reveal changes nothing
   const fin = [drScore(A.p, A.b), drScore(B.p, B.b)], res = fin[0] > fin[1] ? 1 : fin[0] < fin[1] ? -1 : 0, endHTML = o.end ? o.end(res, fin) : '';
+  if (!CINE.isOpen()) drArena();
   if (mode !== 'off' && !o.instant) {
     const here = location.hash, val = (X, i) => { const c = BY_ID.get(X.p[i]); return c ? { n: c.name, img: c.img, v: drVal(X.p[i], i, X.b) } : { n: '—', img: '', v: 0 }; };
     const rows = cats.map((_, i) => ({ a: val(A, i), b: val(B, i) }));

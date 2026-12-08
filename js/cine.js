@@ -20,7 +20,7 @@ const CINE = (() => {
 
   // ---------- audio: real tracks looped on the beat, sound effects only at key moments ----------
   const CA = (() => {
-    const TRACKS = { rooftop: { file: 'music-rooftop.mp3', drop: 15.335, loopStart: 15.335, loopEnd: 114.553 } };
+    const TRACKS = { rooftop: { file: 'music-rooftop.mp3', drop: 15.335, loopStart: 15.335, loopEnd: 114.553 }, temple: { file: 'music-temple.mp3', drop: 13.96, loopStart: 13.96, loopEnd: 40.44 } };
     const SFX = { punch: 'sfx-punch.mp3', slash: 'sfx-slash.mp3', flip: 'sfx-flip.mp3', lightning: 'sfx-lightning.mp3', scratch: 'sfx-scratch.mp3', victory: 'sfx-victory.mp3' };
     let ctx, master, musGain, musFilter, sfxGain, buf = {}, src = null, loading = null, on = true, vol = 0.8;
     function init() {
@@ -45,9 +45,9 @@ const CINE = (() => {
     function fx(name, v = 1, rate = 1) { const b = buf[name]; if (!b || !ctx || !on) return; const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = v; s.buffer = b; s.playbackRate.value = rate; s.connect(g).connect(sfxGain); s.start(); if (v > 0.5) duck(); }
     function duck() { if (!src) return; const g = musGain.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.45, t + 0.03); g.linearRampToValueAtTime(0.7, t + 0.45); }
     function filt(hz) { if (!ctx) return; musFilter.frequency.cancelScheduledValues(ctx.currentTime); musFilter.frequency.setTargetAtTime(hz, ctx.currentTime, 0.12); }
-    const arena = 'rooftop';
+    let arena = 'rooftop';
     return {
-      init, config(o) { on = o.on; vol = o.volume ?? vol; if (master) master.gain.value = vol; if (!on) stopSrc(0.1); },
+      init, arena(n) { if (TRACKS[n] && n !== arena) { arena = n; if (src) stopSrc(0.2); } }, config(o) { on = o.on; vol = o.volume ?? vol; if (master) master.gain.value = vol; if (!on) stopSrc(0.1); },
       music(sec) {
         if (!ctx) return; const t = TRACKS[arena];
         if (sec === 'intro') { play(arena, 0); filt(20000); }
@@ -73,7 +73,7 @@ const CINE = (() => {
     pts.push([x2, y2]); P.bolts.push({ pts, life: 1 });
     if (d < 1) for (let i = 0; i < 2; i++) { const p = pts[2 + (Math.random() * 6 | 0)]; bolt(p[0], p[1], p[0] + (Math.random() - 0.5) * 300, p[1] + 100 + Math.random() * 200, d + 1); }
   }
-  const CAMV = { x: 0, y: 0, z: 1 }; let LAYERS = [], DYN = null, dg = null, steam = [], motes = [];
+  const CAMV = { x: 0, y: 0, z: 1 }; let LAYERS = [], DYN = null, dg = null, steam = [], motes = [], mist = [], leaves = [];
   function tick(now) {
     raf = requestAnimationFrame(tick);
     const dt = Math.min(50, now - last) / 16.67; last = now;
@@ -117,19 +117,104 @@ const CINE = (() => {
     // the living rooftop and the parallax camera
     if (DYN) {
       const t = now / 1000; dg.clearRect(0, 0, LW, LH);
+      if (AR === 'temple') {
+        // lanterns breathe, mist drifts over the stones, petals fall
+        for (const l of TEMPLE.lamps) { const f = 0.55 + 0.25 * Math.sin(t * 3 + l.x) + 0.12 * Math.sin(t * 11 + l.y); glow(dg, l.x, l.y, 60 * l.s, 'rgba(255,190,110,A)', f * 0.55); dg.fillStyle = `rgba(255,236,180,${0.35 + f * 0.5})`; dg.fillRect(l.x - 14 * l.s, l.y - 13 * l.s, 28 * l.s, 26 * l.s); }
+        if (mist.length < 9 && Math.random() < 0.04 * dt) mist.push({ x: -300, y: 560 + Math.random() * 120, r: 160 + Math.random() * 140, v: 0.25 + Math.random() * 0.35, a: 0.1 + Math.random() * 0.1 });
+        for (const m of mist) { m.x += m.v * dt; const gr = fxb.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r); gr.addColorStop(0, `rgba(255,215,220,${m.a})`); gr.addColorStop(1, 'rgba(255,215,220,0)'); fxb.fillStyle = gr; fxb.fillRect(m.x - m.r, m.y - m.r, m.r * 2, m.r * 2); }
+        mist = mist.filter((m) => m.x < W + 300);
+        if (leaves.length < 50 && Math.random() < 0.5 * dt) leaves.push({ x: Math.random() * 1500 - 200, y: -20, vx: 0.5 + Math.random() * 1.2, vy: 0.9 + Math.random() * 1.2, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.06, s: 4 + Math.random() * 5 });
+        for (const p of leaves) { p.x += (p.vx + Math.sin(p.y / 60) * 0.6) * dt; p.y += p.vy * dt; p.r += p.vr * dt; fxb.save(); fxb.translate(p.x, p.y); fxb.rotate(p.r); fxb.fillStyle = 'rgba(255,186,210,.85)'; fxb.beginPath(); fxb.ellipse(0, 0, p.s, p.s * 0.55, 0, 0, 7); fxb.fill(); fxb.restore(); }
+        leaves = leaves.filter((p) => p.y < H + 20);
+      } else {
       for (const b of ROOF.blink) if (Math.sin(t * 2 + b.p) > 0.6) glow(dg, b.x, b.y, 14, 'rgba(255,40,60,A)', 1);
       for (const f of ROOF.flick) if (Math.sin(t * 9 + f.x) > 0.2) { dg.fillStyle = 'rgba(255,240,200,.95)'; dg.fillRect(f.x, f.y, 6, 8); }
       if (Math.random() < 0.3 * dt) steam.push({ x: 263, y: 455, r: 10, a: 0.35 });
       for (const s of steam) { s.y -= 0.9 * dt; s.x += 0.4 * dt; s.r += 0.35 * dt; s.a -= 0.003 * dt; const px = s.x - 160 - CAMV.x * 0.5, py = s.y - 90 - CAMV.y * 0.5; const gr = fxb.createRadialGradient(px, py, 0, px, py, s.r); gr.addColorStop(0, `rgba(180,175,230,${Math.max(0, s.a)})`); gr.addColorStop(1, 'rgba(180,175,230,0)'); fxb.fillStyle = gr; fxb.fillRect(px - s.r, py - s.r, s.r * 2, s.r * 2); }
       steam = steam.filter((s) => s.a > 0);
-      for (const m of motes) { m.y -= m.v * dt; m.x += Math.sin(m.y / 60) * 0.3; if (m.y < -10) { m.y = 730; m.x = Math.random() * W; } fxb.fillStyle = `rgba(200,190,255,${0.25 + 0.35 * Math.abs(Math.sin(t + m.a * 6))})`; fxb.fillRect(m.x, m.y, 2, 2); }
+      }
+      if (AR === 'rooftop') for (const m of motes) { m.y -= m.v * dt; m.x += Math.sin(m.y / 60) * 0.3; if (m.y < -10) { m.y = 730; m.x = Math.random() * W; } fxb.fillStyle = `rgba(200,190,255,${0.25 + 0.35 * Math.abs(Math.sin(t + m.a * 6))})`; fxb.fillRect(m.x, m.y, 2, 2); }
       for (const L of LAYERS) { const k = 1 + (CAMV.z - 1) * L.d; L.el.style.transform = `translate(${-160 - CAMV.x * L.d}px, ${-90 - CAMV.y * L.d}px) scale(${k})`; }
     }
   }
   function glow(g, x, y, r, col, a = 1) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
 
+  // ---------- the temple courtyard at dusk: same layer depths, its own painting ----------
+  const TEMPLE = { urls: null, depth: [0.03, 0.1, 0.25, 0.5, 0.6, 1.0], blur: [0, 0, 0, 0, 0, 2.5], lamps: [], dynD: 0.5 };
+  function paintTemple() {
+    if (TEMPLE.urls) return TEMPLE.urls;
+    const rnd = mulberry(77), urls = [];
+    const layer = (paint) => { const cv = document.createElement('canvas'); cv.width = LW; cv.height = LH; const g = cv.getContext('2d'); paint(g); urls.push(cv.toDataURL('image/png')); };
+    // 0. dusk sky, a low red sun, thin streaks of cloud
+    layer((g) => {
+      const sk = g.createLinearGradient(0, 0, 0, LH); sk.addColorStop(0, '#160c2e'); sk.addColorStop(0.35, '#3d1d4f'); sk.addColorStop(0.6, '#8a3550'); sk.addColorStop(0.78, '#e2734f'); sk.addColorStop(1, '#f2a65a'); g.fillStyle = sk; g.fillRect(0, 0, LW, LH);
+      for (let i = 0; i < 120; i++) { const a = rnd(); g.fillStyle = `rgba(255,240,230,${0.15 + a * 0.5})`; g.fillRect(rnd() * LW, rnd() * LH * 0.3, 1, 1); }
+      glow(g, 800, 360, 480, 'rgba(255,150,90,A)', 0.35); glow(g, 800, 360, 220, 'rgba(255,200,140,A)', 0.4);
+      const sg = g.createRadialGradient(780, 340, 10, 800, 360, 125); sg.addColorStop(0, '#fff3d8'); sg.addColorStop(0.6, '#ffb27a'); sg.addColorStop(1, '#f0623f'); g.fillStyle = sg; g.beginPath(); g.arc(800, 360, 120, 0, 7); g.fill();
+      g.save(); g.filter = 'blur(6px)'; for (const [x, y, ww, al] of [[600, 300, 420, 0.5], [1050, 270, 380, 0.45], [820, 395, 520, 0.4], [300, 230, 300, 0.35], [1300, 330, 340, 0.35]]) { g.fillStyle = `rgba(90,30,70,${al})`; g.beginPath(); g.ellipse(x, y, ww, 7, 0, 0, 7); g.fill(); } g.restore();
+      // a few birds
+      g.strokeStyle = 'rgba(40,15,40,.8)'; g.lineWidth = 2; for (const [x, y, s] of [[560, 200, 9], [585, 215, 7], [610, 195, 6], [1040, 180, 8]]) { g.beginPath(); g.moveTo(x - s, y); g.quadraticCurveTo(x - s / 2, y - s / 2, x, y); g.quadraticCurveTo(x + s / 2, y - s / 2, x + s, y); g.stroke(); }
+    });
+    // 1. mountain ranges in haze
+    layer((g) => {
+      const ridge = (base, amp, col, seed) => { const r2 = mulberry(seed); g.fillStyle = col; g.beginPath(); g.moveTo(0, LH); let y = base; for (let x = 0; x <= LW; x += 40) { y = base - Math.abs(Math.sin(x / (160 + r2() * 60) + seed)) * amp - r2() * amp * 0.35; g.lineTo(x, y); } g.lineTo(LW, LH); g.fill(); };
+      ridge(520, 150, '#6a2d58', 3); ridge(580, 120, '#4c2048', 9); ridge(640, 90, '#35173a', 15);
+      const hz = g.createLinearGradient(0, 480, 0, 700); hz.addColorStop(0, 'rgba(240,140,110,0)'); hz.addColorStop(1, 'rgba(240,140,110,.35)'); g.fillStyle = hz; g.fillRect(0, 480, LW, 220);
+    });
+    // 2. the temple: a pagoda on the left, a hall on the right, a torii in the middle, pines
+    layer((g) => {
+      const roof = (cx, y, ww, h, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(cx - ww / 2 - 18, y + h); g.quadraticCurveTo(cx - ww / 2 + 10, y + h * 0.55, cx - ww * 0.18, y); g.lineTo(cx + ww * 0.18, y); g.quadraticCurveTo(cx + ww / 2 - 10, y + h * 0.55, cx + ww / 2 + 18, y + h); g.closePath(); g.fill(); };
+      const dark = '#1c0d22', rim = 'rgba(255,170,120,.55)';
+      // pagoda
+      const px = 300; g.fillStyle = dark; g.fillRect(px - 8, 170, 16, 60);
+      for (let i = 0; i < 5; i++) { const y = 230 + i * 80, ww = 150 + i * 30; g.fillStyle = '#2a1430'; g.fillRect(px - ww * 0.32, y + 22, ww * 0.64, 58); g.fillStyle = 'rgba(255,190,110,.75)'; for (let k = -1; k <= 1; k++) g.fillRect(px + k * ww * 0.18 - 5, y + 40, 10, 16); roof(px, y, ww, 26, dark); g.fillStyle = rim; g.fillRect(px - ww / 2 - 18, y + 25, ww + 36, 2); }
+      g.fillStyle = '#2a1430'; g.fillRect(px - 90, 630, 180, 60);
+      // hall
+      const hx = 1300; roof(hx, 420, 420, 70, dark); g.fillStyle = '#2a1430'; g.fillRect(hx - 160, 488, 320, 190); g.fillStyle = rim; g.fillRect(hx - 228, 488, 456, 2);
+      g.fillStyle = 'rgba(255,190,110,.65)'; for (let k = 0; k < 6; k++) g.fillRect(hx - 140 + k * 50, 520, 30, 110);
+      g.fillStyle = dark; for (let k = 0; k < 7; k++) g.fillRect(hx - 158 + k * 52, 500, 8, 180);
+      // torii
+      const tc = '#b3262e', tx = 800; g.fillStyle = tc; g.fillRect(tx - 190, 380, 24, 290); g.fillRect(tx + 166, 380, 24, 290); g.fillRect(tx - 220, 420, 440, 18);
+      g.beginPath(); g.moveTo(tx - 260, 360); g.quadraticCurveTo(tx, 380, tx + 260, 360); g.lineTo(tx + 250, 384); g.quadraticCurveTo(tx, 400, tx - 250, 384); g.fill();
+      g.fillStyle = '#3a0a12'; g.beginPath(); g.moveTo(tx - 268, 350); g.quadraticCurveTo(tx, 368, tx + 268, 350); g.lineTo(tx + 262, 362); g.quadraticCurveTo(tx, 380, tx - 262, 362); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(tx - 176, 380, 10, 290); g.fillRect(tx + 180, 380, 10, 290);
+      // pines
+      const pine = (x, y, s) => { g.fillStyle = '#140818'; g.fillRect(x - 4, y, 8, 120 * s); for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x + (i % 2 ? 30 : -30) * s, y + i * 28 * s, 70 * s, 16 * s, 0, 0, 7); g.fill(); } };
+      pine(520, 470, 1.1); pine(1060, 440, 1.2); pine(80, 420, 1.4); pine(1560, 400, 1.3);
+    });
+    // 3. stone lanterns on both sides (their windows flicker), a stone path to the torii
+    layer((g) => {
+      const toro = (x, y, s) => {
+        g.fillStyle = '#3a2a3a'; g.fillRect(x - 40 * s, y + 150 * s, 80 * s, 16 * s); g.fillRect(x - 12 * s, y + 70 * s, 24 * s, 82 * s); g.fillRect(x - 32 * s, y + 58 * s, 64 * s, 14 * s);
+        g.fillStyle = '#2b1f2d'; g.fillRect(x - 26 * s, y + 18 * s, 52 * s, 42 * s);
+        g.fillStyle = '#ffd08a'; g.fillRect(x - 14 * s, y + 26 * s, 28 * s, 26 * s); TEMPLE.lamps.push({ x, y: y + 39 * s, s });
+        g.fillStyle = '#3a2a3a'; g.beginPath(); g.moveTo(x - 50 * s, y + 20 * s); g.lineTo(x, y - 16 * s); g.lineTo(x + 50 * s, y + 20 * s); g.fill(); g.fillRect(x - 5 * s, y - 30 * s, 10 * s, 16 * s);
+        g.fillStyle = 'rgba(255,190,120,.35)'; g.fillRect(x - 50 * s, y + 18 * s, 100 * s, 3 * s);
+      };
+      toro(250, 470, 1.25); toro(1350, 480, 1.2); toro(470, 560, 0.85); toro(1130, 565, 0.82);
+    });
+    // 4. the courtyard: stone tiles in perspective, sunset sheen, the arena ring
+    layer((g) => {
+      g.save(); const top = 660; const fl = g.createLinearGradient(0, top, 0, LH); fl.addColorStop(0, '#4a2b3a'); fl.addColorStop(1, '#1a0d16'); g.fillStyle = fl; g.fillRect(0, top, LW, LH - top);
+      g.strokeStyle = 'rgba(255,190,150,.14)'; g.lineWidth = 1.5; for (let i = -20; i <= 20; i++) { g.beginPath(); g.moveTo(800 + i * 34, top); g.lineTo(800 + i * 180, LH); g.stroke(); }
+      for (let y = top, k = 7; y < LH; y += k, k *= 1.33) { g.beginPath(); g.moveTo(0, y); g.lineTo(LW, y); g.stroke(); }
+      g.globalCompositeOperation = 'lighter'; g.filter = 'blur(12px)';
+      const rg = g.createLinearGradient(0, top, 0, LH); rg.addColorStop(0, 'rgba(255,170,110,.35)'); rg.addColorStop(1, 'rgba(255,170,110,0)'); g.fillStyle = rg; g.beginPath(); g.moveTo(740, top); g.lineTo(860, top); g.lineTo(980, LH); g.lineTo(620, LH); g.fill();
+      g.filter = 'none'; g.restore();
+      g.save(); g.translate(800, 770); g.scale(1, 0.2); g.lineWidth = 8; g.strokeStyle = 'rgba(255,240,220,.85)'; g.shadowColor = '#ffb070'; g.shadowBlur = 30; g.beginPath(); g.arc(0, 0, 420, 0, 7); g.stroke();
+      g.lineWidth = 5; g.strokeStyle = 'rgba(220,40,60,.75)'; g.shadowColor = '#e0263c'; g.beginPath(); g.arc(0, 0, 330, 0, 7); g.stroke(); g.restore();
+    });
+    // 5. foreground: cherry branches, softly blurred
+    layer((g) => {
+      const branch = (pts, wdt) => { g.strokeStyle = '#1a0a14'; g.lineCap = 'round'; g.lineWidth = wdt; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+      branch([[-20, 40], [140, 90], [300, 70], [430, 120]], 16); branch([[140, 90], [210, 170], [260, 190]], 8); branch([[1620, 20], [1450, 70], [1330, 60], [1220, 110]], 14); branch([[1450, 70], [1400, 150]], 7);
+      for (const [cx, cy, n] of [[300, 80, 26], [420, 120, 22], [230, 175, 18], [80, 60, 16], [1330, 70, 24], [1230, 110, 20], [1400, 150, 16], [1530, 40, 18]]) for (let i = 0; i < n; i++) {
+        const a = rnd() * 6.28, r = rnd() * 50; g.fillStyle = ['#ffc7dc', '#ff9cc2', '#ffe3ee'][i % 3]; g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.6, 6 + rnd() * 6, 0, 7); g.fill(); }
+    });
+    TEMPLE.urls = urls; return urls;
+  }
   // ---------- the rooftop: six painted layers, painted once and reused (stage and Draft page) ----------
-  const ROOF = { urls: null, depth: [0.03, 0.1, 0.25, 0.5, 0.6, 1.0], blur: [0, 0, 0, 0, 0, 2.5], blink: [], flick: [] };
+  const ROOF = { urls: null, depth: [0.03, 0.1, 0.25, 0.5, 0.6, 1.0], blur: [0, 0, 0, 0, 0, 2.5], blink: [], flick: [], dynD: 0.25 };
   function paintRoof() {
     if (ROOF.urls) return ROOF.urls;
     const rnd = mulberry(23), urls = [];
@@ -192,9 +277,14 @@ const CINE = (() => {
     ROOF.urls = urls; return urls;
   }
   // the same painted layers as a page background (Draft board): CSS parallax on scroll/pointer is left out on purpose
+  // the arenas: picked per match; each has its painting, title, kanji and song
+  const ARENAS = { rooftop: { A: ROOF, paint: paintRoof, title: 'ROOFTOP AT NIGHT', kanji: '屋上', col: '#22e4ff' }, temple: { A: TEMPLE, paint: paintTemple, title: 'TEMPLE COURTYARD', kanji: '境内', col: '#ffb070' } };
+  let AR = 'rooftop';
+  function setArena(n) { if (!ARENAS[n]) n = 'rooftop'; AR = n; CA.arena(n); return n; }
+  const pickArena = () => setArena(Object.keys(ARENAS)[Math.floor(Math.random() * Object.keys(ARENAS).length)]);
   function pageBG() {
-    const u = paintRoof();
-    return `<div class="cn-pbg" aria-hidden="true">${u.slice(0, 5).map((x, i) => `<img src="${x}" alt="" style="--d:${ROOF.depth[i]}">`).join('')}<i class="cn-pshade"></i></div>`;
+    const R = ARENAS[AR], u = R.paint();
+    return `<div class="cn-pbg ${AR}" aria-hidden="true">${u.slice(0, 5).map((x, i) => `<img src="${x}" alt="" style="--d:${R.A.depth[i]}">`).join('')}<i class="cn-pshade"></i></div>`;
   }
 
   // ---------- open / close ----------
@@ -209,8 +299,11 @@ const CINE = (() => {
     document.body.append(root); document.body.classList.add('cine-on');
     stage = $c('.cn-stage'); cam = $c('.cn-cam'); scenes = $c('.cn-scenes'); fxC = $c('.cn-fx'); fxbC = $c('.cn-fxb'); fx = fxC.getContext('2d'); fxb = fxbC.getContext('2d');
     const arena = $c('.cn-arena'); LAYERS = [];
-    paintRoof().forEach((u, i) => { const im = new Image(); im.src = u; im.className = 'plx'; if (ROOF.blur[i]) im.style.filter = `blur(${ROOF.blur[i]}px)`; arena.append(im); LAYERS.push({ el: im, d: ROOF.depth[i] }); });
-    DYN = document.createElement('canvas'); DYN.width = LW; DYN.height = LH; DYN.className = 'plx'; arena.insertBefore(DYN, LAYERS[3].el); LAYERS.push({ el: DYN, d: 0.25 }); dg = DYN.getContext('2d');
+    if (o.arena) setArena(o.arena);
+    const R = ARENAS[AR].A;
+    ARENAS[AR].paint().forEach((u, i) => { const im = new Image(); im.src = u; im.className = 'plx'; if (R.blur[i]) im.style.filter = `blur(${R.blur[i]}px)`; arena.append(im); LAYERS.push({ el: im, d: R.depth[i] }); });
+    DYN = document.createElement('canvas'); DYN.width = LW; DYN.height = LH; DYN.className = 'plx'; arena.insertBefore(DYN, LAYERS[R.dynD > 0.4 ? 4 : 3].el); LAYERS.push({ el: DYN, d: R.dynD }); dg = DYN.getContext('2d');
+    steam = []; mist = [];
     motes = Array.from({ length: 40 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 0.2 + Math.random() * 0.4, a: Math.random() }));
     CAMV.x = 0; CAMV.y = 0; CAMV.z = 1.06;
     clearFx(); fit(); addEventListener('resize', fit);
@@ -252,7 +345,7 @@ const CINE = (() => {
   // ---------- intro: arena title, entrances, VS slash, THE DRAFT ----------
   async function arenaIntro() {
     CAMV.x = -120; CAMV.y = 80; CAMV.z = 1.35;
-    const s = scene(`<div class="ttl"><small>ARENA</small><b class="disp">ROOFTOP AT NIGHT</b><i></i></div><div class="bigk brush">屋上</div>`);
+    const R = ARENAS[AR], s = scene(`<div class="ttl" style="--ac:${R.col}"><small>ARENA</small><b class="disp">${R.title}</b><i></i></div><div class="bigk brush">${R.kanji}</div>`);
     camTo(60, -10, 1.0, 4200);
     anim($c('.bigk', s), [{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], { duration: 1600, delay: 900 });
     anim($c('.ttl small', s), [{ opacity: 0, letterSpacing: '1em' }, { opacity: 1, letterSpacing: '0.35em' }], { duration: 900, delay: 1300 });
@@ -547,5 +640,5 @@ const CINE = (() => {
   // a sequence that opens the stage itself only when it isn't open already (a whole match keeps it open)
   async function sess(o, f) { const was = !!root; if (!was) open(o); try { return await f(); } finally { if (!was) await close(); } }
   async function intro1(A, B, o = {}) { return sess(o, () => intro(A, B, o.short)); }
-  return { open, close, isOpen, draftBoard, idle, skip, doSkip, waitNote, intro: intro1, splash, reveal, pageBG, audio: CA, paintRoof };
+  return { arena: setArena, pickArena, arenas: () => Object.keys(ARENAS), open, close, isOpen, draftBoard, idle, skip, doSkip, waitNote, intro: intro1, splash, reveal, pageBG, audio: CA, paintRoof };
 })();
