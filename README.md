@@ -316,3 +316,8 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - Long names fit inside the profile card (smaller on phones, wrap if needed).
 - Achievements on the Profile page fold away: tap the heading to open them; a progress bar shows how many are unlocked.
 - Turning a binder page on a phone no longer pushes the page sideways (the turning page is clipped to the binder).
+
+## v21.9
+- Auto-save: uploads 12s after your last change but never waits more than a minute while you keep playing, and also saves when the page is closed.
+- Binder: the pictures of the pages on either side are loaded ahead, so turning a page doesn't land on blank cards.
+- Achievements: a Show all / Hide button makes it clear the section opens.

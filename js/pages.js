@@ -510,6 +510,9 @@ function pageBinder() {
   const render = () => {
     bind.spread = Math.max(0, Math.min(bind.spread, pages() - 1));
     const s = bind.spread;
+    // load the pictures of the pages either side so a turn doesn't land on blank cards
+    const pre = single() ? [s - 1, s + 1] : [s * 2 - 2, s * 2 - 1, s * 2 + 2, s * 2 + 3];
+    pre.forEach((pi) => items.slice(pi * 9, pi * 9 + 9).forEach((c) => { if (c?.img && pi >= 0) new Image().src = c.img; }));
     if (single()) $('#pl').innerHTML = pageHTML(s);
     else { $('#pl').innerHTML = pageHTML(s * 2); $('#pr').innerHTML = pageHTML(s * 2 + 1); }
     $('#bpi').textContent = single() ? `Page ${s + 1} of ${fmt(pages())}` : `Pages ${s * 2 + 1}–${s * 2 + 2} of ${fmt(pages() * 2)}`;

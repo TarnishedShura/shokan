@@ -42,7 +42,9 @@ function acctChip() {
 
 // ----- cloud save -----
 var upT = 0, applying = false;
-function cloudDirty() { if (applying) return; S.editedAt = Date.now(); if (me && prof && prof.name) { clearTimeout(upT); upT = setTimeout(syncUp, 12000); } }
+// auto-save: upload 12s after the last change, but never wait more than a minute while you keep playing
+var dirtySince = 0;
+function cloudDirty() { if (applying) return; S.editedAt = Date.now(); if (me && prof && prof.name) { dirtySince ||= Date.now(); clearTimeout(upT); upT = setTimeout(syncUp, Math.max(0, Math.min(12000, dirtySince + 60000 - Date.now()))); } }
 function invMap() { const m = {}; for (const id in S.owned) { const o = S.owned[id]; if (tot(o)) m[(+id).toString(36)] = FINS.map((f) => o[f.k] || 0).join(','); } return m; }
 function publicStats() {
   const st = stats();
@@ -50,7 +52,7 @@ function publicStats() {
 }
 async function syncUp() {
   if (!signedIn()) return; clearTimeout(upT);
-  const t = Date.now(); S.syncedAt = t;
+  const t = Date.now(); S.syncedAt = t; dirtySince = 0;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(S));
     const batch = db.batch();
@@ -85,6 +87,7 @@ async function syncDown(ask = true) {
     res();
   })));
 }
+addEventListener('pagehide', () => { if (signedIn() && (S.editedAt || 0) > (S.syncedAt || 0)) syncUp(); });
 document.addEventListener('visibilitychange', () => { if (!signedIn()) return; if (document.visibilityState === 'hidden') { if ((S.editedAt || 0) > (S.syncedAt || 0)) syncUp(); } else syncDown(false).catch(() => {}); });
 
 // ----- after login: listeners -----
