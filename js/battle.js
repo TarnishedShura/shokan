@@ -12,7 +12,7 @@ const SKILLS = [
   { k: 'strat', name: 'Strategize', icon: '🧠', desc: 'Your team deals +40% damage for 2 rounds and gains energy; strikes an enemy and drains its energy.', target: true },
   { k: 'taunt', name: 'Taunt', icon: '🛡', desc: 'Gains a shield and forces enemies to attack it for 2 rounds.' },
 ];
-const skillOf = (v) => SKILLS[v.reduce((b, x, i) => (x > v[b] ? i : b), 0)];
+const skillOf = (v) => SKILLS[v.slice(0, 6).reduce((b, x, i) => (x > v[b] ? i : b), 0)];
 // each character's signature move name: hand-named for the most popular, otherwise picked from names that fit the skill
 const MOVES = window.SHOKAN_MOVES || {}, MOVE_POOL = {
   heavy: ['Heavy Blow', 'Crushing Strike', 'Full-Power Smash', 'Breaker', 'Meteor Fist', 'Earthsplitter'], flurry: ['Flurry', 'Rapid Barrage', 'Blitz', 'Thousand Cuts', 'Afterimage Rush', 'Storm Strikes'],
@@ -479,7 +479,7 @@ async function loadRatingOverrides() {
 function devRateHTML(c) {
   const r = rateOf(c);
   return `<div class="dev-rate"><b>🛠 Ratings</b> <span class="muted small">${r.est ? 'estimated' : ROVR[c.id] ? 'edited' : 'hand-rated'}</span>
-    <div class="dev-grid">${CATS.map((k, i) => `<label>${k.icon} ${k.name}<input type="number" min="1" max="100" value="${r.v[i]}" data-rv="${i}"></label>`).join('')}</div>
+    <div class="dev-grid">${CATS.slice(0, 7).map((k, i) => `<label>${k.icon} ${k.name}<input type="number" min="1" max="100" value="${r.v[i]}" data-rv="${i}"></label>`).join('')}</div>
     <button class="btn sm cyan" data-rsave>Save for everyone</button></div>`;
 }
 function wireDevRate(bg, c) {

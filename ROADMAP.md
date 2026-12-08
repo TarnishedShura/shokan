@@ -40,7 +40,9 @@ Daniel's direction: like the edits people make from manga panels, with panels cu
   - Category-by-category result ending in the Bum-off, then Victory.
   - Audio is real tracks from Pixabay (`audio/CREDITS.md`), looped on the beat. Sound effects only at key moments: punch on entrances, VS and clashes (faint and pitch-varied, full when the lead changes), flip, lightning, scratch, fanfare.
   - Lessons: never animate `transform` on the scaled stage (shake uses `translate`), and keep board slots in `minmax(0, 1fr)` columns so they fit.
-  - **Next:** build it into the real Draft (v20), then card battles.
+  - **Built into the real Draft in v20.0** (Heart and Bum included, 75% fighter odds, old 6-pick battles still work).
+  - **Skip rule (Daniel, Dec 7):** vs bots, pressing Skip skips right away. In live battles against another person, it only skips once both players have pressed Skip. Draft friend battles are async (each side watches their own replay), so there each player's Skip is their own. `CINE.open({ onSkip })` is the hook for live battles.
+  - **Next:** card battles on the stage (B), more arenas (C), then the full entrance-effect list (D). Non-fighter support roles in card battles still to do.
 - **Non-fighters (slice of life, comedy, romance…):**
   - Raise Draft odds so about 75% of rolls are fighters (now about 60%), leaving 1–2 non-fighters per draft.
   - A **gag cinematic style** for them: shōjo sparkles and flowers, a chibi bounce, a giant sweat drop, a deadpan "…" panel, a record-scratch stop.

@@ -221,6 +221,8 @@ function pageProfile() {
       <label class="toggle">Pull cards out by hand<input type="checkbox" id="setPull" ${S.settings.handpull ? 'checked' : ''}></label>
       <label class="toggle">Flip all cards automatically<input type="checkbox" id="setFlip" ${S.settings.autoflip ? 'checked' : ''}></label>
       <label class="toggle">Reduce animations<input type="checkbox" id="setMotion" ${S.settings.motion ? 'checked' : ''}></label>
+      <label class="toggle">Draft cinematics<select class="select" id="setCine">${[['full', 'Full'], ['short', 'Short'], ['off', 'Off']].map(([k, t]) => `<option value="${k}"${(S.settings.cine || 'full') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="toggle">Draft board<select class="select" id="setBoard">${[['socket', 'Card sockets'], ['manga', 'Manga frames']].map(([k, t]) => `<option value="${k}"${(S.settings.board || 'socket') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="toggle">Character names<select class="select" id="setJp"><option value="0">Romanized</option><option value="1"${S.settings.jpNames ? ' selected' : ''}>Japanese</option></select></label>
       <label class="toggle">Anime titles<select class="select" id="setRomaji"><option value="0">English</option><option value="1"${S.settings.romaji ? ' selected' : ''}>Romaji</option></select></label></section>
     <section class="panel" id="appPanel">${appHTML()}</section>
@@ -232,6 +234,7 @@ function pageProfile() {
   $('#setVol').oninput = (e) => set('volume', +e.target.value);
   $('#setVol').onchange = () => { sfx.unlock(); sfx.reveal(3); };
   $('#setTear').onchange = (e) => set('tear', e.target.checked);
+  $('#setCine').onchange = (e) => set('cine', e.target.value); $('#setBoard').onchange = (e) => set('board', e.target.value);
   $$('input[type=range]').forEach(fillRange);
   $('#setPull').onchange = (e) => set('handpull', e.target.checked);
   const nameOpt = (k) => (e) => { S.settings[k] = e.target.value === '1'; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* ignore */ } location.reload(); };

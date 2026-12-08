@@ -13,7 +13,7 @@ const NAV_GROUPS = [
 const ownedCount = () => { let n = 0; for (const id in S.owned) if (tot(S.owned[id])) n++; return n; };
 const UNLOCKS = [
   { k: 'arcade', name: 'Arcade', icon: '🎮', href: '#/arcade', need: 'Open 3 packs', prog: () => [S.packs || 0, 3], desc: 'Five quick mini-games that pay shards from a daily pool.' },
-  { k: 'draft', name: 'Draft Battle', icon: '🎲', href: '#/draft', need: 'Open 10 packs', prog: () => [S.packs || 0, 10], desc: 'Roll characters one at a time and place each in one of six categories. Highest total wins. Play bots, friends and a Daily Draft.' },
+  { k: 'draft', name: 'Draft Battle', icon: '🎲', href: '#/draft', need: 'Open 10 packs', prog: () => [S.packs || 0, 10], desc: 'Roll characters one at a time and place each in one of eight categories. Highest total wins. Play bots, friends and a Daily Draft.' },
   { k: 'battle', name: 'Battle & Tower', icon: '⚔', href: '#/battle', need: 'Collect 25 characters', prog: () => [ownedCount(), 25], desc: 'Build decks of 5 of your cards and fight turn-based battles against bots, friends and the 50-floor Tower.' },
 ];
 const UNL = Object.fromEntries(UNLOCKS.map((u) => [u.k, u]));
@@ -67,7 +67,7 @@ function pagePlay() {
     <div class="play-grid section">
       ${tile('battle', '⚔', 'Battle', 'Decks of 5, turn-based fights vs bots and friends.', '#/battle', isUnl('battle') ? `${BT_PAID - btS().day.paid} paid wins left today` : '')}
       ${tile('battle', '🗼', 'Tower', '50 floors, a boss every 10, one-time rewards.', '#/battle/tower', isUnl('battle') ? `Next: floor ${Math.min(TOWER_N, towerS().best + 1)}` : '')}
-      ${tile('draft', '🎲', 'Draft Battle', 'Roll characters into six categories. Highest total wins.', '#/draft', isUnl('draft') ? `${DR_PAID - drS().day.paid} paid wins left today` : '')}
+      ${tile('draft', '🎲', 'Draft Battle', 'Roll characters into eight categories. Highest total wins.', '#/draft', isUnl('draft') ? `${DR_PAID - drS().day.paid} paid wins left today` : '')}
       ${tile('draft', '📅', 'Daily Draft', 'Same rolls for everyone today. One try.', '#/draft/daily', isUnl('draft') ? (dd ? `Today: ${S.draft.daily.score}` : 'Not played yet today') : '')}
       ${tile('arcade', '🎮', 'Arcade', 'Five quick mini-games that pay shards.', '#/arcade', isUnl('arcade') ? `${fmt(Math.max(0, arcCap() - arc().earned))} 欠片 left at full rate` : '')}
     </div>`;

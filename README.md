@@ -44,13 +44,16 @@ It needs an internet connection for the card art (from AniList) and the fonts.
   - `arcade.js`: Arcade games, luck stats, events, the hunt list
   - `online.js`: sign-in, cloud save, friends and trades
   - `feedback.js`: the feedback board
+  - `cine.js`: cinematics engine (rooftop arena, effects, splashes, the result clash, real audio)
   - `draft.js`: Draft Battle
   - `battle.js`: card battles, live friend battles, Tower and dev tools
   - `hub.js`: navigation, unlocks, tips, seasons, training, sharing, the router and start-up
 - `sfx.js`: sounds
 - `bg.js`: the night city
 - `data.js`: the 5,000 characters (AniList, Dec 2026)
-- `ratings.js`: battle ratings and signature move names
+- `ratings.js`: battle ratings (six fight stats plus Heart) and signature move names
+- `audio/`: cinematic music and sound effects from Pixabay (`audio/CREDITS.md`)
+- `proto/`: the approved cinematic previews (reference builds, not part of the game)
 - `firestore.rules`: online security rules (paste into Firebase when they change)
 
 `index.html` page · `style.css` look · `app.js` game · `sfx.js` sounds · `bg.js` night city · `data.js` the 5,000 characters (AniList, Dec 2026) · `ratings.js` Draft Battle ratings
@@ -252,6 +255,16 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - Friend **invites and battles in progress** show in a highlighted strip at the top.
 - Three mode cards like Draft's: **vs Bot**, **Tower** (with a progress bar) and **vs Friend** (friends, recent results, and the ladder behind a 🏆 button).
 - Rules moved into **How battles work**. Decks have their own page at `#/battle/decks`.
+
+## 20.0: cinematic Draft
+- **Cinematics** (`js/cine.js`, ported from `proto/draft-cinematic.html`): arena title on the 2.5D painted rooftop, both players' entrances, the VS slash and THE DRAFT title. Then draw splashes and a result where each category's two cards clash in the middle, ending with the Bum-off and Victory or Defeat. Score math and pay are unchanged; the result is settled before the show.
+- **Draw splashes:** about 120 hand-picked characters (by vibe, not rarity) get a full splash in one of six styles: fire, lightning, tech, aura (color and kanji per character), love, gag. A very weak roll can get the bum splash. Two splashes per draft at most. Everyone else gets the quick reveal.
+- **Settings** (Draft page and Profile): Cinematics Full / Short / Off (Off while Reduce animations is on) and Board style (card sockets or manga frames). Phones get compact rows. Skip is always there, and Esc or Space skips too.
+- **Players:** you enter with your avatar (else your best card). Bots have mascots: Easy Mako, Normal Reigen, Hard Meruem, Par L.
+- **Heart and Bum:** two new categories, so drafts have 8. Heart is hand-rated for the 700 (charisma, bonds, plot armor); everyone else is estimated. Bum is worked out from the five fight stats (weaker = more points).
+- **Roll odds:** about 75% of rolls are now fighters (was about 70%).
+- **Old battles:** drafts store a version. Friend challenges and Daily Drafts made before 20.0 keep their 6 categories and old roll odds, so they still replay and score correctly.
+- **Audio:** the rooftop phonk track and real sound effects play only during Draft; the site's own music pauses meanwhile and comes back after.
 
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
