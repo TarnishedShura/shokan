@@ -1295,3 +1295,32 @@ body.cine-on { overflow: hidden; }
   .opp .dt-card, .opp .dt-empty { width: 44px; }
 }
 @media (orientation: portrait) and (max-width: 700px) { #cine::before { content: '↻ Turn your phone sideways for the full view'; position: absolute; left: 0; right: 0; top: max(18px, env(safe-area-inset-top)); text-align: center; color: #cfcbe8; font-size: 14px; font-weight: 700; } }
+/* the draft board inside the stage */
+#cine.idle .cn-skip { display: none; }
+#cine .cn-leave { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); z-index: 5; font: 700 14px var(--body); color: #fff; text-decoration: none; background: rgba(20, 18, 40, 0.85); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; padding: 8px 16px; }
+#cine .cn-board { pointer-events: auto; }
+#cine .cn-board.drafting .bhead .tot { display: none; }
+#cine .bhead .pk { display: none; font-weight: 900; font-size: 13px; letter-spacing: 0.12em; color: var(--cyan); padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, 0.2); }
+#cine .cn-board.drafting .bhead .pk { display: inline; }
+#cine button.ds { display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#cine button.ds[disabled] { cursor: default; }
+#cine button.ds:not(.full):not([disabled]):hover .dc { border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, rgba(6, 5, 16, 0.85)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+#cine button.ds:not(.full) .dc::before { font-family: var(--display); color: var(--c); opacity: 0.75; }
+#cine .ds.just .dc { animation: cnPop 0.35s both; }
+@keyframes cnPop { 0% { transform: scale(1.12); filter: brightness(1.8); } 100% { transform: none; } }
+#cine .cn-back { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgba(255, 46, 136, 0.18) 0 6px, transparent 6px 12px), linear-gradient(160deg, #1c1236, #07070f); }
+#cine .cn-back::after { content: '召'; position: absolute; inset: 0; display: grid; place-items: center; font: 400 30px 'Yuji Syuku', serif; color: rgba(255, 255, 255, 0.45); }
+#cine .cn-q { color: rgba(255, 255, 255, 0.5); font-size: 34px; }
+#cine .cn-ctr { position: absolute; left: 300px; right: 300px; top: 92px; display: grid; justify-items: center; gap: 12px; z-index: 4; }
+#cine .cn-roll { position: relative; width: 250px; height: 350px; }
+#cine .cn-rinfo { display: grid; justify-items: center; gap: 6px; text-align: center; }
+#cine .cn-rinfo span { color: #cfcbe8; font-weight: 700; font-size: 16px; max-width: 520px; }
+#cine .cn-rinfo b { padding: 3px 14px; border-radius: 999px; border: 2px solid var(--tc); color: var(--tc); font-weight: 900; letter-spacing: 0.1em; font-size: 14px; }
+#cine .cn-rinfo em { font-style: normal; font-weight: 900; font-size: 13px; color: var(--cyan); background: rgba(34, 228, 255, 0.12); padding: 3px 12px; border-radius: 999px; }
+#cine .cn-rinfo em.g { color: #ff8fc8; background: rgba(255, 79, 163, 0.14); }
+#cine .cn-rr { font: 800 16px var(--body); color: #fff; background: rgba(34, 228, 255, 0.14); border: 1px solid rgba(34, 228, 255, 0.6); border-radius: 999px; padding: 9px 22px; cursor: pointer; }
+#cine .cn-rr small { opacity: 0.7; } #cine .cn-rr[disabled] { opacity: 0.45; cursor: default; }
+#cine .cn-rr:not([disabled]):hover { background: rgba(34, 228, 255, 0.3); }
+#cine .cn-locked { margin-top: 200px; font-size: 44px; color: var(--cyan); text-shadow: 0 0 24px var(--cyan); }
+#cine .cn-keys { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; color: #9a95b8; font-size: 13px; z-index: 4; }
+#cine.manga .ds .dl { max-width: calc(100% - 4px); }

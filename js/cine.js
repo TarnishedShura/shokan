@@ -4,7 +4,7 @@
 'use strict';
 const CINE = (() => {
   const W = 1280, H = 720, LW = 1600, LH = 900;
-  const $c = (s, el) => (el || root).querySelector(s);
+  const $c = (s, el) => (el || root)?.querySelector(s);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const SKIP = new Error('skip');
   let keep = false, root = null, stage, cam, scenes, fxC, fxbC, fx, fxb, raf = 0, last = 0, skipped = false, skipRes = null, skipP = null, onSkip = null;
@@ -205,7 +205,7 @@ const CINE = (() => {
     root = el(`<div id="cine" class="${o.board === 'manga' ? 'manga' : ''}" role="dialog" aria-label="Cinematic"><div class="cn-stage"><div class="cn-cam layer"><div class="cn-arena layer"></div>
       <canvas class="cn-fxb layer" width="${W}" height="${H}"></canvas><div class="cn-scenes layer"></div><canvas class="cn-fx layer" width="${W}" height="${H}"></canvas></div>
       <div class="layer cn-half"></div><div class="layer cn-scan"></div><div class="layer cn-vig"></div><div class="layer cn-impact"></div><div class="layer cn-flash"></div></div>
-      <button class="cn-skip" type="button">Skip ⏭</button><span class="cn-wait"></span></div>`);
+      <button class="cn-skip" type="button">Skip ⏭</button>${o.leave ? '<a class="cn-leave" href="#/draft">← Leave</a>' : ''}<span class="cn-wait"></span></div>`);
     document.body.append(root); document.body.classList.add('cine-on');
     stage = $c('.cn-stage'); cam = $c('.cn-cam'); scenes = $c('.cn-scenes'); fxC = $c('.cn-fx'); fxbC = $c('.cn-fxb'); fx = fxC.getContext('2d'); fxb = fxbC.getContext('2d');
     const arena = $c('.cn-arena'); LAYERS = [];
@@ -219,7 +219,7 @@ const CINE = (() => {
     last = performance.now(); raf = requestAnimationFrame(tick);
     anim(root, [{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
   }
-  function keySkip(e) { if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); skip(); } }
+  function keySkip(e) { if ((e.key === 'Escape' || e.key === ' ') && !root?.classList.contains('idle')) { e.preventDefault(); skip(); } }
   // Skip: ends what's playing. With onSkip set (live battles), the caller decides when the skip actually happens.
   function skip() { if (onSkip) { onSkip(); return; } doSkip(); }
   function doSkip() { if (skipped || !root) return; skipped = true; skipRes(); }
@@ -228,7 +228,7 @@ const CINE = (() => {
     if (!root) return;
     const r = root; root = null; cancelAnimationFrame(raf); removeEventListener('resize', fit); removeEventListener('keydown', keySkip);
     if (!keep) { CA.stop(0.4); if (typeof musicSync === 'function') musicSync(); }
-    document.body.classList.remove('cine-on'); DYN = null; onSkip = null;
+    document.body.classList.remove('cine-on'); DYN = null; onSkip = null; BD = null;
     try { await r.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished; } catch { /* removed */ }
     r.remove();
   }
@@ -242,7 +242,7 @@ const CINE = (() => {
     const f = []; for (let i = 0; i < 9; i++) f.push({ translate: `${(Math.random() - 0.5) * mag * (1 - i / 9)}px ${(Math.random() - 0.5) * mag * (1 - i / 9)}px` });
     f.push({ translate: '0 0' }); stage.animate(f, { duration: dur });
   }
-  function flash(o = 0.9, dur = 260) { $c('.cn-flash').animate([{ opacity: o }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); }
+  function flash(o = 0.9, dur = 260) { $c('.cn-flash')?.animate([{ opacity: o }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); }
   async function impact() { const n = $c('.cn-impact'); if (!n) return; n.style.opacity = 1; await sleep(55); n.style.opacity = 0; await sleep(45); n.style.opacity = 1; await sleep(45); n.style.opacity = 0; }
   const camTo = (x, y, z, ms) => Promise.all([tween(CAMV, 'x', x, ms), tween(CAMV, 'y', y, ms), tween(CAMV, 'z', z, ms)]);
   const preload = (urls) => Promise.race([Promise.all(urls.filter(Boolean).map((u) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = u; }))), sleep(2500)]);
@@ -413,11 +413,12 @@ const CINE = (() => {
     await splashOut(s); P.eq = [];
   }
   // one full-screen draw splash; opens and closes the stage itself
-  async function splash(c, style, o = {}) {
-    open(o); await preload([c.img]);
+  async function splash(c, style, o = {}) { return sess(o, () => splash1(c, style)); }
+  async function splash1(c, style) {
+    idle(false); await preload([c.img]);
     CA.music(style === 'gag' || style === 'bum' ? 'soft' : 'full');
     try { await splashFx(c, style); } catch (e) { if (e !== SKIP) throw e; }
-    timers.splice(0).forEach(clearTimeout); clearFx(); await close();
+    timers.splice(0).forEach(clearTimeout); clearFx(); if (skipped) rearm(); if (BD) CA.music('tense');
   }
 
   // ---------- the result: both boards, then each category's two cards clash in the middle ----------
@@ -430,14 +431,15 @@ const CINE = (() => {
   const fillSlot = (slot, src) => { $c('.dc', slot).innerHTML = `<img src="${escH(src)}" alt="">`; slot.classList.add('full'); };
   // rows: [{ a: {n, img, v, est}, b: {...} }], cats: [{name, icon, col, bum}]
   async function reveal(A, B, rows, cats, o = {}) {
-    open(o);
+    if (!root) open(o); idle(false);
     await preload(rows.flatMap((r) => [r.a.img, r.b.img]));
-    const bd = boardScene(A, B, cats), n = cats.length, short = !!o.short;
+    const live = BD, bd = live ? live.el : boardScene(A, B, cats), n = cats.length, short = !!o.short;
+    if (live) { bd.classList.remove('drafting'); $c('.cn-ctr', bd)?.remove(); $c('.cn-keys', bd)?.remove(); }
     let ta = 0, tb = 0, lead = 0;
     const settle = () => { for (let j = 0; j < n; j++) { fillSlot($c(`.ds.l[data-i="${j}"]`, bd), rows[j].a.img); fillSlot($c(`.ds.r[data-i="${j}"]`, bd), rows[j].b.img); $c(`.ds.l[data-i="${j}"] .dv`, bd).textContent = rows[j].a.v; $c(`.ds.r[data-i="${j}"] .dv`, bd).textContent = rows[j].b.v; if (rows[j].a.v !== rows[j].b.v) $c(`.ds.${rows[j].a.v > rows[j].b.v ? 'l' : 'r'}[data-i="${j}"]`, bd).classList.add('won'); } };
     try {
       CA.music('full');
-      [...bd.querySelectorAll('.ds')].forEach((x, i) => anim(x, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: (i % n) * 40 }));
+      if (!live) [...bd.querySelectorAll('.ds')].forEach((x, i) => anim(x, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: (i % n) * 40 }));
       await w(500);
       for (let i = 0; i < n; i++) { fillSlot($c(`.ds.l[data-i="${i}"]`, bd), rows[i].a.img); fillSlot($c(`.ds.r[data-i="${i}"]`, bd), rows[i].b.img); CA.place(); await w(short ? 40 : 90); }
       await w(short ? 200 : 500);
@@ -475,6 +477,7 @@ const CINE = (() => {
       if (e !== SKIP) throw e;
       [...bd.querySelectorAll('.rban,.rc,.rnum,.sfxk')].forEach((x) => x.remove()); rearm();
     }
+    if (!root) { BD = null; return 0; }
     // the finish always plays (short), even after a skip, so the result lands
     settle(); ta = rows.reduce((a, r) => a + r.a.v, 0); tb = rows.reduce((a, r) => a + r.b.v, 0);
     $c('[data-t="a"]', bd).textContent = ta; $c('[data-t="b"]', bd).textContent = tb;
@@ -484,10 +487,63 @@ const CINE = (() => {
     anim($c('b', f), [{ transform: 'scale(3)', opacity: 0, letterSpacing: '.5em' }, { transform: 'scale(1)', opacity: 1, letterSpacing: '.04em' }], { duration: 400, easing: ease.snap });
     anim($c('span', f), [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 300 }); anim($c('small', f), [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 600 });
     try { await w(2200); } catch (e) { if (e !== SKIP) throw e; }
-    clearFx(); await close();
+    BD = null; keep = false; clearFx(); await close();
     return res;
   }
 
-  async function intro1(A, B, o = {}) { open(o); await intro(A, B, o.short); await close(); }
-  return { open, close, isOpen, skip, doSkip, waitNote, intro: intro1, splash, reveal, pageBG, audio: CA, paintRoof };
+  // ---------- the live draft board, inside the stage (the same board the reveal plays on) ----------
+  let BD = null;
+  const backHTMLc = '<i class="cn-back"></i>';
+  function draftBoard(A, B, cats, h) {
+    const n = cats.length;
+    const mine = (c, i) => `<button type="button" class="ds l mine" data-i="${i}" style="--c:${c.col}"><div class="dl">${c.icon} ${escH(c.name.toUpperCase())}</div><div class="dc" data-ic="${i + 1}"></div><b class="dv"></b></button>`;
+    const s = scene(`<div class="layer" style="background:linear-gradient(90deg,rgba(5,4,13,.88),rgba(5,4,13,.35) 40%,rgba(5,4,13,.35) 60%,rgba(5,4,13,.88))"></div>
+      <div class="bhead"><span class="who">${escH(A.name)}</span><span class="tot" data-t="a">0</span><span class="vs disp">VS</span><span class="tot" data-t="b">0</span><span class="who">${escH(B.name)}</span><span class="pk"></span></div>
+      <div class="bcol l n${n}">${cats.map(mine).join('')}</div><div class="bcol r n${n}">${cats.map((c, i) => slotHTML(c, i, 'r')).join('')}</div>
+      <div class="cn-ctr"></div><div class="cn-keys">Tap a slot · keys 1–${n} to place, R to reroll</div>`);
+    s.classList.add('cn-board', 'drafting');
+    anim(s, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+    s.querySelectorAll('button.ds').forEach((b) => (b.onclick = () => h.place(+b.dataset.i)));
+    const ctr = $c('.cn-ctr', s);
+    BD = {
+      el: s,
+      roll(c) {
+        if (!c) { ctr.innerHTML = '<div class="cn-locked disp">TEAMS LOCKED IN</div>'; return; }
+        ctr.innerHTML = `<div class="fcard cn-roll" style="--gl:${c.tc}"><img src="${escH(c.img)}" alt=""><div class="nm">${escH(c.n)}</div></div>
+          <div class="cn-rinfo"><span>${escH(c.a)}</span><b style="--tc:${c.tc}">${escH(c.tier)}</b>${c.bonus ? `<em>★ Your copy +${c.bonus}</em>` : ''}${c.gag ? '<em class="g">Non-fighter · try Heart or Bum</em>' : ''}</div>
+          <button type="button" class="cn-rr"${c.rrUsed ? ' disabled' : ''}>↻ Reroll <small>${c.rrUsed ? 'used' : '1 left'}</small></button>`;
+        $c('.cn-rr', ctr).onclick = h.reroll;
+        anim($c('.cn-roll', ctr), [{ transform: 'perspective(900px) rotateY(90deg) scale(.85)' }, { transform: 'none' }], { duration: 380, easing: ease.out });
+        anim($c('.cn-rinfo', ctr), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 150 });
+        P.cx = 640; P.cy = 300; P.linesCol = c.tc; tween(P, 'lines', 0.25, 100).then(() => tween(P, 'lines', 0, 500));
+      },
+      pick(k, N) { $c('.pk', s).textContent = `PICK ${Math.min(k + 1, N)} / ${N}`; },
+      async place(i, img) {
+        const slot = $c(`.ds.l[data-i="${i}"]`, s), from = $c('.cn-roll', ctr);
+        slot.disabled = true;
+        if (from) {
+          const r = slot.querySelector('.dc').getBoundingClientRect(), f = from.getBoundingClientRect(), sr = stage.getBoundingClientRect(), sc = sr.width / W;
+          const card = el(`<div class="fcard" style="z-index:40;left:${(f.left - sr.left) / sc}px;top:${(f.top - sr.top) / sc}px;width:${f.width / sc}px;height:${f.height / sc}px"><img src="${escH(img)}"></div>`); scenes.append(card); from.style.visibility = 'hidden';
+          await anim(card, [{}, { left: `${(r.left - sr.left) / sc}px`, top: `${(r.top - sr.top) / sc}px`, width: `${r.width / sc}px`, height: `${r.height / sc}px` }], { duration: 420, easing: 'cubic-bezier(.6,0,.2,1)' }).finished.catch(() => {});
+          card.remove();
+        }
+        fillSlot(slot, img); slot.classList.add('just'); shake(5, 160); CA.place();
+      },
+      // the opponent's slot: null empty, '?' later, 'back' face-down, or a picture
+      opp(i, v) {
+        const slot = $c(`.ds.r[data-i="${i}"]`, s), dc = $c('.dc', slot), was = slot.dataset.v || '';
+        if (was === (v || '')) return; slot.dataset.v = v || '';
+        if (!v) { dc.innerHTML = ''; slot.classList.remove('full'); return; }
+        if (v === '?') { dc.innerHTML = '<span class="cn-q disp">?</span>'; return; }
+        if (v === 'back') dc.innerHTML = backHTMLc; else dc.innerHTML = `<img src="${escH(v)}" alt="">`;
+        slot.classList.add('full'); anim(dc, [{ transform: 'perspective(600px) rotateY(90deg)' }, { transform: 'none' }], { duration: 320 });
+      },
+    };
+    return BD;
+  }
+  function idle(on) { if (root) root.classList.toggle('idle', !!on); }
+  // a sequence that opens the stage itself only when it isn't open already (a whole match keeps it open)
+  async function sess(o, f) { const was = !!root; if (!was) open(o); try { return await f(); } finally { if (!was) await close(); } }
+  async function intro1(A, B, o = {}) { return sess(o, () => intro(A, B, o.short)); }
+  return { open, close, isOpen, draftBoard, idle, skip, doSkip, waitNote, intro: intro1, splash, reveal, pageBG, audio: CA, paintRoof };
 })();

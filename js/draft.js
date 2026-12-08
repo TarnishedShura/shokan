@@ -171,6 +171,13 @@ function drPlay(o) {
   const N = o.n || drN(DR_VER), slots = Array(N).fill(null), opp = o.opp || { name: 'Opponent', mode: 'later' }, cats = CATS.slice(0, N);
   let idx = 0, rr = false, busy = true, flipAt = -1, live = true, splashes = 0, bumShown = false;
   const mode = cineMode(), here = location.hash, alive = () => live && location.hash === here;
+  // the board lives inside the cinematic stage, except on portrait phones (too small to tap) and with cinematics off
+  const onStage = mode !== 'off' && !matchMedia('(orientation: portrait) and (max-width: 700px)').matches;
+  let BDc = null;
+  const oppState = (i, n) => { const j = opp.order ? opp.order.indexOf(i) : -1, shown = opp.mode === 'done' || (j >= 0 && j < n);
+    return !shown ? (opp.mode === 'later' ? '?' : null) : opp.mode === 'live' ? BY_ID.get(opp.slots[i])?.img : 'back'; };
+  const syncStage = () => { const n = placedN(); cats.forEach((_, i) => BDc.opp(i, oppState(i, n))); BDc.pick(n, N); };
+  const showRoll = () => { const c = o.seq[idx]; BDc.roll(c && { ...cineChar(c), bonus: o.bonus ? drBonus(c) : 0, gag: !isFighter(c), rrUsed: rr }); CINE.idle(true); };
   const done = () => slots.every(Boolean), placedN = () => slots.filter(Boolean).length;
   const A = { name: signedIn() ? prof.name : 'You', look: look(), me: true }, B = { name: opp.name, look: opp.look, bot: opp.botLv };
   const oppSlot = (i, n) => {
@@ -208,6 +215,7 @@ function drPlay(o) {
     if (mode === 'full' && f && splashes < 2) { style = f.style; splashes++; }
     else if (mode === 'full' && N > 6 && !bumShown && bumV >= 90) { style = 'bum'; bumShown = true; }
     if (style) { busy = true; await CINE.splash(cineChar(c), style, { board: boardStyle(), keep: true }); if (!alive()) return; CINE.audio.music('tense'); }
+    if (onStage) { showRoll(); busy = false; CINE.audio.flip(); return; }
     draw(true); busy = false; CINE.audio.flip();
     if (innerWidth < 900) $('.dr-center')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
@@ -222,18 +230,23 @@ function drPlay(o) {
   };
   const place = async (i) => {
     if (busy || slots[i] || done()) return; busy = true;
-    const from = $('.dr-cardwrap .card');
-    slots[i] = o.seq[idx].id; idx++; flipAt = placedN(); draw(false); fly(from, i);
-    if (done()) { await wait(900); if (!alive()) return; live = false; arcStop(); o.onDone(slots.slice(), o.bonus ? slots.map((id) => drBonus(BY_ID.get(id))) : []); return; }
-    await wait(420); if (!alive()) return; flipAt = -1; await roll();
+    const from = $('.dr-cardwrap .card'), pc = o.seq[idx];
+    slots[i] = pc.id; idx++; flipAt = placedN();
+    if (onStage) { CINE.idle(false); await BDc.place(i, pc.img); if (!alive()) return; syncStage(); if (done()) BDc.roll(null); }
+    else { draw(false); fly(from, i); }
+    if (done()) { await wait(900); if (!alive()) return; live = false; removeEventListener('keydown', key); arcCleanup = null; o.onDone(slots.slice(), o.bonus ? slots.map((id) => drBonus(BY_ID.get(id))) : []); return; }
+    if (!onStage) await wait(420); if (!alive()) return; flipAt = -1; await roll();
   };
   const reroll = () => { if (busy || rr || done()) return; rr = true; idx++; roll(); };
-  const key = (e) => { if (e.target.closest('input, textarea') || CINE.isOpen()) return; const k = +e.key; if (k >= 1 && k <= N) place(k - 1); else if (e.key === 'r' || e.key === 'R') reroll(); };
+  const key = (e) => { if (e.target.closest('input, textarea')) return; const k = +e.key; if (k >= 1 && k <= N) place(k - 1); else if (e.key === 'r' || e.key === 'R') reroll(); };
   addEventListener('keydown', key); sfx.music({ on: false });
-  arcCleanup = () => { live = false; removeEventListener('keydown', key); if (!CINE.isOpen()) CINE.audio.stop(0.4); musicSync(); };
+  arcCleanup = () => { live = false; removeEventListener('keydown', key); if (CINE.isOpen()) CINE.close(); CINE.audio.stop(0.4); musicSync(); };
   main().innerHTML = `<div class="dr-arena cn">${CINE.pageBG()}</div>`;
   (async () => {
-    if (mode !== 'off') { await CINE.intro({ name: A.name, img: faceOf(A) }, { name: B.name, img: faceOf(B), bot: opp.bot }, { short: mode === 'short', board: boardStyle(), keep: true }); if (!alive()) return; CINE.audio.music('tense'); }
+    const iA = { name: A.name, img: faceOf(A) }, iB = { name: B.name, img: faceOf(B), bot: opp.bot };
+    if (onStage) CINE.open({ board: boardStyle(), keep: true, leave: true });
+    if (mode !== 'off') { await CINE.intro(iA, iB, { short: mode === 'short', board: boardStyle(), keep: true }); if (!alive()) return; CINE.audio.music('tense'); }
+    if (onStage) { BDc = CINE.draftBoard(iA, iB, cats.map((c, i) => ({ name: c.name, icon: c.icon, col: CAT_COL[i] })), { place: (i) => place(i), reroll: () => reroll() }); syncStage(); }
     await roll();
   })();
 }
@@ -246,9 +259,11 @@ async function drReveal(A, B, o) {
   if (mode !== 'off' && !o.instant) {
     const here = location.hash, val = (X, i) => { const c = BY_ID.get(X.p[i]); return c ? { n: c.name, img: c.img, v: drVal(X.p[i], i, X.b) } : { n: '—', img: '', v: 0 }; };
     const rows = cats.map((_, i) => ({ a: val(A, i), b: val(B, i) }));
+    arcCleanup = () => { CINE.close(); musicSync(); };
     const bumWin = n > 6 && rows[7].a.v > rows[7].b.v && res > 0 && fin[0] - fin[1] <= rows[7].a.v - rows[7].b.v;
     await CINE.reveal({ name: A.name }, { name: B.name }, rows, cats.map((c, i) => ({ name: c.name, icon: c.icon, col: CAT_COL[i], bum: c.k === 'bum' })),
       { short: mode === 'short', board: boardStyle(), note: bumWin ? `Won on the Bum-off. ${rows[7].a.n} carried.` : '' });
+    arcCleanup = null; musicSync();
     if (location.hash !== here) return;
   }
   drRevealPage(A, B, o, cats, fin, res, endHTML, mode !== 'off');

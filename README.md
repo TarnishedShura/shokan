@@ -266,5 +266,9 @@ All five share a daily pool: the first 1,500 shards each day pay in full, then g
 - **Old battles:** drafts store a version. Friend challenges and Daily Drafts made before 20.0 keep their 6 categories and old roll odds, so they still replay and score correctly.
 - **Audio:** the rooftop phonk track and real sound effects play only during Draft; the site's own music pauses meanwhile and comes back after.
 
+## 20.1: drafting on the stage
+- The whole match is now one scene: intro, then the draft board on the rooftop (your slots left, the opponent's right, the roll in the middle with Reroll), splashes cut in over it, cards fly into their slots, and the reveal clashes play on the same board. A ← Leave button sits in the corner; Skip only shows while something is playing.
+- Portrait phones (and Cinematics Off) keep the page board with compact rows, since the stage is too small to tap there.
+
 ## Hosting
 The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever the repo changes.
