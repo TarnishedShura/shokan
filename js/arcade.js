@@ -303,10 +303,89 @@ const perClick = () => 1 + arc().clk.up.pick;
 const perSec = () => { const u = arc().clk.up; return u.miner * 0.5 + u.drill * 4 + u.shrine * 25; };
 let clkAcc = 0;
 setInterval(() => { const ps = perSec(); if (!ps) return; const k = arc().clk; k.sp += ps; k.tot += ps; clkAcc++; if (clkAcc % 10 === 0) persist(); document.dispatchEvent(new Event('sparks')); }, 1000);
+// the crew around the crystal: every power-up you buy shows up and works (capped so it never gets crowded)
+function clkCrew(k) {
+  const wrap = $('.crwrap'), cr = $('#crystal'), bk = $('.clk-bk', wrap), fr = $('.clk-fr', wrap), gb = bk.getContext('2d'), gf = fr.getContext('2d');
+  const CAP = { pick: 24, miner: 8, drill: 4, shrine: 3 }, seen = { ...k.up }, born = {}, parts = [];
+  let w = 0, h = 0, cx = 0, cy = 0, cw = 0, ch = 0, raf = 0, last = 0, alive = true, inc = 0;
+  const size = () => {
+    const d = Math.min(2, devicePixelRatio || 1), r = wrap.getBoundingClientRect(), c = cr.getBoundingClientRect(); w = r.width; h = r.height;
+    for (const cv of [bk, fr]) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.getContext('2d').setTransform(d, 0, 0, d, 0, 0); }
+    cw = c.width; ch = c.height; cx = c.left - r.left + cw / 2; cy = c.top - r.top + ch / 2;
+  };
+  const n = (key) => Math.min(CAP[key], k.up[key]);
+  const pop = (key, i, now) => (born[key] === i && now - born.t < 500 ? 1 - (now - born.t) / 500 : 0); // newest helper scales in
+  const spark = (x, y, tx, ty, col) => { if (parts.length < 90) parts.push({ x, y, tx, ty, t: 0, col }); };
+  const badge = (g, x, y, txt) => { g.font = '800 12px ui-monospace, monospace'; const tw = g.measureText(txt).width + 12; g.fillStyle = 'rgba(10,6,24,.85)'; g.beginPath(); g.roundRect(x - tw / 2, y - 10, tw, 20, 10); g.fill(); g.strokeStyle = '#b66bff'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#f0e2ff'; g.textAlign = 'center'; g.fillText(txt, x, y + 4); g.textAlign = 'left'; };
+  function torii(g, x, y, s, glow) {
+    g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = 0.9;
+    g.shadowColor = '#ff3b3b'; g.shadowBlur = 14 + glow * 16; g.fillStyle = '#d8262a';
+    g.fillRect(-34, -78, 10, 78); g.fillRect(24, -78, 10, 78); g.fillRect(-44, -66, 88, 8);
+    g.beginPath(); g.moveTo(-52, -86); g.quadraticCurveTo(0, -78, 52, -86); g.lineTo(48, -76); g.quadraticCurveTo(0, -70, -48, -76); g.closePath(); g.fill();
+    g.shadowBlur = 0; g.fillStyle = '#1a0a10'; g.fillRect(-36, -4, 14, 6); g.fillRect(22, -4, 14, 6); g.fillStyle = `rgba(255,220,150,${0.5 + glow * 0.5})`; g.fillRect(-6, -64, 12, 10); g.restore();
+  }
+  function drill(g, x, y, ang, t, s) {
+    g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s);
+    g.fillStyle = '#2a1e44'; g.beginPath(); g.roundRect(-46, -11, 34, 22, 5); g.fill(); g.strokeStyle = '#22e4ff'; g.lineWidth = 2; g.shadowColor = '#22e4ff'; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+    g.fillStyle = '#c8d0e8'; g.beginPath(); g.moveTo(-12, -9); g.lineTo(14, 0); g.lineTo(-12, 9); g.closePath(); g.fill();
+    g.strokeStyle = '#5a6488'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { const o = ((t * 30 + i * 9) % 26) - 12; g.beginPath(); g.moveTo(o, -9 + Math.max(0, o + 12) * 0.34); g.lineTo(o + 4, 9 - Math.max(0, o + 12) * 0.34); g.stroke(); }
+    g.restore();
+  }
+  function miner(g, x, y, t, ph, s) {
+    const sw = Math.sin(t * 6 + ph), up = Math.max(0, sw);
+    g.save(); g.translate(x, y - up * 1.5); g.scale(s, s);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 1.5, 10, 3, 0, 0, 7); g.fill();
+    g.fillStyle = '#3a4a8a'; g.beginPath(); g.roundRect(-7, -18, 14, 16, 4); g.fill();
+    g.fillStyle = '#f4c89a'; g.beginPath(); g.arc(0, -24, 7, 0, 7); g.fill();
+    g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(0, -27, 7.5, Math.PI, 0); g.fill(); g.fillRect(-9, -27, 18, 2.5);
+    g.fillStyle = '#fff6b0'; g.shadowColor = '#ffe14d'; g.shadowBlur = 8; g.beginPath(); g.arc(0, -30, 2, 0, 7); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = '#1a1a1a'; g.fillRect(-3, -25, 1.6, 2); g.fillRect(1.6, -25, 1.6, 2);
+    g.save(); g.translate(5, -12); g.rotate(-0.4 + sw * 0.9); g.strokeStyle = '#8a5a30'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -16); g.stroke(); g.strokeStyle = '#c8d0e8'; g.lineWidth = 3; g.beginPath(); g.moveTo(-7, -15); g.quadraticCurveTo(0, -20, 7, -15); g.stroke(); g.restore();
+    g.restore();
+    return sw > 0.97;
+  }
+  function pick(g, x, y, ang, s) {
+    g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s);
+    g.strokeStyle = '#c8894a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(-14, 0); g.lineTo(9, 0); g.stroke(); g.lineCap = 'butt';
+    g.fillStyle = '#e8eefc'; g.shadowColor = '#b66bff'; g.shadowBlur = 6; g.beginPath(); g.moveTo(4, -12); g.quadraticCurveTo(14, -4, 13, 0); g.quadraticCurveTo(14, 4, 4, 12); g.quadraticCurveTo(10, 4, 9, 0); g.quadraticCurveTo(10, -4, 4, -12); g.fill(); g.shadowBlur = 0; g.restore();
+  }
+  function frame(now) {
+    if (!alive) return; raf = requestAnimationFrame(frame); if (now - last < 33) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; const t = now / 1000;
+    for (const key in CAP) if (k.up[key] > seen[key]) { seen[key] = k.up[key]; born[key] = Math.min(CAP[key], k.up[key]) - 1; born.t = now; }
+    gb.clearRect(0, 0, w, h); gf.clearRect(0, 0, w, h);
+    const base = cy + ch / 2, R = Math.min(Math.max(cw, ch) * 0.6, w / 2 - 22), s = Math.min(1.2, cw / 200), TX = Math.min(R * 1.4, w / 2 - 40 * s);
+    // shrines behind the crystal
+    const ns = n('shrine'), sx = [[-0.95, 0.9], [0.95, 0.9], [0, 0.75]];
+    for (let i = 0; i < ns; i++) { const [ox, sc] = sx[i]; torii(gb, cx + ox * TX, base + 6 - (i === 2 ? ch * 0.55 : 0), s * sc * (i === 2 ? 1 : 1.15) * (1 - pop('shrine', i, now) * 0.6), 0.5 + 0.5 * Math.sin(t * 2 + i)); }
+    if (k.up.shrine > 3) badge(gb, cx, base - ch * 0.55 - 96 * s, `⛩ ×${k.up.shrine}`);
+    // pickaxes orbit and tap in, like cursors round a cookie
+    const np = n('pick');
+    for (let i = 0; i < np; i++) { const a = t * 0.25 + (i / np) * Math.PI * 2, tap = Math.max(0, Math.sin(t * 3.2 - i * 0.9)) ** 6, rr = R - tap * 14, sc = s * (1 - pop('pick', i, now)); pick(gf, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.92, a + Math.PI, sc); if (tap > 0.9 && Math.random() < 0.15) spark(cx + Math.cos(a) * (R - 26), cy + Math.sin(a) * (R - 26) * 0.92, cx, cy, '#e8d8ff'); }
+    if (k.up.pick > CAP.pick) badge(gf, cx + R * 0.75, cy - R * 0.8, `⛏ ×${k.up.pick}`);
+    // drills bite into the base
+    const nd = n('drill'), DP = [[-1, 0.05, 0.25], [1, 0.05, Math.PI - 0.25], [-1, 0.32, -0.15], [1, 0.32, Math.PI + 0.15]];
+    for (let i = 0; i < nd; i++) { const [sd, oy, ang] = DP[i], x = cx + sd * (cw * 0.44 + 30 * s), y = cy + ch * oy + 40 * s, jit = Math.sin(t * 40 + i) * 0.8; drill(gf, x + jit, y, ang, t, s * (1 - pop('drill', i, now))); if (Math.random() < 0.3) { const tx = x + Math.cos(ang) * 16 * s, ty = y + Math.sin(ang) * 16 * s; spark(tx, ty, tx - sd * (10 + Math.random() * 30), ty - 20 - Math.random() * 30, '#22e4ff'); } }
+    if (k.up.drill > CAP.drill) badge(gf, cx - R, base + 4, `🔩 ×${k.up.drill}`);
+    // miners along the floor
+    const nm = n('miner'), fy = Math.max(base + 30 * s, cy + R * 0.92 + 34 * s);
+    if (nm) { gf.fillStyle = 'rgba(182,107,255,.14)'; gf.fillRect(cx - R * 1.15, fy + 1, R * 2.3, 2); }
+    for (let i = 0; i < nm; i++) { const slot = (i % 2 ? 1 : -1) * (Math.floor(i / 2) + 0.6), x = cx + slot * Math.min(46 * s, (R * 1.1) / 4.6); if (miner(gf, x, fy, t, i * 1.3, s * (1 - pop('miner', i, now))) && Math.random() < 0.5) spark(x + 10, fy - 4, x + 14, fy - 30, '#ffe14d'); }
+    if (k.up.miner > CAP.miner) badge(gf, cx + R * 1.05, fy - 30, `👷 ×${k.up.miner}`);
+    // passive income: a puff of sparks into the crystal each second
+    inc += dt; if (inc >= 1) { inc = 0; const ps = perSec(); if (ps) for (let i = 0; i < Math.min(6, 1 + Math.log2(ps + 1)); i++) { const a = Math.random() * Math.PI * 2; spark(cx + Math.cos(a) * R * 1.1, cy + Math.sin(a) * R, cx, cy, '#b66bff'); } }
+    gf.save(); gf.globalCompositeOperation = 'lighter';
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt * 1.6; if (p.t >= 1) { parts.splice(i, 1); continue; } const e = 1 - (1 - p.t) ** 2, x = p.x + (p.tx - p.x) * e, y = p.y + (p.ty - p.y) * e; gf.globalAlpha = 1 - p.t; gf.fillStyle = p.col; gf.fillRect(x - 1.5, y - 1.5, 3, 3); }
+    gf.restore();
+  }
+  size(); addEventListener('resize', size);
+  if (reduce()) { const once = () => { last = 0; frame(performance.now()); cancelAnimationFrame(raf); }; once(); var iv = setInterval(once, 1000); }
+  else raf = requestAnimationFrame(frame);
+  return { stop() { alive = false; cancelAnimationFrame(raf); clearInterval(iv); removeEventListener('resize', size); } };
+}
 function gClicker() {
   const k = arc().clk; arcSfx();
   main().innerHTML = cab('clicker', `<div class="clk"><div class="clk-main"><div class="clk-sp"><b id="spN"></b><span>sparks</span><small id="spRate"></small></div>
-      <div class="crwrap"><button class="crystal" id="crystal" aria-label="Mine the crystal"><i></i></button><span class="clk-combo" id="clkCombo"></span></div>
+      <div class="crwrap"><canvas class="clk-bk" aria-hidden="true"></canvas><button class="crystal" id="crystal" aria-label="Mine the crystal"><i></i></button><canvas class="clk-fr" aria-hidden="true"></canvas><span class="clk-combo" id="clkCombo"></span></div>
       <button class="btn neon" id="refine"></button><p class="muted small">Sparks build up while the site is open, on any page.</p></div>
       <div class="clk-ups" id="ups"><h3>⚡ Power-ups</h3>${UPS.map((u) => `<button class="clk-up" data-up="${u[0]}"><em>${u[5]}</em><b>${u[1]}</b><span>${u[2]}</span><span class="clk-lv"><small></small><span>${'<i></i>'.repeat(10)}</span></span><strong></strong></button>`).join('')}</div></div>`);
   const ups = $$('.clk-up');
@@ -322,7 +401,7 @@ function gClicker() {
   };
   const onSparks = () => { if ($('#spN')) draw(); };
   let cmb = 0, lastT = 0, cmbT = 0;
-  document.addEventListener('sparks', onSparks); arcCleanup = () => { document.removeEventListener('sparks', onSparks); clearTimeout(cmbT); };
+  document.addEventListener('sparks', onSparks); const crew = clkCrew(k); arcCleanup = () => { document.removeEventListener('sparks', onSparks); clearTimeout(cmbT); crew.stop(); };
   const wrap = $('.crwrap'), cr = $('#crystal'), cbox = $('#clkCombo');
   cr.onclick = (e) => {
     const g = perClick(), now = performance.now(); k.sp += g; k.tot += g; draw();
@@ -371,7 +450,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '22.4.1';
+const APP_VERSION = '22.5';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });

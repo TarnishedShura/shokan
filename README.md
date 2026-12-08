@@ -345,6 +345,9 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Pack speed on phones/tablets:** while the pack wheel spins, the blend-mode shine layers and glow switch off (back when it stops), and only the front pack's shine updates. Big-pack summaries build 20 cards up front instead of 40, and off-screen cards skip drawing. The card-pause observer now scans once per frame.
 - **Support roles in card battles:** non-fighters whose Heart beats all their fighting ratings (and are under 60 in all of them) get a support skill instead: 💚 Heal (most hurt ally), 🔰 Barrier (team shield, 2 rounds), 📣 Rally (+40% damage and +35 energy to allies), 🌀 Distract (enemies lose energy and often miss). They build energy faster with high Heart. Balanced with bot-vs-bot sims: a support in the 5th slot now wins 43–51% against an equal-power fighter (non-fighters used to win about 34%).
 
+## v22.5 — Shard Clicker crew
+- Every power-up now appears around the crystal and works: pickaxes orbit and tap in (up to 24), miners swing on the floor (up to 8), neon drills bite into the base (up to 4), glowing torii stand behind it (up to 3). Past the cap a ×N badge shows the real count. Newly bought helpers scale in; passive income puffs sparks into the crystal each second.
+
 ## v22.4 — side dressing for wide screens
 - Each room paints props into the extra side space: Dojo banners, bokken rack and taiko; Draft Hall pillars, palms, sconces and tables (floor tiles now reach the edges); Arcade claw machine and a spare cabinet; Daily kiosk bookshelves, lanterns and sake barrels; Notice Board flyers, street lamp, bike and bin; Sets wall extra lanterns and a stone tōrō; Forge tool rack, anvil, chains and barrel.
 
