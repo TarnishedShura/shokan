@@ -277,7 +277,7 @@ function pageTower(arg) {
   main().innerHTML = `<div class="tw2 sig-${P.sig}" id="tw2"><div class="tw-col">
     <div class="tw-view"><div class="tw-lay" data-l="sky"></div><div class="tw-lay" data-l="far"></div><div class="tw-lay" data-l="world"><div class="tw-dom"></div></div><div class="tw-lay tw-fgl" data-l="fg"></div><canvas class="tw-dyn"></canvas><i class="tw-red"></i></div>
     <div class="tw-top"><a class="tw-back" href="#/battle" aria-label="Back to Battle">←</a><div class="tw-title"><b>${P.kanji}</b><span>${P.name.toUpperCase()}</span></div>
-      <div class="tw-towers">${Array.from({ length: twTop() }, (_, i) => `<a class="chip${i + 1 === k ? ' on' : ''}" href="#/battle/tower/${i + 1}">${i + 1 < twTop() ? '✓ ' : ''}${i + 1}</a>`).join('')}</div>
+      <div class="tw-towers">${twTop() > 1 ? Array.from({ length: twTop() }, (_, i) => `<a class="chip${i + 1 === k ? ' on' : ''}" href="#/battle/tower/${i + 1}" aria-label="Tower ${i + 1}">${i + 1 < twTop() ? '✓ ' : ''}T${i + 1}</a>`).join('') : ''}</div>
       <button class="tw-tix" id="twTix" type="button"></button></div>
     <div class="tw-buffs" id="twBuffs"></div>
     <div class="tw-bot" id="twBot"></div><div class="tw-ov" id="twOv"></div></div></div>`;
