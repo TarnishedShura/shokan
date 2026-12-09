@@ -16,7 +16,7 @@ async function fbInit() {
     for (const m of ['app', 'auth', 'firestore']) await loadJS(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`);
     fb = window.firebase; fb.initializeApp(EMU ? EMU_CFG : FB_CFG); auth = fb.auth(); db = fb.firestore();
     if (EMU) { auth.useEmulator('http://localhost:9099', { disableWarnings: true }); db.useEmulator('localhost', 8080); }
-    auth.getRedirectResult().catch(() => {});
+    auth.getRedirectResult().catch((e) => { if (e?.code && !/no-auth-event/.test(e.code)) toast('Sign-in didn’t finish. Try again, or open the site in Safari or Chrome.', true); });
     loadRatingOverrides();
     auth.onAuthStateChanged(async (u) => {
       unsub.forEach((f) => f()); unsub = []; me = u; prof = null; friends = []; inbox = { req: [], tradesIn: [], tradesOut: [] };
@@ -26,10 +26,29 @@ async function fbInit() {
     if (EMU) window.__shokanTest = { signIn: (email) => auth.createUserWithEmailAndPassword(email, 'test1234').catch(() => auth.signInWithEmailAndPassword(email, 'test1234')), signOut: () => auth.signOut() };
   } catch (e) { fbErr = 'Couldn’t reach the online service. Check your connection.'; fbReady = true; acctChip(); }
 }
+// apps like TikTok, Instagram and the Google app open links in their own browser, where Google sign-in is blocked
+const inAppBrowser = () => /GSA\/|FBAN|FBAV|Instagram|musical_ly|Bytedance|TikTok|Snapchat|Line\/|Twitter|Discord/i.test(navigator.userAgent);
+function inAppHelp() {
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal beta" role="dialog" aria-modal="true"><h2 style="margin:0">Open in your browser to sign in</h2>
+    <p>Google sign-in doesn't work inside this app's built-in browser. Open SHŌKAN in Safari or Chrome to sign in. You can keep playing here without an account, and your progress saves on this device.</p>
+    <div class="row"><button class="btn neon" data-copy>Copy link</button><button class="btn" data-x>Close</button></div>
+    <p class="muted small">Tip: tap ••• or the share icon, then "Open in browser".</p></div>`;
+  document.body.append(bg);
+  bg.addEventListener('click', async (e) => {
+    if (e.target === bg || e.target.closest('[data-x]')) bg.remove();
+    if (e.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(location.origin + location.pathname); toast('Link copied. Paste it in Safari or Chrome.'); } catch { toast(location.origin + location.pathname); } }
+  });
+}
 async function signIn() {
+  if (inAppBrowser()) return inAppHelp();
   const p = new fb.auth.GoogleAuthProvider();
   try { await auth.signInWithPopup(p); }
-  catch (e) { if (/popup|operation-not-supported/.test(e.code || '')) await auth.signInWithRedirect(p); else toast(e.message, true); }
+  catch (e) {
+    if (/popup-closed|cancelled-popup/.test(e.code || '')) return;
+    if (/popup-blocked|operation-not-supported/.test(e.code || '')) { try { await auth.signInWithRedirect(p); } catch (e2) { toast(e2.message, true); } }
+    else toast(e.message, true);
+  }
 }
 function acctChip() {
   let b = $('#acctBtn');
