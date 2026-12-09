@@ -154,7 +154,9 @@ function colItems() {
     if (col.fav && !anyFav(o)) continue;
     out.push({ c, fin, count, fav: anyFav(o), last: o.last });
   }
-  const s = { rarity: (a, b) => b.c.t - a.c.t || a.c.rank - b.c.rank, rank: (a, b) => a.c.rank - b.c.rank, recent: (a, b) => (b.last || 0) - (a.last || 0) || a.c.rank - b.c.rank,
+  // rarest = the real odds of the copy you hold: the card's drop chance times its finish chance
+  const odds = (x) => x.c.p * FIN[x.fin && FIN[x.fin] ? x.fin : 'n'].p;
+  const s = { rarity: (a, b) => odds(a) - odds(b) || b.c.t - a.c.t || a.c.rank - b.c.rank, rank: (a, b) => a.c.rank - b.c.rank, recent: (a, b) => (b.last || 0) - (a.last || 0) || a.c.rank - b.c.rank,
     copies: (a, b) => (b.count || 0) - (a.count || 0) || a.c.rank - b.c.rank, name: (a, b) => a.c.name.localeCompare(b.c.name) }[col.sort];
   return out.sort(s);
 }
