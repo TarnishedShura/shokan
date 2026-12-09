@@ -55,7 +55,7 @@ async function openPacks(n) {
 async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped) {
   const order = cards.map((x, i) => ({ ...x, i })).sort((a, b) => a.c.t - b.c.t || FIN[a.fin].i - FIN[b.fin].i || b.c.rank - a.c.rank); // rarest last
   const row = document.createElement('div'); row.className = 'reveal';
-  row.innerHTML = order.map((x) => `<div class="slot"><div class="flip pre-${x.c.t}" style="--tc:${TIER_HEX[x.c.t]}" tabindex="0" role="button" aria-label="Reveal card"><div class="face">${backHTML()}</div><div class="face front">${cardHTML(x.c, { fin: x.fin, tag: 'div' })}</div></div>
+  row.innerHTML = order.map((x) => `<div class="slot"><div class="flip pre-${x.c.t}" style="--tc:${TIER_HEX[x.c.t]}" tabindex="0" role="button" aria-label="Reveal card"><div class="face">${backHTML()}</div><div class="face front" style="visibility:hidden">${cardHTML(x.c, { fin: x.fin, tag: 'div' })}</div></div>
     <div class="tagline">${x.bounty ? '<span class="tag bounty">🎯 BOUNTY</span>' : ''}${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}${(x.fin !== 'n' ? `<span class="tag fin-${x.fin}${x.fin === 'h' ? ' holo' : ''}">${FIN[x.fin].name.toUpperCase()}</span>` : '')}${setTag(x.c)}</div></div>`).join('');
   const slots = $$('.slot', row);
   slots.forEach((s) => (s.style.visibility = 'hidden'));
@@ -92,6 +92,9 @@ async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped) {
     const el = $('.flip', s);
     const body = physBody(el, (b) => {
       el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0) rotate(${b.rz}deg) rotateX(${b.ty}deg) rotateY(${b.f + b.tx}deg)`;
+      // iOS Safari can ignore backface-visibility (a mirrored back shows instead of the face), so show only the side facing you
+      const facing = Math.cos(b.ty * Math.PI / 180) * Math.cos((b.f + b.tx) * Math.PI / 180), fs = el.children;
+      if (fs[0]) fs[0].style.visibility = facing >= 0 ? 'visible' : 'hidden'; if (fs[1]) fs[1].style.visibility = facing < 0 ? 'visible' : 'hidden';
       const c = $('.face.front .card', el), sx = Math.sin((b.f + b.tx) * Math.PI / 180), sy = Math.sin(b.ty * Math.PI / 180);
       if (c) { c.style.setProperty('--mx', `${50 + sx * 80}%`); c.style.setProperty('--my', `${40 - sy * 80}%`); c.style.setProperty('--fx', `${50 + sx * 60}%`); c.style.setProperty('--fy', `${50 - sy * 60}%`); }
     });
