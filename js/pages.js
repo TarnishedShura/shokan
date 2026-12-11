@@ -119,7 +119,7 @@ let shopRT = 0; addEventListener('resize', () => { clearTimeout(shopRT); shopRT 
 function pageHome() {
   const stacks = ownedStacks();
   const latest = [...stacks].sort((a, b) => b.last - a.last).slice(0, 16);
-  const best = [...stacks].sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank).slice(0, 16);
+  const best = [...stacks].sort((a, b) => a.c.p * FIN[a.fin].p - b.c.p * FIN[b.fin].p || b.c.t - a.c.t || a.c.rank - b.c.rank).slice(0, 16);
   const near = SETS.map((s) => ({ s, got: setProgress(s) })).filter((x) => x.got && x.got < x.s.members.length).sort((a, b) => b.got / b.s.members.length - a.got / a.s.members.length || b.s.members.length - a.s.members.length).slice(0, 4);
   main().innerHTML = `${heroHTML()}${todayHTML()}<div class="section">${statsHTML()}</div>
     ${latest.length ? `<section class="section"><div class="sec-head"><h2>Latest pulls</h2><a href="#/collection?sort=recent">See all →</a></div><div class="scroller">${latest.map((x) => cardHTML(x.c, x)).join('')}</div></section>
