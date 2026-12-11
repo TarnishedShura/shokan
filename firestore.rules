@@ -133,6 +133,17 @@ service cloud.firestore {
         && request.resource.data.packs is number && request.resource.data.page is string && request.resource.data.page.size() <= 40
         && request.resource.data.t == request.time;
     }
+    // beta: crash reports, at most 10 per browser
+    match /pterr/{id} {
+      allow read: if owner();
+      allow create: if id.matches('^[a-z0-9]{4,12}_[0-9]$')
+        && request.resource.data.keys().hasOnly(['msg', 'stack', 'page', 'v', 'w', 'b', 't'])
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 600
+        && request.resource.data.page is string && request.resource.data.page.size() <= 40
+        && request.resource.data.v is string && request.resource.data.v.size() <= 12 && request.resource.data.w in ['phone', 'tablet', 'desktop']
+        && request.resource.data.b is string && request.resource.data.b.size() <= 40 && request.resource.data.t == request.time;
+    }
     match /config/{doc} {
       allow read: if true;
       allow write: if signedIn() && get(/databases/$(database)/documents/usernames/tarnishedshura).data.uid == me();

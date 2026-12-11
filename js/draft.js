@@ -65,6 +65,8 @@ function drSeq(rng = Math.random, ver = DR_VER) {
 const drBonus = (c) => lvlOf(own(c)); // +1 per ★ level of your copy (0 if you don't own it)
 const drVal = (id, i, bonus) => { const c = BY_ID.get(id); return c ? rateOf(c).v[i] + Math.max(0, Math.min(5, bonus?.[i] || 0)) : 0; };
 const drScore = (picks, bonus) => (picks || []).reduce((a, id, i) => a + drVal(id, i, bonus), 0);
+const drAfter = (ms) => new Promise((r) => setTimeout(r, ms));
+const drFail = (e) => { console.error(e); if (typeof ptErr === 'function') ptErr('Draft: ' + (e?.message || e), e?.stack); };
 function botDraft(lv, seq, n = drN(DR_VER)) {
   const slots = Array(n).fill(null), order = [], N = BOTS[lv].noise; let idx = 0, rr = false;
   while (slots.includes(null)) {
@@ -216,7 +218,7 @@ function drPlay(o) {
     let style = null;
     if (mode === 'full' && f && splashes < 2) { style = f.style; splashes++; }
     else if (mode === 'full' && N > 6 && !bumShown && bumV >= 90) { style = 'bum'; bumShown = true; }
-    if (style) { busy = true; await CINE.splash(cineChar(c), style, { board: boardStyle(), keep: true }); if (!alive()) return; CINE.audio.music('tense'); }
+    if (style) { busy = true; try { await Promise.race([CINE.splash(cineChar(c), style, { board: boardStyle(), keep: true }), drAfter(15000).then(() => { throw new Error('draft splash timed out'); })]); } catch (e) { drFail(e); } if (!alive()) return; CINE.audio.music('tense'); }
     if (onStage) { showRoll(); busy = false; CINE.audio.flip(); return; }
     draw(true); busy = false; CINE.audio.flip();
     if (innerWidth < 900) $('.dr-center')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -232,14 +234,19 @@ function drPlay(o) {
   };
   const place = async (i) => {
     if (busy || slots[i] || done()) return; busy = true;
+    try { await place1(i); } catch (e) { drFail(e); if (alive() && !done()) { busy = false; try { onStage ? showRoll() : draw(true); } catch {} } }
+  };
+  const place1 = async (i) => {
     const from = $('.dr-cardwrap .card'), pc = o.seq[idx];
     slots[i] = pc.id; idx++; flipAt = placedN();
-    if (onStage) { CINE.idle(false); await BDc.place(i, pc.img); if (!alive()) return; syncStage(); if (done()) BDc.roll(null); }
+    if (onStage) { CINE.idle(false); await Promise.race([BDc.place(i, pc.img), drAfter(5000)]); if (!alive()) return; syncStage(); if (done()) BDc.roll(null); }
     else { draw(false); fly(from, i); }
     if (done()) { await wait(900); if (!alive()) return; live = false; removeEventListener('keydown', key); arcCleanup = null; o.onDone(slots.slice(), o.bonus ? slots.map((id) => drBonus(BY_ID.get(id))) : []); return; }
     if (!onStage) await wait(420); if (!alive()) return; flipAt = -1; await roll();
   };
-  const reroll = () => { if (busy || rr || done()) return; rr = true; idx++; roll(); };
+  const reroll = () => { if (busy || rr || done()) return; rr = true; idx++; roll().catch((e) => { drFail(e); busy = false; }); };
+  // safety net: if a pick stays locked for 20s, log it and unlock
+  let stuckAt = 0; const guard = setInterval(() => { if (!live || !alive()) return clearInterval(guard); if (!busy || done()) { stuckAt = 0; return; } if (!stuckAt) stuckAt = Date.now(); else if (Date.now() - stuckAt > 20000) { stuckAt = 0; drFail(new Error('draft pick stuck for 20s')); busy = false; try { onStage ? showRoll() : draw(true); } catch {} } }, 1000);
   const key = (e) => { if (e.target.closest('input, textarea')) return; const k = +e.key; if (k >= 1 && k <= N) place(k - 1); else if (e.key === 'r' || e.key === 'R') reroll(); };
   addEventListener('keydown', key); sfx.music({ on: false });
   arcCleanup = () => { live = false; removeEventListener('keydown', key); CINE.close(true); CINE.audio.stop(0.3); musicSync(); };

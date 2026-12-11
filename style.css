@@ -1983,3 +1983,4 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 .mem-front { visibility: hidden; transition: visibility 0s 0.17s; } .mem-card.up .mem-front { visibility: visible; }
 .dr-flip > .dr-back { transition: transform 0.5s, visibility 0s 0.25s; } .dr-row.on .dr-back { visibility: hidden; }
 .dr-flip > .dr-front { visibility: hidden; transition: transform 0.5s, visibility 0s 0.25s; } .dr-row.on .dr-front { visibility: visible; }
+.pt-stack { white-space: pre-wrap; word-break: break-all; font-size: 11px; opacity: 0.7; margin: 4px 0 6px; max-height: 120px; overflow: auto; }

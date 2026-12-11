@@ -40,6 +40,23 @@ addEventListener('hashchange', () => { ptPage(); ptCheck(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { ptDirty = true; ptLastSend = 0; ptSend(true); } });
 setTimeout(() => { ptPage(); ptCheck(); ptSend(true); }, 6000);
 
+// ---------- crash log: up to 10 different errors per browser, with the screen they happened on ----------
+const ERR_KEY = 'shokan-err';
+const errSeen = (() => { try { return JSON.parse(localStorage.getItem(ERR_KEY)) || []; } catch { return []; } })();
+const ptBrowser = () => { const u = navigator.userAgent, b = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Other';
+  const os = /iPhone|iPad|iPod/.test(u) || (/Mac/.test(u) && navigator.maxTouchPoints > 1) ? 'iOS' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'ChromeOS' : 'Other';
+  return `${b} · ${os}`; };
+function ptErr(msg, stack) {
+  msg = String(msg || 'unknown error').replace(/\s+/g, ' ').slice(0, 300);
+  if (errSeen.includes(msg) || errSeen.length >= 10) return;
+  errSeen.push(msg); try { localStorage.setItem(ERR_KEY, JSON.stringify(errSeen)); } catch {}
+  if (!ptOn()) return;
+  db.doc(`pterr/${DEV}_${errSeen.length - 1}`).set({ msg, stack: String(stack || '').replace(/https?:\/\/[^\s)]*\//g, '').slice(0, 600), page: (location.hash || '#/').slice(0, 40),
+    v: String(APP_VERSION).slice(0, 12), w: ptDevice(), b: ptBrowser(), t: fb.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+}
+addEventListener('error', (e) => { if (e.message) ptErr(e.message, e.error?.stack || `${e.filename || ''}:${e.lineno || ''}`); });
+addEventListener('unhandledrejection', (e) => { const r = e.reason; ptErr(r?.message || String(r), r?.stack); });
+
 // ---------- the Beta chip: About + feedback ----------
 const FB_Q = [
   ['fun', 'How fun was it?', [[1, '😴'], [2, '😐'], [3, '🙂'], [4, '😄'], [5, '🤩']]],
@@ -98,8 +115,8 @@ const ptWhere = (h) => { const k = (h || '#/').replace(/^#\/?/, '').split(/[/?]/
 async function pageBetaStats() {
   main().innerHTML = '<div class="page-head"><h1>Playtest stats</h1></div><p class="muted">Loading…</p>';
   if (!isDev() || !db) { main().innerHTML = '<p class="muted">Sign in as the owner to see playtest stats.</p>'; return; }
-  let ps = [], fs = [];
-  try { [ps, fs] = await Promise.all(['pt', 'ptfb'].map((c) => db.collection(c).get().then((q) => q.docs.map((d) => ({ id: d.id, ...d.data() }))))); }
+  let ps = [], fs = [], es = [];
+  try { [ps, fs, es] = await Promise.all(['pt', 'ptfb', 'pterr'].map((c) => db.collection(c).get().then((q) => q.docs.map((d) => ({ id: d.id, ...d.data() }))))); }
   catch (e) { main().innerHTML = `<p class="muted">Couldn’t load: ${esc(e.message)}. Are the new Firestore rules published?</p>`; return; }
   const n = ps.length, pct = (k) => (n ? Math.round((100 * k) / n) : 0), med = (a) => { const s = a.filter((x) => x != null).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : '—'; };
   const back = (d) => ps.filter((p) => { const f = new Date(p.first).toISOString().slice(0, 10); return p.days?.some((x) => (new Date(x) - new Date(f)) / 864e5 >= d); }).length;
@@ -116,6 +133,9 @@ async function pageBetaStats() {
     <section class="section"><h2>How far they got</h2><p class="muted small">Share of testers reaching each step, and the median minutes after their first visit.</p>
       <div class="pt-funnel">${steps.map((k) => { const h = ps.filter((p) => p.steps?.[k] != null); return `<div><span>${k}</span><i style="--p:${pct(h.length)}%"></i><b>${pct(h.length)}%</b><small>${med(h.map((p) => p.steps[k]))} min</small></div>`; }).join('')}</div></section>
     <section class="section"><h2>Pages visited</h2><div class="pt-funnel">${PT_PAGES.map((k) => { const h = ps.filter((p) => p.pages?.[k] != null).length; return `<div><span>${k}</span><i style="--p:${pct(h)}%"></i><b>${pct(h)}%</b></div>`; }).join('')}</div></section>
+    <section class="section"><h2>Crashes and freezes (${es.length})</h2>${es.length ? `<div class="pt-fb">${es.sort((a, b) => (b.t?.seconds || 0) - (a.t?.seconds || 0)).map((e) => `<div>
+        <p><b>${esc(e.msg)}</b></p>${e.stack ? `<pre class="pt-stack">${esc(e.stack)}</pre>` : ''}
+        <small class="muted">${e.t?.seconds ? new Date(e.t.seconds * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' : ''}on ${ptWhere(e.page)} · ${esc(e.b || '')} · ${esc(e.w || '')} · v${esc(e.v || '')}</small></div>`).join('')}</div>` : '<p class="muted">None reported.</p>'}</section>
     <section class="section"><h2>Feedback (${fs.length})</h2>
       <div class="pt-sum"><span>Average fun <b>${avg('fun')} / 5</b></span><span>Knew what to do next <b>${cnt('clear', 'yes')} yes · ${cnt('clear', 'mostly')} mostly · ${cnt('clear', 'no')} no</b></span><span>Would come back tomorrow <b>${cnt('again', 'yes')} yes · ${cnt('again', 'maybe')} maybe · ${cnt('again', 'no')} no</b></span></div>
       <div class="pt-fb">${fs.sort((a, b) => (b.t?.seconds || 0) - (a.t?.seconds || 0)).map((f) => `<div>
