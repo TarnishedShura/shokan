@@ -306,6 +306,7 @@ function wireViewer(box) {
 
 // ---------- character popup ----------
 function openChar(id, preferFin) {
+  let moreOpen = false;
   const c = BY_ID.get(id); if (!c) return;
   sfx.unlock(); sfx.tap();
   const bg = document.createElement('div'); bg.className = 'modal-bg';
@@ -323,16 +324,20 @@ function openChar(id, preferFin) {
         <dt>You own</dt><dd>${tot(o) ? `${fmt(tot(o))} ${tot(o) > 1 ? 'copies' : 'copy'}<div class="muted small">${fmt(Math.round(points(c)))} pts · first pulled ${dateStr(o.first / 1000)}</div>` : 'None yet'}</dd>
         ${setOk ? `<dt>Set</dt><dd>${setProgress(s)} / ${s.members.length} collected${S.setsDone[s.id] ? ' · <span style="color:var(--yellow)">complete</span>' : ''}</dd>` : ''}</dl>
         ${tot(o) ? `<div class="owned-row">${FINS.filter((f) => o[f.k]).map((f) => `<button class="btn sm${f.k === fin ? ' cyan' : ''}" data-show="${f.k}" aria-pressed="${f.k === fin}">${f.name}${o[f.k] > 1 ? ' ×' + o[f.k] : ''}</button>`).join('')}</div>` : ''}
-        <div class="owned-row">${tot(o) ? `<button class="btn sm" data-fav="${fin}" aria-pressed="${!!o.fav[fin]}">${o.fav[fin] ? '★' : '☆'} Favorite this ${FIN[fin].name.toLowerCase()}</button>` : ''}
-          ${tot(o) ? `<button class="btn sm" data-pin aria-pressed="${pinned(c.id, fin)}">${pinned(c.id, fin) ? '📌 On your shelf' : '📌 Add to showcase'}</button>` : ''}
-          ${tot(o) ? '<button class="btn sm" data-inspect>⛶ Inspect</button><button class="btn sm" data-gift>🎁 Send to a friend</button><button class="btn sm" data-avatar>🖼 Make avatar</button><button class="btn sm" data-sharec>🔗 Share</button>' : `<button class="btn sm neon" data-craft>⚒ Craft for ${fmt(CRAFT[c.t])} 欠片</button>`}
-          ${bountyControls(c)}<a class="btn sm" href="#/feedback?card=${c.id}&fin=${fin}" data-closemodal>⚑ Report</a><a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div><div class="giftbox"></div>${trainHTML(c)}${isDev() ? devRateHTML(c) : ''}</div></div>`;
+        <div class="owned-row acts">${tot(o) ? `<button class="btn sm" data-fav="${fin}" aria-pressed="${!!o.fav[fin]}" title="Favorite this ${FIN[fin].name.toLowerCase()}">${o.fav[fin] ? '★ Favorited' : '☆ Favorite'}</button>
+          <button class="btn sm" data-pin aria-pressed="${pinned(c.id, fin)}" title="Show it on your profile shelf">${pinned(c.id, fin) ? '📌 On shelf' : '📌 Showcase'}</button>
+          <button class="btn sm" data-gift>🎁 Send</button><button class="btn sm" data-sharec>🔗 Share</button>` : `<button class="btn sm neon" data-craft>⚒ Craft for ${fmt(CRAFT[c.t])} 欠片</button>`}
+          <details class="more-acts"${moreOpen ? ' open' : ''}><summary class="btn sm">⋯ More</summary><div class="more-pop">
+            ${tot(o) ? '<button class="btn sm" data-inspect>⛶ Inspect</button><button class="btn sm" data-avatar>🖼 Make avatar</button>' : ''}${bountyControls(c)}
+            <a class="btn sm" href="#/feedback?card=${c.id}&fin=${fin}" data-closemodal>⚑ Report</a><a class="btn sm" href="https://anilist.co/character/${c.id}" target="_blank" rel="noopener">AniList ↗</a></div></details></div><div class="giftbox"></div>${trainHTML(c)}${isDev() ? devRateHTML(c) : ''}</div></div>`;
     $('.close', bg).onclick = closeM;
     $$('[data-closemodal]', bg).forEach((a) => (a.onclick = closeM));
     $$('[data-fav]', bg).forEach((b) => (b.onclick = () => { const k = b.dataset.fav; o.fav[k] = !o.fav[k]; persist(); sfx.tap(); render(); }));
     $$('[data-show]', bg).forEach((b) => (b.onclick = () => { preferFin = b.dataset.show; sfx.flip(); render(); }));
     $$('[data-pin]', bg).forEach((b) => (b.onclick = () => { togglePin(c.id, fin); sfx.tap(); render(); }));
     $('[data-inspect]', bg)?.addEventListener('click', () => inspect(c, fin));
+    $('.more-acts', bg)?.addEventListener('toggle', (e) => { const d = e.target; moreOpen = d.open; if (d.open) { const r = d.getBoundingClientRect(); d.classList.toggle('right', r.left > innerWidth / 2); } });
+    if (!bg._more) bg._more = 1, bg.addEventListener('click', (e) => { const d = $('.more-acts[open]', bg); if (d && !d.contains(e.target)) d.open = false; });
     wireBounty(bg, c, render); fillBio(bg, c); if (isDev()) wireDevRate(bg, c); wireTrain(bg, c, render); $('[data-sharec]', bg)?.addEventListener('click', () => shareCard(c, fin));
     $('[data-avatar]', bg)?.addEventListener('click', () => setAvatar(c, fin));
     $('[data-craft]', bg)?.addEventListener('click', () => { if (craft(c)) render(); });

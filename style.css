@@ -1984,3 +1984,14 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 .dr-flip > .dr-back { transition: transform 0.5s, visibility 0s 0.25s; } .dr-row.on .dr-back { visibility: hidden; }
 .dr-flip > .dr-front { visibility: hidden; transition: transform 0.5s, visibility 0s 0.25s; } .dr-row.on .dr-front { visibility: visible; }
 .pt-stack { white-space: pre-wrap; word-break: break-all; font-size: 11px; opacity: 0.7; margin: 4px 0 6px; max-height: 120px; overflow: auto; }
+/* card info: one row of actions, the rest under More */
+.more-acts { display: inline-block; position: relative; }
+.more-acts > summary { list-style: none; cursor: pointer; }
+.more-acts > summary::-webkit-details-marker { display: none; }
+.more-acts[open] > summary { border-color: var(--cyan); color: var(--cyan); }
+.more-pop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 6; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: max-content; max-width: min(300px, 86vw);
+  padding: 8px; border-radius: 12px; background: #15122a; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 12px 32px rgba(0,0,0,0.55); animation: morePop 0.14s ease-out; }
+.more-acts.right .more-pop { left: auto; right: 0; }
+.more-pop .btn, .more-pop .hunt-pick { justify-content: flex-start; text-align: left; }
+.more-pop .hunt-pick { display: flex; gap: 6px; }
+@keyframes morePop { from { opacity: 0; translate: 0 -4px; } }
