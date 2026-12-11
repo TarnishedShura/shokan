@@ -20,7 +20,10 @@ async function openPacks(n) {
   skip.then(() => (skipped = true));
   const pause = (ms) => Promise.race([wait(ms), skip]);
   $('#skipBtn', ov).onclick = () => { sfx.tap(); skipNow(); };
-  const close = () => { fx.stop(); ov.remove(); document.body.style.overflow = ''; opening = false; route(); SCENE.wake(); if (achQueue.length) flushAch(); const ups = cards.filter((x) => x.lvUp), maxed = ups.filter((x) => x.lvUp === 5).length; if (ups.length) setTimeout(() => toast(`★ ${fmt(ups.length)} card${ups.length > 1 ? 's' : ''} leveled up${maxed ? ` · ${maxed} hit 5★!` : ''}`), 400); };
+  // following any link out of the pack screen (Report, a set, Friends) closes it too
+  const onHash = () => { if (ov.isConnected) close(); };
+  addEventListener('hashchange', onHash);
+  const close = () => { removeEventListener('hashchange', onHash); fx.stop(); ov.remove(); document.body.style.overflow = ''; opening = false; route(); SCENE.wake(); if (achQueue.length) flushAch(); const ups = cards.filter((x) => x.lvUp), maxed = ups.filter((x) => x.lvUp === 5).length; if (ups.length) setTimeout(() => toast(`★ ${fmt(ups.length)} card${ups.length > 1 ? 's' : ''} leveled up${maxed ? ` · ${maxed} hit 5★!` : ''}`), 400); };
   const stage = $('.stage-pack', ov), packBody = physBody($('.pack', stage), packRender);
   ov.addEventListener('pointerleave', () => packBody.rest());
 
@@ -335,7 +338,7 @@ function openChar(id, preferFin) {
     $('[data-craft]', bg)?.addEventListener('click', () => { if (craft(c)) render(); });
     $('[data-gift]', bg)?.addEventListener('click', () => {
       const box = $('.giftbox', bg);
-      if (!signedIn()) { box.innerHTML = '<div class="gift"><span class="muted">Sign in on the <a href="#/friends" data-closemodal>Friends</a> tab to send cards to friends.</span></div>'; $$('[data-closemodal]', box).forEach((a) => (a.onclick = closeM)); return; }
+      if (!signedIn()) { box.innerHTML = '<div class="gift"><span class="muted">Sign in on the <a href="#/friends" data-closemodal>Friends</a> tab to send cards to friends.</span></div>'; $$('[data-closemodal]', box).forEach((a) => (a.onclick = closeM)); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); toast('Sign in on the Friends tab to send cards'); return; }
       box.innerHTML = friends.length ? `<div class="gift"><b>Send ${esc(c.name)} to…</b><div class="row">${friends.map((f) => `<a class="btn sm" href="#/trade/${f.uid}?give=${c.id}.${fin}" data-closemodal>${avHTML(f.look, f.name)} ${esc(f.name)}</a>`).join('')}</div><span class="muted small">Opens a trade with this card added. Leave their side empty to send it as a gift.</span></div>` : '<div class="gift"><span class="muted">Add friends on the Friends tab first.</span></div>';
       $$('[data-closemodal]', box).forEach((a) => (a.onclick = closeM));
     });
