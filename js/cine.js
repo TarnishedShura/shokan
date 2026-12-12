@@ -512,7 +512,9 @@ const CINE = (() => {
   async function splash1(c, style) {
     idle(false); await preload([c.img]);
     CA.music(style === 'gag' || style === 'bum' ? 'soft' : 'full');
-    try { await splashFx(c, style); } catch (e) { if (e !== SKIP) throw e; }
+    // a skip can land before the splash slides out: clear its scene too, or it sits over the board and eats every tap
+    const had = new Set(scenes.children);
+    try { await splashFx(c, style); } catch (e) { if (e !== SKIP) throw e; } finally { [...scenes.children].forEach((x) => had.has(x) || x.remove()); }
     timers.splice(0).forEach(clearTimeout); clearFx(); if (skipped) rearm(); if (BD) CA.music('tense');
   }
 
