@@ -804,7 +804,7 @@
   function profileRoom() {
     const st = stats(), b = btS(), lk = look(), name = signedIn() ? prof.name : 'Guest', ach = Object.keys(S.ach || {}).length;
     const tc = THEME[lk.banner] || THEME.neon, dp = dayPart();
-    const ownedTop = () => CHARS.filter((c) => have(c)).sort((x, y) => y.t - x.t || x.rank - y.rank);
+    const ownedTop = () => CHARS.filter((c) => have(c)).map((c) => ({ c, fin: bestFin(own(c)) })).sort((x, y) => copyOdds(x) - copyOdds(y) || y.c.t - x.c.t || x.c.rank - y.c.rank).map((x) => x.c);
     const pins = (S.showcase || []).map((x) => ({ c: BY_ID.get(x.id), f: x.f })).filter((x) => x.c);
     const favs = [...pins, ...ownedTop().filter((c) => !pins.some((p) => p.c === c)).map((c) => ({ c, f: bestFin(own(c)) }))].slice(0, 3);
     const seen = new Set(), best = [...(S.best || []).map((x) => ({ c: BY_ID.get(x.id), f: x.f || 'n' })), ...ownedTop().map((c) => ({ c, f: bestFin(own(c)) }))].filter((x) => x.c && !seen.has(x.c.id) && seen.add(x.c.id)).slice(0, 6);
