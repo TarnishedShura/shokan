@@ -117,6 +117,8 @@ const FIN = Object.fromEntries(FINS.map((f, i) => [f.k, { ...f, i }]));
 FIN.n.p = 1 - FINS.reduce((a, f) => a + f.p, 0);
 const rollFin = (boost = 1, holo2 = false) => { let r = Math.random(); for (let i = FINS.length - 1; i > 0; i--) { const q = FINS[i].p * boost * (holo2 && i === 1 ? 2 : 1); if (r < q) return FINS[i].k; r -= q; } return 'n'; };
 const tot = (o) => (o ? o.n + o.h + o.fa + o.alt + o.sig + (o.fas || 0) : 0);
+// the real chance of a copy: this card, in this finish
+const copyOdds = (x) => x.c.p * FIN[x.fin].p;
 const bestFin = (o) => { for (let i = FINS.length - 1; i > 0; i--) if (o?.[FINS[i].k]) return FINS[i].k; return 'n'; };
 const anyFav = (o) => !!o && Object.values(o.fav || {}).some(Boolean);
 const altStyle = (c) => (c.id % 2 ? 'noir' : 'neon');

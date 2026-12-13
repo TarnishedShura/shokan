@@ -48,7 +48,7 @@ async function openPacks(n) {
     stage.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-30px) scale(1.15)', opacity: 0 }], { duration: 420, fill: 'forwards' });
     fx.burst(...centerOf(stage), tierColors(best), 90);
     sfx.whoosh(); await pause(350);
-    const big = cards.filter((x) => isSpecial(x, n)).sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank);
+    const big = cards.filter((x) => isSpecial(x, n)).sort((a, b) => copyOdds(a) - copyOdds(b) || b.c.t - a.c.t || a.c.rank - b.c.rank);
     if (n >= 10 && S.settings.montage && !skipped) await montage(ov, cards, fx, skip);
     for (const x of big) { if (skipped) break; await specialReveal(ov, x, fx, skip); }
   }
@@ -56,7 +56,7 @@ async function openPacks(n) {
 }
 
 async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped) {
-  const order = cards.map((x, i) => ({ ...x, i })).sort((a, b) => a.c.t - b.c.t || FIN[a.fin].i - FIN[b.fin].i || b.c.rank - a.c.rank); // rarest last
+  const order = cards.map((x, i) => ({ ...x, i })).sort((a, b) => copyOdds(b) - copyOdds(a) || a.c.t - b.c.t || b.c.rank - a.c.rank); // rarest last
   const row = document.createElement('div'); row.className = 'reveal';
   row.innerHTML = order.map((x) => `<div class="slot"><div class="flip pre-${x.c.t}" style="--tc:${TIER_HEX[x.c.t]}" tabindex="0" role="button" aria-label="Reveal card"><div class="face">${backHTML()}</div><div class="face front" style="visibility:hidden">${cardHTML(x.c, { fin: x.fin, tag: 'div' })}</div></div>
     <div class="tagline">${x.bounty ? '<span class="tag bounty">🎯 BOUNTY</span>' : ''}${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}${(x.fin !== 'n' ? `<span class="tag fin-${x.fin}${x.fin === 'h' ? ' holo' : ''}">${FIN[x.fin].name.toUpperCase()}</span>` : '')}${setTag(x.c)}</div></div>`).join('');
@@ -227,7 +227,7 @@ function showSummary(ov, cards, n, completed, close, gained = 0, gods = 0, pitie
     const key = x.c.id + x.fin;
     const st = stacks.get(key) || { ...x, count: 0 }; st.count++; if (x.isNew) st.isNew = st.isNew || x.isNew; st.lvUp = Math.max(st.lvUp || 0, x.lvUp || 0); st.bounty ||= x.bounty; stacks.set(key, st);
   }
-  const list = [...stacks.values()].sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i || a.c.rank - b.c.rank);
+  const list = [...stacks.values()].sort((a, b) => copyOdds(a) - copyOdds(b) || b.c.t - a.c.t || a.c.rank - b.c.rank);
   const bestX = list[0];
   const cell = (x, i) => `<div class="cell" style="animation-delay:${Math.min(i, 30) * 25}ms">${cardHTML(x.c, { fin: x.fin, count: x.count })}<div class="tagline" style="opacity:1">${x.bounty ? '<span class="tag bounty">🎯 BOUNTY</span>' : ''}${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}</div></div>`;
   const FIRST = matchMedia('(pointer: coarse)').matches ? 20 : 40; // phones and tablets build fewer heavy cards up front
