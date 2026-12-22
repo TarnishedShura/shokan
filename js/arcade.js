@@ -467,7 +467,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '30.0';
+const APP_VERSION = '30.1';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -497,6 +497,14 @@ async function checkUpdate() {
     }
   } catch { /* offline */ }
 }
+// opened with an old copy: load the new one right away (once), before anything is going on
+(async () => {
+  if (!hosted) return;
+  try {
+    const v = (await (await fetch('version.json', { cache: 'no-store' })).json()).v; if (!v || v === APP_VERSION || sessionStorage.getItem('shokan-up') === v || performance.now() > 9000) return;
+    sessionStorage.setItem('shokan-up', v); await fetch(location.pathname, { cache: 'reload' }); location.reload();
+  } catch { /* offline, or no storage: the bar offers it instead */ }
+})();
 setInterval(checkUpdate, 10 * 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 

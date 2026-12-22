@@ -435,6 +435,11 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
 
+## v30.1 · The right style for the right character
+
+- About 1,800 characters now have a hand-picked style (`js/fightcast.js`), checked series by series; same-name characters are told apart by number (`id`).
+- Every script in `index.html` carries `?v=`: **change it together with `APP_VERSION` and `version.json` on each release**. A page that opens with an old copy reloads itself once.
+
 ## v30.0 · 27 ways to fight
 
 - **Fourteen new styles** (`js/fightall.js`): blood, arm blades, energy, explosions, earth, light, threads, spear, bow, poison, plants, sound, sports, star power. Five patterns for special moves and four for finishers (`PLAN`, `END`), painted by each style (`LOOK`).
