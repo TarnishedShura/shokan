@@ -309,8 +309,9 @@ async function drRevealPage(A, B, o, cats, finS, res, endHTML, instant) {
   $('.dr-vs').classList.add(res > 0 ? 'wa' : res < 0 ? 'wb' : 'tie');
   if (!instant) { if (res > 0) sfx.setDone(); else sfx.done(); }
   $('#drEnd').innerHTML = `<div class="arc-result"><h2 class="dr-verdict ${res > 0 ? 'w' : res < 0 ? 'l' : ''}">${res > 0 ? 'Victory' : res < 0 ? 'Defeat' : 'Draw'}</h2><p class="muted">${finS[0]} – ${finS[1]}</p>${endHTML}
-    <div class="row" style="justify-content:center">${o.again ? `<a class="btn neon" href="${o.again[0]}" data-again>${o.again[1]}</a>` : ''}<a class="btn" href="#/draft">Back to Draft</a></div></div>`;
+    <div class="row" style="justify-content:center">${res && FIGHT.able() ? '<button class="btn" type="button" data-fight>▶ Watch your best fighters settle it</button>' : ''}${o.again ? `<a class="btn neon" href="${o.again[0]}" data-again>${o.again[1]}</a>` : ''}<a class="btn" href="#/draft">Back to Draft</a></div></div>`;
   $('[data-again]')?.addEventListener('click', (e) => { if (location.hash === o.again[0]) { e.preventDefault(); route(); } });
+  $('[data-fight]')?.addEventListener('click', () => { const best = (X) => X.p.map((id, i) => (cats[i]?.k === 'bum' ? null : BY_ID.get(id))).filter(Boolean).sort((x, y) => { const s = (c) => { const v = rateOf(c).v; return v[0] + v[1] + v[2] + v[3]; }; return s(y) - s(x); })[0], a = best(A), b = best(B); if (a && b) FIGHT.play({ a, b, win: res > 0 ? 'a' : 'b', moveA: MOVES[a.id], moveB: MOVES[b.id], place: CINE.place, music: true }); });
   if (instant) $('#drEnd').scrollIntoView({ block: 'nearest' });
   checkAch();
 }

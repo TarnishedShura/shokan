@@ -1714,7 +1714,7 @@ button.td { --ac: var(--yellow); } a.td[href*="draft"] { --ac: #b66bff; } a.td[h
 
 /* ---------- the world (v22): the Play street and the mode rooms ---------- */
 body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: none; }
-.w { position: fixed; left: 0; right: 0; bottom: 0; top: 60px; z-index: 5; overflow: hidden; background: var(--w-bg, #06050e); user-select: none; -webkit-user-select: none; --w-c: #22e4ff; }
+.w:where(#w) { position: fixed; left: 0; right: 0; bottom: 0; top: 60px; z-index: 5; overflow: hidden; background: var(--w-bg, #06050e); user-select: none; -webkit-user-select: none; --w-c: #22e4ff; }
 .w-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .w-view.drag { cursor: grabbing; }
 .w-stage { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
@@ -2045,7 +2045,7 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 /* ---------- v24.1: phones get one slim bar on top and tabs at the bottom ---------- */
 :root { --tabh: 0px; }
 nav.main a svg { display: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.w, .tw2 { bottom: var(--tabh); }
+.w:where(#w), .tw2 { bottom: var(--tabh); }
 .toasts, .beta-nudge, .update-bar { bottom: calc(18px + var(--tabh)); }
 @media (max-width: 640px) {
   :root { --tabh: calc(58px + env(safe-area-inset-bottom)); }

@@ -435,12 +435,17 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
 
-## Fight test (lab/fight.html, not linked from the game)
+## v28.0 3D fights and 3D battle maps
 
-- **js/fight3d.js:** the engine. Jointed fighters (one mesh, 15 bones, arms and legs placed by where the hand or foot should be), simulated cloth, painted effects (`EF`), a keyed camera, and a finishing pass with glow, zoom blur and black-and-white impact frames. It draws inside the 3D street through City3D's `opt` hooks.
-- **js/fights.js:** the choreography. A fight is pose keys for each side, camera keys and timed events; `POSES` holds the shared stances, punches, blocks and falls.
-- **js/fightshow.js:** names, the characters' real card art at the big moments, sound, and colours taken from their pictures. The fighters are original designs; only colours come from the character.
-- **js/fighter3d.js:** sculpts the fighters. Every garment is a blend of soft blobs turned into a mesh once (`skin`, surface nets), tied to the two nearest bones and shaded with creases baked in. `faces()` draws four expressions; pose key `face` picks one (0 calm, 1 shout, 2 hurt, 3 grin). Shapes are cached per outfit, only the palette changes per character.
-- In a fight the street is built in both directions from z = -38 (`opt.manual` in city3d.js), so no camera angle finds the end of it.
-- **Natural motion:** `flow()` samples the hips slightly ahead of the chest and the chest ahead of the hands, so moves start from the hips. `hr` tilts the hips against the shoulders (`bend`). "Anime timing" (`twos`, on by default) holds each drawing at 15 a second, and hits always force a fresh drawing; cloth and fire follow the drawing on screen (`f.show`).
-- The characters themselves appear only as their real card art: portraits with health bars, a cut-in for each side, and the intro plates.
+After a battle, the character who did the most damage on each side settle it in a short 3D fight (healing counts half). The winner is whoever won the battle. It is skippable, can be replayed from the result card, and has its own switch in Settings ("3D fights after battles"). Drafts get a "Watch your best fighters settle it" button. No fight when the battle itself was skipped, cinematics are off, 3D is off, or in the Tower.
+
+- **js/fightplay.js** (loaded with the game): `FIGHT.play({ a, b, win, place, moveA, moveB, short, music })`. Picks styles, reads two colours from each card, shows the VS screen, health bars, cut-ins and Skip, and makes the sounds. `BY` lists who fights with what; everyone else is decided by their ratings. Always resolves, also when graphics are lost halfway.
+- The rest loads only when a battle starts. **js/fightwork.js** sculpts the fighters in a worker so the battle doesn't stutter.
+- **js/fightmake.js:** builds the choreography. Six styles (fire, ice, lightning, magic, sword, no powers); any can fight any other and either can win. A fight is a chain of beats (opening, rush, special, air combo, finisher or clash, last pose), each written once from the acting fighter's side. `seed` picks the order.
+- **js/fight3d.js:** the engine: jointed fighters, cloth, sword and ice as solid props, painted effects (`EF`), camera, impact frames. **js/fighter3d.js:** sculpts six outfits, six haircuts and two builds. `BIND` is the rest pose copied from fight3d.js; if `D` or `solve` change there, copy it again. **js/fights.js:** the basic poses.
+- The fighters are original models. They take colours from the card, never a character's design; haircuts are picked by card number. The characters appear as their real card art.
+- **js/places3d.js:** the rooftop and temple, built with the city's kit through `City3D(cv, { manual: true, place: 'roof' })`. Only what is above y = 0 is mirrored in the floor.
+- The battle and draft stages use the same two maps as pictures: `art/{roof,temple}[-snow]-{far,near}.webp`, a far and a near layer rendered ahead of time, so they cost nothing to show and still move in depth. They replace the painted layers in cine.js.
+- "Anime timing" (`twos`) holds each drawing at 15 a second; hits always force a fresh one.
+- `lab/fight.html` lets you pick any two characters, styles, map and winner.
+- Fixed: the street's `.w` style also matched the Victory title, which then covered the reward and buttons after every win.

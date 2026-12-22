@@ -252,6 +252,7 @@ function pageProfile() {
       <label class="toggle">Reduce animations<input type="checkbox" id="setMotion" ${S.settings.motion ? 'checked' : ''}></label>
       <label class="toggle" title="Real 3D cards when you open or inspect one, and in big pulls. Turn off if they run slowly">3D cards and packs<input type="checkbox" id="set3d" ${S.settings.flat3d ? '' : 'checked'}></label>
       <label class="toggle" title="Show Play, Battle, Draft and Arcade as plain button pages instead of the street and rooms">Simple menus<input type="checkbox" id="setSimple" ${S.settings.simple ? 'checked' : ''}></label>
+      <label class="toggle" title="After a battle, the two characters who did the most settle it in 3D. You can always skip it">3D fights after battles<input type="checkbox" id="setFights" ${S.settings.fights === 'off' ? '' : 'checked'}></label>
       <label class="toggle">Draft cinematics<select class="select" id="setCine">${[['full', 'Full'], ['short', 'Short'], ['off', 'Off']].map(([k, t]) => `<option value="${k}"${(S.settings.cine || 'full') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="toggle">Draft board<select class="select" id="setBoard">${[['socket', 'Card sockets'], ['manga', 'Manga frames']].map(([k, t]) => `<option value="${k}"${(S.settings.board || 'socket') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="toggle">Character names<select class="select" id="setJp"><option value="0">Romanized</option><option value="1"${S.settings.jpNames ? ' selected' : ''}>Japanese</option></select></label>
@@ -276,6 +277,7 @@ function pageProfile() {
   $('#setMont').onchange = (e) => set('montage', e.target.checked);
   $('#setFlip').onchange = (e) => set('autoflip', e.target.checked);
   $('#setMotion').onchange = (e) => { set('motion', e.target.checked); SCENE.refresh(); };
+  $('#setFights').onchange = (e) => set('fights', e.target.checked ? 'on' : 'off');
   $('#set3d').onchange = (e) => set('flat3d', !e.target.checked);
   $('#setSimple').onchange = (e) => set('simple', e.target.checked);
   $('#exp').onclick = () => {

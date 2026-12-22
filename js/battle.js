@@ -199,6 +199,9 @@ function btRun(o) {
   const fx = (u, kind) => { if (quick()) return; const e = el(u); if (!e) return; const x = document.createElement('i'); x.className = 'bt-fx fx-' + kind; $('.bt-cd', e).append(x); setTimeout(() => x.remove(), 1000); };
   const pop = (u, text, cls = '') => { if (quick()) return; const e = el(u); if (!e) return; const p = document.createElement('span'); p.className = 'bt-pop ' + cls; p.textContent = text; e.append(p); setTimeout(() => p.remove(), 1100); };
   const anim = (u, cls) => { if (quick()) return; const e = el(u); if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+  // who did the most on a side: they get the closing fight
+  const topOf = (s) => team(s).slice().sort((x, y) => (y.dealt || 0) * (y.hp > 0 ? 1 : 0.7) - (x.dealt || 0) * (x.hp > 0 ? 1 : 0.7) || y.m - x.m)[0];
+  const duel = (win, x = {}) => { const a = topOf(my), b2 = topOf(1 - my); return a && b2 ? { a: a.c, b: b2.c, win: win ? 'a' : 'b', moveA: a.mv, moveB: b2.mv, place: onStage ? CINE.place : FIGHT.places[Math.floor(Math.random() * 3)], short: mode === 'short', ...x } : null; };
   const nm = (u) => `<b style="color:${u.side === my ? 'var(--cyan)' : 'var(--pink)'}">${esc(u.c.name)}</b>`;
   // damage with dodge, crit, defense, buffs, guard, shield and counters (all luck comes from R, so replays match)
   function hit(a, t, base, pierce = 0) {
@@ -209,9 +212,9 @@ function btRun(o) {
     if (t.st.guard) dmg *= 0.5; if (t.st.counter) dmg *= 0.5;
     dmg = Math.max(1, Math.round(dmg));
     if (t.st.shield > 0) { const s = Math.min(t.st.shield, dmg); t.st.shield -= s; dmg -= s; if (s) pop(t, `🔰${s}`, 'shield'); }
-    t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); if (onStage && !quick() && dmg) CINE.hitFx(crit, base > a.atk * 1.5); anim(t, 'hurt'); anim(t, crit ? 'hitc' : 'hit'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
+    a.dealt = (a.dealt || 0) + Math.min(dmg, t.hp); t.hp = Math.max(0, t.hp - dmg); t.en = Math.min(100, t.en + 8); if (onStage && !quick() && dmg) CINE.hitFx(crit, base > a.atk * 1.5); anim(t, 'hurt'); anim(t, crit ? 'hitc' : 'hit'); if (dmg) pop(t, (crit ? '💥' : '') + fmt(dmg), crit ? 'crit' : '');
     if (V && !quick()) V.hit?.(t, dmg, crit);
-    if (t.hp <= 0) { pop(t, 'KO', 'ko'); fx(t, 'ko'); shatter(t); note(`${nm(t)} is knocked out!`); if (!quick()) { if (onStage) CINE.koFx(); else sfx.tap(); } }
+    if (t.hp <= 0) { pop(t, 'KO', 'ko'); fx(t, 'ko'); shatter(t); note(`${nm(t)} is knocked out!`); if (!V && mode !== 'off' && alive(foes(a)).length <= 2) FIGHT.warm([topOf(my), topOf(1 - my)].map((u) => u?.c)); if (!quick()) { if (onStage) CINE.koFx(); else sfx.tap(); } }
     if (t.st.counter && t.hp > 0 && a.hp > 0) { const c = Math.round(t.atk * 0.8 * DM * (100 / (100 + a.def))); a.hp = Math.max(0, a.hp - c); pop(a, `⚔${c}`, 'crit'); anim(a, 'hurt'); }
     paint(t); paint(a); return dmg;
   }
@@ -227,7 +230,7 @@ function btRun(o) {
     else if (s.k === 'counter') { u.st.counter = 2; fx(u, 'counter'); paint(u); }
     else if (s.k === 'strat') { alive(mates(u)).forEach((m) => { m.st.buff = 2; if (m !== u) m.en = Math.min(100, m.en + 20); fx(m, 'buff'); paint(m); pop(m, '+40%', 'buff'); }); if (t) { streak(u, t, 'thin'); hit(u, t, u.abi * 0.9, 0.5); t.en = Math.max(0, t.en - 40); pop(t, '−40 ⚡', 'miss'); paint(t); } }
     else if (s.k === 'taunt') { u.st.taunt = 2; u.st.shield = Math.round(u.max * 0.22); fx(u, 'shield'); paint(u); }
-    else if (s.k === 'heal') { const m = alive(mates(u)).sort((x, y) => x.hp / x.max - y.hp / y.max)[0], h = Math.min(m.max - m.hp, Math.round(m.max * (0.11 + u.heart / 700) + u.abi * 0.3)); m.hp += h; fx(m, 'heal'); pop(m, `+${fmt(h)}`, 'heal'); paint(m); }
+    else if (s.k === 'heal') { const m = alive(mates(u)).sort((x, y) => x.hp / x.max - y.hp / y.max)[0], h = Math.min(m.max - m.hp, Math.round(m.max * (0.11 + u.heart / 700) + u.abi * 0.3)); m.hp += h; u.dealt = (u.dealt || 0) + h * 0.5; fx(m, 'heal'); pop(m, `+${fmt(h)}`, 'heal'); paint(m); }
     else if (s.k === 'barrier') alive(mates(u)).forEach((m) => { m.st.shield = (m.st.shield || 0) + Math.round(m.max * (0.13 + u.heart / 1000)); m.st.bar = 2; fx(m, 'shield'); paint(m); });
     else if (s.k === 'rally') alive(mates(u)).forEach((m) => { m.st.buff = 3; if (m !== u) m.en = Math.min(100, m.en + 35); fx(m, 'buff'); pop(m, '+40%', 'buff'); paint(m); });
     else if (s.k === 'distract') alive(foes(u)).forEach((f) => { f.st.daze = 3; f.en = Math.max(0, f.en - 20); fx(f, 'daze'); pop(f, '🌀', 'miss'); paint(f); });
@@ -264,7 +267,7 @@ function btRun(o) {
   $('#btSkip')?.addEventListener('click', (e) => { skip = true; auto = true; e.target.disabled = true; const a = $('#btAuto'); a.setAttribute('aria-pressed', true); if (waiting) waiting(); });
   $('#btFf')?.addEventListener('click', (e) => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Forfeit?'; return; } o.forfeit(); });
   }
-  arcCleanup = () => { over = true; if (waiting) waiting(['guard']); o.cleanup?.(); if (onStage) { CINE.close(true); musicSync(); } };
+  arcCleanup = () => { over = true; if (waiting) waiting(['guard']); FIGHT.stop(); o.cleanup?.(); if (onStage) { CINE.close(true); musicSync(); } };
   const api = { skipAll, ask, think, targetable, auto: () => auto, pause, log, cancel: (r) => waiting && waiting(r), finish: (win, why) => finish(win, why) };
   let finished = false;
   function finish(win, why) {
@@ -272,17 +275,23 @@ function btRun(o) {
     if (!box.isConnected || !box.contains($('.bt-field'))) { o.end(win); return; }
     const extra = o.end(win);
     if (V) { V.end(win, why, extra); return; }
-    if (onStage) { CINE.slam(win, why).then(() => { if (location.hash.split('?')[0] !== startHash) return; musicSync(); main().innerHTML = `<div class="dr-arena cn">${CINE.pageBG()}<div class="dr-in"><div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${o.title}</h1></div><div id="btEnd"></div></div></div>`; showEnd(win, why, extra); }); return; }
+    lastDuel = duel(win); closing(win, why, extra);
+  }
+  // the closing fight between the two who did the most, then the verdict
+  let lastDuel = null;
+  async function closing(win, why, extra) {
+    if (!skip && mode !== 'off' && FIGHT.on() && lastDuel) { if (onStage) CINE.setOnSkip(null); await FIGHT.play({ ...lastDuel, music: !onStage }); if (location.hash.split('?')[0] !== startHash) return; }
+    if (onStage) { await CINE.slam(win, why); if (location.hash.split('?')[0] !== startHash) return; musicSync(); main().innerHTML = `<div class="dr-arena cn">${CINE.pageBG()}<div class="dr-in"><div class="arc-head"><a class="btn sm" href="#/battle">← Battle</a><h1>${o.title}</h1></div><div id="btEnd"></div></div></div>`; showEnd(win, why, extra); return; }
     if (win) sfx.setDone(); else sfx.done();
     showEnd(win, why, extra);
   }
   function showEnd(win, why, extra) {
     $('#btEnd').innerHTML = `<div class="arc-result"><h2 class="dr-verdict ${win ? 'w' : 'l'}">${win ? 'Victory' : 'Defeat'}</h2><p class="muted">${why}</p>${extra}
-      <div class="row" style="justify-content:center">${o.again ? `<a class="btn neon" href="${o.again}" data-again>Fight again</a>` : ''}<a class="btn" href="#/battle">Back to Battle</a></div></div>`;
-    $('[data-again]')?.addEventListener('click', (e) => { if (location.hash === o.again) { e.preventDefault(); route(); } });
+      <div class="row" style="justify-content:center">${lastDuel && FIGHT.able() ? '<button class="btn" type="button" data-fight>▶ Watch the final fight</button>' : ''}${o.again ? `<a class="btn neon" href="${o.again}" data-again>Fight again</a>` : ''}<a class="btn" href="#/battle">Back to Battle</a></div></div>`;
+    $('[data-again]')?.addEventListener('click', (e) => { if (location.hash === o.again) { e.preventDefault(); route(); } }); $('[data-fight]')?.addEventListener('click', () => FIGHT.play({ ...lastDuel, short: false, music: true }));
     $('#btEnd').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
-  const startHash = location.hash.split('?')[0];
+  const startHash = location.hash.split('?')[0]; if (!V && mode !== 'off' && FIGHT.on()) { CINE.audio.init(); FIGHT.warm([]); }
   (async () => {
     if (onStage) {
       CINE.pickArena(); const f = isDev() && S.settings.arenaDev; if (f && f !== 'random') CINE.arena(f);
