@@ -434,3 +434,9 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - 30 fps on phones and tablets, resolution drops when a device struggles, one still picture every 1.5 s with reduced motion, and it stops while a pack, clip or arena covers it.
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
+
+## Fight test (lab/fight.html, not linked from the game)
+
+- **js/fight3d.js:** the engine. Jointed fighters (one mesh, 15 bones, arms and legs placed by where the hand or foot should be), simulated cloth, painted effects (`EF`), a keyed camera, and a finishing pass with glow, zoom blur and black-and-white impact frames. It draws inside the 3D street through City3D's `opt` hooks.
+- **js/fights.js:** the choreography. A fight is pose keys for each side, camera keys and timed events; `POSES` holds the shared stances, punches, blocks and falls.
+- **js/fightshow.js:** names, the characters' real card art at the big moments, sound, and colours taken from their pictures. The fighters are original designs; only colours come from the character.
