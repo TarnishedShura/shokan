@@ -249,6 +249,7 @@ function pageProfile() {
       <label class="toggle">Pull cards out by hand<input type="checkbox" id="setPull" ${S.settings.handpull ? 'checked' : ''}></label>
       <label class="toggle">Flip all cards automatically<input type="checkbox" id="setFlip" ${S.settings.autoflip ? 'checked' : ''}></label>
       <label class="toggle">Reduce animations<input type="checkbox" id="setMotion" ${S.settings.motion ? 'checked' : ''}></label>
+      <label class="toggle" title="Real 3D cards when you open or inspect one, and in big pulls. Turn off if they run slowly">3D cards<input type="checkbox" id="set3d" ${S.settings.flat3d ? '' : 'checked'}></label>
       <label class="toggle" title="Show Play, Battle, Draft and Arcade as plain button pages instead of the street and rooms">Simple menus<input type="checkbox" id="setSimple" ${S.settings.simple ? 'checked' : ''}></label>
       <label class="toggle">Draft cinematics<select class="select" id="setCine">${[['full', 'Full'], ['short', 'Short'], ['off', 'Off']].map(([k, t]) => `<option value="${k}"${(S.settings.cine || 'full') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="toggle">Draft board<select class="select" id="setBoard">${[['socket', 'Card sockets'], ['manga', 'Manga frames']].map(([k, t]) => `<option value="${k}"${(S.settings.board || 'socket') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -274,6 +275,7 @@ function pageProfile() {
   $('#setMont').onchange = (e) => set('montage', e.target.checked);
   $('#setFlip').onchange = (e) => set('autoflip', e.target.checked);
   $('#setMotion').onchange = (e) => { set('motion', e.target.checked); SCENE.refresh(); };
+  $('#set3d').onchange = (e) => set('flat3d', !e.target.checked);
   $('#setSimple').onchange = (e) => set('simple', e.target.checked);
   $('#exp').onclick = () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
@@ -796,6 +798,7 @@ function wireTrade() {
 
 // ---------- inspect mode: the card fills the screen and catches the light ----------
 function inspect(c, fin) {
+  if (G3.ok() && !inspect.flat && inspect3(c, fin)) return;
   const o = own(c); let f = fin;
   const ov = document.createElement('div'); ov.className = 'inspect'; ov.style.setProperty('--tc', TIER_HEX[c.t]);
   const info = () => `<div class="ins-info"><div class="tier-pill t-${c.t}">${TIERS[c.t].kanji} ${TIERS[c.t].name.toUpperCase()}</div><h2>${esc(c.name)}</h2>${c.native ? `<div class="native">${esc(c.native)}</div>` : ''}

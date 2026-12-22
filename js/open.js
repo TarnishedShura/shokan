@@ -32,6 +32,7 @@ async function openPacks(n) {
     setTimeout(() => { sfx.rumble(3); sfx.special(6); fx.burst(...centerOf(stage), RAINBOW, 160, true); ov.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-12px,8px)' }, { transform: 'translate(10px,-6px)' }, { transform: 'translate(-6px,4px)' }, { transform: 'none' }], { duration: 420 }); navigator.vibrate?.([60, 40, 120]); }, reduce() ? 0 : 560);
     toast('神 GOD PACK: every card is Epic or better!');
   }
+  G3.warm(cards.filter((x) => isSpecial(x, n)));
   await tearOpen(stage, ov, skip, fx, packBody);
   $('.hint', ov).textContent = '';
   // anticipation: the rarer the best card, the longer it glows and shakes
@@ -183,7 +184,8 @@ const isSpecial = (x, n) => !!x.bounty || x.c.t >= (n <= 10 ? 4 : 5) || x.fin ==
 const setList = (l) => l.slice(0, 4).map((s) => esc(seriesName(s))).join(', ') + (l.length > 4 ? ` and ${fmt(l.length - 4)} more` : '');
 const setTag = (c) => { const s = seriesOf(c); if (!s || s.members.length < MIN_SET) return ''; return `<span class="tag setp">${setProgress(s)}/${s.members.length}</span>`; };
 
-function specialReveal(ov, x, fx, skip) {
+async function specialReveal(ov, x, fx, skip) {
+  if (G3.ok() && (await special3(ov, x, skip))) return;
   return new Promise((resolve) => {
     const c = x.c, sp = document.createElement('div');
     const charge = c.t >= 4 && !reduce(), CH = charge ? (c.t >= 6 ? 1100 : 700) : 0; // Legendary and up build up before the card bursts out
@@ -254,9 +256,11 @@ function viewerHTML(c, fin) {
     <div class="v-floor" style="--tc:${TIER_HEX[c.t]}"></div>
     <div class="row"><button class="btn sm" data-v="flip">Flip</button><button class="btn sm" data-v="reset">Reset</button><span class="muted small">Drag to spin</span></div></div>`;
 }
-function wireViewer(box) {
+function wireViewer(box, c, fin) {
   const stage = $('.v-stage', box), body = $('.v-card', box), front = $('.v-face.front', box), back = $('.v-face.back', box), card = $('.card', front);
   const R = Math.PI / 180, IDLE = reduce() ? 0 : 0.014;
+  const host = document.createElement('div'); host.className = 'g3-host'; stage.append(host);
+  const g3 = G3.mount(host, c, fin, { clear: true, pad: 0.8 }); if (!g3) host.remove(); const in3 = () => !!g3?.live; // the flat card below shows until the 3D one is ready, and stays if it can't be
   let rx = -6, ry = -20, vx = 0, vy = 0, drag = null, target = null, raf = 0, last = 0, touched = -1e9, samples = [];
   const paint = () => {
     body.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
@@ -269,7 +273,7 @@ function wireViewer(box) {
     card.style.setProperty('--fx', `${50 - sx * 60}%`); card.style.setProperty('--fy', `${50 + sy * 60}%`);
   };
   const tick = (now) => {
-    raf = 0; if (!box.isConnected) return;
+    raf = 0; if (!box.isConnected) return; if (in3()) { raf = requestAnimationFrame(tick); return; }
     const dt = Math.min(50, now - (last || now)); last = now;
     if (target) { const k = 1 - Math.exp(-dt / 90); rx += (target.rx - rx) * k; ry += (target.ry - ry) * k; if (Math.abs(target.rx - rx) + Math.abs(target.ry - ry) < 0.05) { rx = target.rx; ry = target.ry; target = null; } }
     else if (!drag && (vx || vy)) { rx += vx * dt; ry += vy * dt; const f = Math.exp(-dt / 400); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 0.004) vx = vy = 0; }
@@ -294,12 +298,12 @@ function wireViewer(box) {
     go();
   };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
-  const flip = () => { sfx.flip(); turn(Math.round(rx / 360) * 360, Math.round((ry + 180) / 180) * 180); };
-  const reset = () => turn(Math.round(rx / 360) * 360 - 6, Math.round(ry / 360) * 360 - 20);
+  const flip = () => { sfx.flip(); if (in3()) return g3.flip(); turn(Math.round(rx / 360) * 360, Math.round((ry + 180) / 180) * 180); };
+  const reset = () => in3() ? g3.reset() : turn(Math.round(rx / 360) * 360 - 6, Math.round(ry / 360) * 360 - 20);
   box.addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v === 'flip') flip(); else if (v === 'reset') reset(); });
   box.addEventListener('keydown', (e) => {
     const k = { ArrowLeft: [0, -25], ArrowRight: [0, 25], ArrowUp: [25, 0], ArrowDown: [-25, 0] }[e.key];
-    if (k) { e.preventDefault(); turn((target?.rx ?? rx) + k[0], (target?.ry ?? ry) + k[1]); } else if (e.key === 'f' || e.key === 'F') flip(); else if (e.key === 'r' || e.key === 'R') reset();
+    if (k && in3()) { e.preventDefault(); g3.nudge(k[1] / 5, -k[0] / 5); } else if (k) { e.preventDefault(); turn((target?.rx ?? rx) + k[0], (target?.ry ?? ry) + k[1]); } else if (e.key === 'f' || e.key === 'F') flip(); else if (e.key === 'r' || e.key === 'R') reset();
   });
   paint(); go();
 }
@@ -347,7 +351,7 @@ function openChar(id, preferFin) {
       box.innerHTML = friends.length ? `<div class="gift"><b>Send ${esc(c.name)} to…</b><div class="row">${friends.map((f) => `<a class="btn sm" href="#/trade/${f.uid}?give=${c.id}.${fin}" data-closemodal>${avHTML(f.look, f.name)} ${esc(f.name)}</a>`).join('')}</div><span class="muted small">Opens a trade with this card added. Leave their side empty to send it as a gift.</span></div>` : '<div class="gift"><span class="muted">Add friends on the Friends tab first.</span></div>';
       $$('[data-closemodal]', box).forEach((a) => (a.onclick = closeM));
     });
-    const v = $('.viewer[tabindex]', bg); if (v) wireViewer(v);
+    const v = $('.viewer[tabindex]', bg); if (v) wireViewer(v, c, fin);
   };
   const closeM = () => { bg.remove(); document.removeEventListener('keydown', onKey); if (!document.querySelector('.ov')) document.body.style.overflow = ''; refresh(); };
   const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.inspect')) closeM(); };

@@ -405,3 +405,11 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Home** opens on the packs with the Open button on screen. The intro only shows until the first pack, and the tips wait until after it.
 - **Phones (640px and under):** one slim top bar, tabs at the bottom (`--tabh` is their height; anything fixed to the bottom should add it).
 - Fixed: leaving the street while it was still loading could leave the page stuck. "Best pull" names the finish.
+
+## v25.0 3D cards
+
+- **js/card3d.js** is the engine: plain WebGL2, no libraries. One rounded mesh, one material shader that knows every finish (real light-splitting foil, ice that bends the picture, raised gold), a glow pass, and particles. It lowers its own quality when a device can't keep up.
+- **js/view3d.js** puts it in the game. There is one shared canvas (`G3.mount(host, c, fin, opts)`) that moves between the card popup, Inspect and the big reveals. The flat card is always underneath, so it shows while loading and whenever 3D can't run.
+- **Entrances** by rarity: Legendary slams down, Mythic burns in, Divine comes through a crack of light, Frost freezes in, other rare finishes spin in. Tapping early jumps to the landing.
+- Pictures for 3D load from the same address plus `?3d`. A copy cached by a normal `<img>` has no permission for WebGL and would be refused.
+- **Settings → 3D cards** turns it off; `?flat=1` does the same for one visit. `lab/` is the test page.
