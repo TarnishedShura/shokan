@@ -530,7 +530,7 @@
       build(dom) {
         let h = [[300, 130, '戦'], [640, 116, '道'], [960, 116, '場'], [1300, 130, '力']].map(([x, y, t], i) => `<i class="w-lan" style="left:${x - 25}px;top:${y}px;width:50px;height:66px;--cord:90px;animation-delay:${-i * 0.9}s"><span>${t}</span></i>`).join('');
         h += `<div class="w-o" data-o="deck" style="left:540px;top:216px;width:520px;height:170px;--oc:#ffb84a"><div class="w-deck" id="wDeck"></div><span class="w-dname" id="wDname"></span></div>`;
-        h += `<div class="w-o w-scroll" data-o="record" style="left:522px;top:434px;width:122px;height:62px;--oc:#ffe14d"><span class="big">${b.w}勝</span><small>${b.w}–${b.l}</small></div>`;
+        h += `<div class="w-o w-scroll" data-o="record" style="left:536px;top:434px;width:114px;height:62px;--oc:#ffe14d"><span class="big">${b.w}勝</span><small>${b.w}–${b.l}</small></div>`;
         h += `<div class="w-o" data-o="friends" style="left:70px;top:200px;width:290px;height:300px;--oc:#ff2e88">${plaques().map((f, i) => `<div class="w-ema${f.hot ? ' hot' : ''}" style="left:${18 + (i % 2) * 140}px;top:${52 + Math.floor(i / 2) * 120}px;animation-delay:${-i * 1.3}s"><b>${esc(f.who)}</b>${esc(f.what)}</div>`).join('')}</div>`;
         BT_BOTS.forEach((x, i) => { const top = [292, 396, 246][i]; h += `<div class="w-o w-dummy" data-o="bot${i}" style="left:${[330, 800, 1270][i] - 130}px;top:${top}px;width:260px;height:${890 - top}px;--oc:${['#3ee08f', '#ffb84a', '#ff3d55'][i]}"><canvas data-i="${i}" style="left:-20px;top:${240 - top}px"></canvas><div class="w-plq"><b>${x.name}</b><small>+${x.pay} 欠片</small></div></div>`; });
         dom.innerHTML = h;
@@ -613,7 +613,7 @@
     };
     let R;
     const tb = tables(), info = {
-      bot: () => ({ t: '🎲 Draft vs a bot', p: 'Roll characters into eight categories, one reroll. Highest total wins.', s: `${Math.max(0, DR_PAID - d.day.paid)} paid wins left today`, c: '#b66bff', btns: BOTS.slice(0, 3).map((x, i) => ({ t: `${x.name} +${x.pay}`, go: () => crank(i) })) }),
+      bot: () => ({ t: '🎲 Draft vs a bot', p: 'Eight categories, one reroll. Highest total wins.', s: `${Math.max(0, DR_PAID - d.day.paid)} paid wins left today`, c: '#b66bff', btns: BOTS.slice(0, 3).map((x, i) => ({ t: `${x.name} +${x.pay}`, go: () => crank(i) })) }),
       season: () => ({ t: `${tier[2]} Draft rating`, p: `${tier[1]} · ${d.elo}. Ranks reset each month and pay out by tier.`, s: `Season ends in ${seasonLeft()}`, b: 'Ladder', c: '#e8b848' }),
       daily: () => ({ t: '📅 Daily Draft', p: 'Same rolls for everyone today. One try.', s: dailyDone() ? `Done today: ${d.daily.score}` : 'Open now · not played yet', b: 'Go in', c: '#ffe14d' }),
       ...Object.fromEntries(tb.map((x, i) => [`f${i}`, () => ({ t: `🃏 ${x.who === 'Challenge' || x.who === 'Sign in' || x.who === 'Friends' ? 'Friend drafts' : 'vs ' + esc(x.who)}`, p: x.hot ? 'They’ve drafted; same rolls for you now.' : x.what, s: x.hot ? 'Needs you' : '', b: x.hot ? 'Play' : 'Open', c: x.hot ? '#ff2e55' : '#22e4ff' })])),
