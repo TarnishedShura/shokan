@@ -3,8 +3,8 @@
 'use strict';
 window.POSES = (() => {
   const PI = Math.PI, on = { gr: 1, gl: 1 }, off = { gr: 0, gl: 0 };
-  const stand = { face: 0, y: 0.985, rot: 0, roll: 0, hip: -0.15, lean: 0.02, tw: -0.15, bend: 0, hp: 0, hy: 0.1, RF: 0.06, RU: -0.50, RS: -0.24, LF: 0.08, LU: -0.50, LS: 0.24, rf: -0.14, ry: 0, rs: -0.13, lf: 0.12, ly: 0, ls: 0.13, ...on };
-  const guard = { face: 0, y: 0.90, rot: 0, roll: 0, hip: -0.4, lean: 0.20, tw: -0.5, bend: 0, hp: -0.04, hy: 0.3, RF: 0.20, RU: 0.0, RS: -0.06, LF: 0.38, LU: 0.03, LS: 0.08, rf: -0.36, ry: 0, rs: -0.14, lf: 0.32, ly: 0, ls: 0.12, ...on };
+  const stand = { face: 0, y: 0.965, rot: 0, roll: 0, hip: -0.30, hr: 0.10, lean: 0.0, tw: 0.06, bend: -0.085, hp: 0.04, hy: 0.06, RF: 0.05, RU: -0.505, RS: -0.20, LF: 0.13, LU: -0.455, LS: 0.215, rf: -0.09, ry: 0, rs: -0.125, lf: 0.17, ly: 0, ls: 0.16, ...on };
+  const guard = { face: 0, y: 0.875, rot: 0, roll: 0, hip: -0.55, hr: 0.05, lean: 0.24, tw: -0.62, bend: 0.05, hp: -0.06, hy: 0.42, RF: 0.19, RU: 0.03, RS: -0.07, LF: 0.37, LU: 0.0, LS: 0.05, rf: -0.34, ry: 0.035, rs: -0.14, lf: 0.32, ly: 0, ls: 0.12, ...on };
   const coil = { ...guard, y: 0.68, lean: 0.62, tw: -0.8, hip: -0.5, hp: -0.4, RF: -0.12, RU: -0.24, RS: -0.24, LF: 0.36, LU: -0.12, rf: -0.58, ry: 0.05, lf: 0.34 };
   const dash = { face: 1, y: 0.80, rot: 0.30, lean: 0.72, tw: -0.25, hip: 0, hp: -0.72, hy: 0.1, RF: -0.46, RU: -0.16, RS: -0.22, LF: -0.40, LU: -0.22, LS: 0.26, rf: -0.62, ry: -0.58, rs: -0.10, lf: 0.26, ly: -0.58, ls: 0.10, ...off };
   const windR = { ...guard, y: 0.80, lean: 0.12, tw: -1.15, hip: -0.7, hy: 0.7, RF: -0.26, RU: 0.02, RS: -0.24, LF: 0.44, LU: 0.02, rf: -0.46, lf: 0.36 };
@@ -18,7 +18,7 @@ window.POSES = (() => {
   const land = { ...guard, y: 0.44, lean: 0.80, tw: 0.3, hip: 0.1, hy: 0, hp: -0.75, RF: 0.34, RU: -0.72, RS: -0.10, LF: -0.36, LU: 0.18, LS: 0.40, rf: -0.52, ry: 0.10, rs: -0.16, lf: 0.32, ls: 0.20 };
   const flat = { face: 2, y: 0.17, rot: -1.45, lean: -0.05, tw: 0.1, hip: 0, hp: 0.1, hy: 0.5, bend: 0, RF: 0.05, RU: 0.25, RS: -0.50, LF: 0.0, LU: -0.30, LS: 0.48, rf: 0.24, ry: -0.70, rs: -0.16, lf: 0.02, ly: -0.88, ls: 0.20, ...off };
   const kneel = { ...guard, face: 2, y: 0.50, lean: 0.62, tw: 0.1, hip: 0, hy: 0, hp: 0.45, RF: 0.26, RU: -0.56, RS: -0.12, LF: 0.24, LU: -0.34, LS: 0.14, rf: -0.42, ry: 0.06, lf: 0.34 };
-  const power = { ...stand, face: 1, y: 0.90, lean: -0.10, tw: 0, hip: 0, hy: 0, hp: -0.18, RF: 0.10, RU: -0.36, RS: -0.42, LF: 0.10, LU: -0.36, LS: 0.42, rf: -0.12, rs: -0.32, lf: 0.10, ls: 0.32 };
+  const power = { ...stand, face: 1, y: 0.89, lean: -0.10, tw: 0.12, bend: 0.04, hr: -0.04, hip: -0.12, hy: 0, hp: -0.18, RF: 0.10, RU: -0.36, RS: -0.42, LF: 0.10, LU: -0.36, LS: 0.42, rf: -0.12, rs: -0.32, lf: 0.10, ls: 0.32 };
   return { PI, on, off, stand, guard, coil, dash, windR, punchR, jabL, block, hurt, fold, upWind, upper, land, flat, kneel, power };
 })();
 
@@ -40,7 +40,7 @@ window.FIGHTS = { fireVsFists: (() => {
     // gets up burning
     [7.40, { ...P.kneel, x: -4.30, fire: 0.6, pow: 0.3 }, 'io'], [7.62, { y: 0.52, hp: 0.5 }, 'l'], [7.98, { ...P.power, x: -4.24, hp: 0.35, fire: 1.6, pow: 0.7 }, 'io'], [8.14, { hp: -0.30, lean: -0.22, y: 0.93, fire: 2.6, pow: 1 }, 's'], [8.72, { y: 0.92 }, 'l'],
     [9.00, { ...P.windR, x: -4.30, y: 0.70, lean: 0.05, tw: -1.4, RF: -0.36, RU: -0.22, fire: 0.7 }, 'io'], [9.24, { fire: 1.2, y: 0.64, lean: 0.35, rf: -0.62 }, 'io'], [9.34, { ...P.dash, x: -3.9, tw: -0.9, RF: -0.42, RU: 0.0, fire: 2.2 }, 'i'], [9.50, { x: -2.05 }, 'l'],
-    [9.56, { ...P.punchR, x: -1.52, y: 0.80, fire: 2.6, rf: -0.72, lf: 0.52 }, 'x'], [9.95, { x: -1.44, lean: 0.46 }, 'l'], [10.02, { x: -0.92, lean: 0.55, lf: 0.60, rf: -0.80, y: 0.72 }, 'x'], [10.80, { x: -0.86, fire: 1.0, pow: 0.5 }, 'o'], [11.35, { ...P.stand, face: 3, x: -0.86, hp: 0.10, fire: 0.5, pow: 0 }, 'io'], [11.85, { yaw: 2 * PI - 1.0, hy: 0.9, tw: 0.1 }, 'io'], [13.2, { fire: 0.25 }, 'l']];
+    [9.56, { ...P.punchR, x: -1.52, y: 0.80, fire: 2.6, rf: -0.72, lf: 0.52 }, 'x'], [9.95, { x: -1.44, lean: 0.46 }, 'l'], [10.02, { x: -0.92, lean: 0.55, lf: 0.60, rf: -0.80, y: 0.72 }, 'x'], [10.80, { x: -0.86, fire: 1.0, pow: 0.5 }, 'o'], [11.35, { ...P.stand, face: 3, x: -0.86, hp: 0.10, fire: 0.5, pow: 0 }, 'io'], [11.95, { yaw: 2 * PI - 1.0, hy: 0.85, tw: 0.22, LF: 0.16, LU: -0.40, LS: 0.24 }, 'io'], [13.2, { fire: 0 }, 'l']];
 
   // ----- the fighter with no powers (right) -----
   const b = [[0, { ...P.stand, x: 3.0, yaw: PI, RF: 0.18, RU: -0.30, RS: -0.02, LF: 0.22, LU: -0.30, LS: 0.02 }], [1.18, {}, 'l'], [1.34, { ...P.guard }, 's'], [1.56, { ...P.coil, x: 3.04 }, 'io'], [1.72, { y: 0.64 }, 'l'], [1.80, { ...P.dash, x: 2.5 }, 'i'], [1.93, { x: -1.3, tw: -0.8, RF: -0.26, RU: 0.0 }, 'l'],
@@ -71,7 +71,7 @@ window.FIGHTS = { fireVsFists: (() => {
     [5.20, { f: 'm', eye: [-3.0, 0.85, 1.0], at: [0, 1.0, 0], fov: 0.82, ky: 1, roll: 0.10, stiff: 160 }, 'cut'], [5.80, { eye: [-2.7, 1.0, 0.3], roll: 0.03 }, 'io'], [6.03, { eye: [-3.0, 0.6, 0.9], at: [0, 1.0, 0], fov: 0.95, roll: -0.10 }, 'io'],
     [6.08, { f: 'a', eye: [-4.2, 0.55, 2.4], at: [0, 0.9, 0.3], fov: 0.92, ky: 0.35, roll: 0.04, stiff: 220 }, 'cut'], [6.60, { eye: [-4.4, 0.7, 2.7], at: [0, 0.8, 0.8], ky: 0 }, 'o'], [7.05, { f: 'm', eye: [-4.6, 0.8, 0.8], at: [0, 0.95, 0], stiff: 50, fit: 2.4 }, 'io'],
     [7.06, { f: 'a', eye: [-2.2, 0.35, 1.9], at: [0, 0.75, 0], fov: 0.72, roll: -0.05 }, 'cut'], [8.00, { eye: [-2.0, 0.40, 1.7], at: [0, 1.15, 0], fov: 0.74 }, 'io'], [8.74, { eye: [-2.5, 0.30, 2.1], at: [0, 1.35, 0], fov: 0.80 }, 'o'],
-    [8.75, { f: 'a', eye: [-1.5, 0.95, -1.9], at: [0, 0.95, 0.5], fov: 0.72, roll: 0.05, stiff: 200 }, 'cut'], [9.26, { eye: [-1.3, 0.75, -1.7], at: [0, 0.85, 0.6] }, 'io'],
+    [8.75, { f: 'a', eye: [-1.5, 0.62, 2.3], at: [0, 1.02, 0], fov: 0.74, roll: 0.06, stiff: 200 }, 'cut'], [9.26, { eye: [-1.0, 0.55, 1.7], at: [0, 0.92, 0], fov: 0.70 }, 'io'],
     [9.28, { f: 'm', eye: [-4.4, 0.62, 0], at: [0, 0.95, 0], fov: 0.92, fit: 2.2, stiff: 300 }, 'cut'], [9.56, { eye: [-3.1, 0.75, 0.2], fov: 0.80 }, 'i'], [9.95, { eye: [-2.7, 0.70, -0.2], roll: 0.05, fov: 0.78 }, 'l'],
     [10.04, { f: 'm', eye: [-4.2, 0.60, 1.0], at: [0, 1.05, 0.2], fov: 1.0, roll: -0.03, fit: 2.5, stiff: 90 }, 'x'], [11.15, { eye: [-4.4, 0.9, 0.2], at: [0, 0.95, 0], fov: 0.92, roll: 0 }, 'io'],
     [11.16, { f: 'a', eye: [-2.3, 0.75, 2.6], at: [0, 1.10, 0.2], fov: 0.62, roll: 0.04, stiff: 90 }, 'cut'], [13.2, { eye: [-1.9, 0.95, 2.2], at: [0, 1.25, 0.1] }, 'o'] ];
@@ -87,7 +87,7 @@ window.FIGHTS = { fireVsFists: (() => {
     [4.00, (g) => g.slow(0.55)], [4.14, (g) => g.slow(1)], [4.47, (g) => (H.t = g.trail('b', 'hR', '#e8f6ff', 0.16, 0.16))], [4.525, (g) => { g.hit(g.add(g.J('a', 'head'), [-0.05, -0.12, 0.06]), 2.6, '#e8f6ff', 'a'); g.EF.dust(g.at(-2.3, 0.05), 14, 0.34); g.EF.ring(g.at(-2.3, 0.06), 1.8, '#ffffff', 0.4, true); g.cue('upper'); }], [4.60, (g) => { g.untrail(H.t); g.slow(0.8); }],
     [4.88, (g) => { g.slow(1); g.EF.dust(g.at(-2.2, 0.05), 16, 0.40); g.EF.ring(g.at(-2.2, 0.06), 2.0, '#ffffff', 0.4, true); g.EF.crack(g.at(-2.2, 0), 0.7, '#8080c0', 0, 9); g.ghost('b', 0.35); g.fx.lines = 0.35; g.cue('jump'); }], [5.18, (g) => (g.fx.lines = 0)],
     ...[[5.365, 'hR', 'chest'], [5.535, 'hL', 'head'], [5.695, 'hR', 'head']].flatMap(([t, h, w], i) => [[t - 0.045, (g) => (H.t = g.trail('b', h, HIT, 0.13, 0.12))], [t, (g) => { g.hit(mid(g, g.J('b', h), g.J('a', w), 0.35), 1.1 + i * 0.25, HIT, 'a'); g.cue('punch'); }], [t + 0.05, (g) => g.untrail(H.t)]]),
-    [5.86, (g) => { H.t = g.trail('b', 'fR', '#e8f6ff', 0.24, 0.20); g.slow(0.75); g.cue('swing'); }], [6.032, (g) => { g.hit(g.add(g.J('b', 'fR'), [0, -0.1, -0.05]), 2.6, '#e8f6ff', 'a'); g.slow(1); g.fx.lines = 0.7; g.cue('heel'); }], [6.10, (g) => { g.untrail(H.t); g.ghost('a', 0.2); }],
+    [5.80, (g) => g.cue('specialB')], [5.86, (g) => { H.t = g.trail('b', 'fR', '#e8f6ff', 0.24, 0.20); g.slow(0.75); g.cue('swing'); }], [6.032, (g) => { g.hit(g.add(g.J('b', 'fR'), [0, -0.1, -0.05]), 2.6, '#e8f6ff', 'a'); g.slow(1); g.fx.lines = 0.7; g.cue('heel'); }], [6.10, (g) => { g.untrail(H.t); g.ghost('a', 0.2); }],
     [6.215, (g) => { const p = g.at(-4.3, 0.05); g.fx.lines = 0; g.EF.crack(p, 2.1, '#a8b8ff', 0.0, 20); g.EF.ring(p, 3.6, '#ffffff', 0.55, true); g.EF.ring(g.add(p, [0, 0.5, 0]), 2.0, '#cfd8ff', 0.35); g.EF.dust(p, 40, 0.55, 0, '#b4acdf', 2.6); g.EF.rocks(p, 26, 6.5, 0.16); g.EF.sparks(p, 24, 9, '#e8f0ff', 0.5); g.EF.star(g.add(p, [0, 0.4, 0]), 1.7, '#e8f0ff', 0.18); g.fx.shake = 3; g.fx.flash = 0.75; g.freeze(0.09); g.cue('slam'); }],
     [6.64, (g) => { g.EF.dust(g.at(-2.1, 0.05), 14, 0.30); g.EF.ring(g.at(-2.1, 0.06), 1.4, '#ffffff', 0.35, true); g.fx.shake = Math.max(g.fx.shake, 0.6); g.cue('land'); }],
     [7.62, (g) => g.cue('rise')], [8.10, (g) => { const p = g.at(-4.24, 0.05); g.EF.ring(p, 4.2, H.c, 0.6, true); g.EF.ring(g.add(p, [0, 1, 0]), 2.4, H.c, 0.4); g.EF.crack(p, 1.5, FIRE, 1, 9); g.EF.sparks(g.add(p, [0, 0.8, 0]), 26, 9, '#ffd98a', 0.5); g.EF.ember(g.add(p, [0, 0.6, 0]), 36, 0.8); g.EF.dust(p, 16, 0.42, 0, '#c98a7a', 1.2); g.EF.rocks(p, 14, 5, 0.12); g.fx.shake = 2.2; g.fx.flash = 0.25; g.fx.warm = 0.5; g.cue('aura'); }], [8.58, (g) => g.cue('special')],
