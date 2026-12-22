@@ -18,11 +18,7 @@ window.Card3D = function (canvas, opt = {}) {
   layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
   uniform mat4 uVP; uniform mat3 uR; uniform vec3 uC; out vec3 vP; out vec3 vN;
   void main(){ vP=aP; vN=aN; gl_Position=uVP*vec4(uR*aP+uC,1.); }`;
-  const FS = `#version 300 es
-  precision highp float; in vec3 vP; in vec3 vN; out vec4 o;
-  uniform sampler2D tArt,tBase,tMask,tFrost,tBack,tBackM; uniform int uPart,uFin; uniform float uTime; uniform vec3 uTier,uEye; uniform vec4 uWin; uniform mat3 uR; uniform vec3 uL[3]; uniform vec3 uLc[3]; uniform float uBurn; uniform vec3 uBurnC;
-  float gB=9.;
-  #define PI 3.14159265
+  const LIB = `#define PI 3.14159265
   vec3 toLin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
   float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   vec2 hash2(vec2 p){ float n=hash(p); return vec2(n,hash(p+n+7.1)); }
@@ -42,7 +38,12 @@ window.Card3D = function (canvas, opt = {}) {
   // diffraction: light of each colour leaves a fine grating at its own angle, which is what makes real foil turn rainbow
   vec3 spectrum(float x){ if(x<0.||x>1.) return vec3(0); vec3 d=(x-vec3(.72,.46,.2))/vec3(.17,.15,.14); vec3 c=exp(-d*d); float v=(x-.04)/.08; c.r+=.22*exp(-v*v); return c; }
   vec3 grating(vec2 h,vec2 t,float d,float tight){ float u=abs(dot(h,t))*d,g=dot(h,vec2(-t.y,t.x)); vec3 c=vec3(0); for(int n=1;n<=5;n++) c+=spectrum((u/float(n)-400.)/300.)/(.7+.3*float(n)); return c*exp(-g*g*tight); }
-  float glints(vec2 p,vec3 h,float s,float sharp,float spread){ vec2 q=p*s,i=floor(q); vec2 r=hash2(i),r2=hash2(i+31.7); vec3 n=normalize(vec3((r-.5)*spread,1.)); float k=pow(max(dot(n,h),0.),sharp); vec2 f=fract(q)-(.3+.4*r2); return k*smoothstep(.30*r.x+.06,0.,length(f)); }
+  float glints(vec2 p,vec3 h,float s,float sharp,float spread){ vec2 q=p*s,i=floor(q); vec2 r=hash2(i),r2=hash2(i+31.7); vec3 n=normalize(vec3((r-.5)*spread,1.)); float k=pow(max(dot(n,h),0.),sharp); vec2 f=fract(q)-(.3+.4*r2); return k*smoothstep(.30*r.x+.06,0.,length(f)); }`;
+  const FS = `#version 300 es
+  precision highp float; in vec3 vP; in vec3 vN; out vec4 o;
+  uniform sampler2D tArt,tBase,tMask,tFrost,tBack,tBackM; uniform int uPart,uFin; uniform float uTime; uniform vec3 uTier,uEye; uniform vec4 uWin; uniform mat3 uR; uniform vec3 uL[3]; uniform vec3 uLc[3]; uniform float uBurn; uniform vec3 uBurnC;
+  float gB=9.;
+  ${LIB}
   // a guess at depth: the character sits forward of the background
   float relief(vec2 a){ float hd=1.-smoothstep(.45,1.15,length((a-vec2(.5,.40))/vec2(.40,.34))); float bd=(1.-smoothstep(.22,.56,abs(a.x-.5)))*smoothstep(.45,.85,a.y); return max(hd,bd*.85); }
   vec2 cardUV(vec2 p){ return vec2(p.x+.5,.5-p.y/1.4); }
@@ -294,8 +295,12 @@ window.Card3D = function (canvas, opt = {}) {
     return E;
   }
   const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+  let scene = null; // another scene (the packs, js/pack3d.js) can borrow the canvas, the lights and the glow
+  const begin = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, msaa.f); gl.viewport(0, 0, RW, RH); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); };
+  function room(tier, T, cardH, atA, E) { const p = P.bg; gl.useProgram(p.p); gl.bindVertexArray(qao); gl.uniform2f(p.u.uRes, RW, RH); gl.uniform3fv(p.u.uTier, tier); gl.uniform1f(p.u.uTime, T); gl.uniform1f(p.u.uCard, cardH); gl.uniform2fv(p.u.uAt, atA); gl.uniform1f(p.u.uGather, E.gather || 0); gl.uniform1f(p.u.uSplit, E.split || 0); gl.uniform1f(p.u.uRing, E.ring || 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  function sparks(list, tier, asp, atA) { const p = P.dots; gl.useProgram(p.p); gl.bindVertexArray(qao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1f(p.u.uAsp, asp); gl.uniform1f(p.u.uPx, (RH / (canvas.clientHeight || 1)) * 2.7); gl.uniform2fv(p.u.uAt, atA); gl.uniform3fv(p.u.uTier, tier); for (const [mode, t, num] of list) { gl.uniform1f(p.u.uMode, mode); gl.uniform1f(p.u.uT, t); gl.drawArrays(gl.POINTS, 0, num); } gl.disable(gl.BLEND); }
   function draw(now, dt) {
-    if (!cur || lost) return; if (opt.skin && opt.skin !== skin) setBack(opt.skin); size(); const T = now / 1000, k = 1 - Math.exp(-dt / 90);
+    if (lost || !(scene || cur)) return; if (opt.skin && opt.skin !== skin) setBack(opt.skin); size(); if (scene) { scene.draw(now, dt); return; } const T = now / 1000, k = 1 - Math.exp(-dt / 90);
     if (!st.drag) { st.yaw += st.vy * dt; st.pitch += st.vp * dt; const f = Math.exp(-dt / 420); st.vy *= f; st.vp *= f; if (Math.abs(st.vy) < 0.0022) { st.base = Math.round(st.yaw / Math.PI) * Math.PI; st.yaw += (st.base - st.yaw) * (1 - Math.exp(-dt / 170)); } st.pitch += (0 - st.pitch) * (1 - Math.exp(-dt / 260)); }
     st.sx += ((st.drag ? 0 : st.hx) + st.gx - st.sx) * k; st.sy += ((st.drag ? 0 : st.hy) + st.gy - st.sy) * k; pop *= Math.exp(-dt / 260);
     const E = entrance(now);
@@ -309,21 +314,23 @@ window.Card3D = function (canvas, opt = {}) {
     const inv = (v) => { const x = v[0] - C[0], y = v[1] - C[1], z = v[2] - C[2]; return [R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z]; };
     light[0] += (st.hx * 0.9 - light[0]) * k; light[1] += (-st.hy * 0.7 - light[1]) * k;
     const L = [[-0.55 + light[0] + Math.sin(T * 0.5) * 0.25 * idle, 1.25 + light[1], 2.1], [-2.1, 0.25 + Math.sin(T * 0.37) * 0.3 * idle, 1.35], [2.1, -0.35, 1.45]].map(inv), LC = [1.25, 1.18, 1.08, 1.15, 0.35, 0.75, 0.3, 0.85, 1.2];
-    gl.bindFramebuffer(gl.FRAMEBUFFER, msaa.f); gl.viewport(0, 0, RW, RH); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
-    const cardH = 0.7 * fl / Dz, atA = [at[0] * asp, at[1]]; let p = P.bg;
-    if (opt.clear) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } else { gl.useProgram(p.p); gl.bindVertexArray(qao); gl.uniform2f(p.u.uRes, RW, RH); gl.uniform3fv(p.u.uTier, cur.tier); gl.uniform1f(p.u.uTime, T); gl.uniform1f(p.u.uCard, cardH); gl.uniform2fv(p.u.uAt, atA); gl.uniform1f(p.u.uGather, E.gather); gl.uniform1f(p.u.uSplit, E.split); gl.uniform1f(p.u.uRing, E.ring); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); p = P.card; gl.useProgram(p.p); gl.bindVertexArray(vao);
+    begin(); const cardH = 0.7 * fl / Dz, atA = [at[0] * asp, at[1]];
+    if (opt.clear) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } else room(cur.tier, T, cardH, atA, E);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); const p = P.card; gl.useProgram(p.p); gl.bindVertexArray(vao);
     ['art', 'base', 'mask', 'frost', 'back', 'backM'].forEach((q, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[q]); gl.uniform1i(p.u[['tArt', 'tBase', 'tMask', 'tFrost', 'tBack', 'tBackM'][i]], i); });
     gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniformMatrix3fv(p.u.uR, false, R); gl.uniform3fv(p.u.uC, C); gl.uniform1i(p.u.uFin, FIN[cur.fin]); gl.uniform1f(p.u.uTime, T); gl.uniform3fv(p.u.uTier, cur.tier); gl.uniform3fv(p.u.uEye, inv([0, 0, Dz])); gl.uniform4fv(p.u.uWin, cur.win); gl.uniform3fv(p.u.uL, L.flat()); gl.uniform3fv(p.u.uLc, LC);
     gl.uniform1f(p.u.uBurn, E.burn); gl.uniform3fv(p.u.uBurnC, E.burnC); if (!E.hide) parts.forEach(([s, c], i) => { gl.uniform1i(p.u.uPart, i); gl.drawArrays(gl.TRIANGLES, s, c); }); gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST);
-    if (E.dots.length) { p = P.dots; gl.useProgram(p.p); gl.bindVertexArray(qao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1f(p.u.uAsp, asp); gl.uniform1f(p.u.uPx, (RH / CHt) * 2.7); gl.uniform2fv(p.u.uAt, atA); gl.uniform3fv(p.u.uTier, cur.tier); for (const [mode, t, num] of E.dots) { gl.uniform1f(p.u.uMode, mode); gl.uniform1f(p.u.uT, t); gl.drawArrays(gl.POINTS, 0, num); } gl.disable(gl.BLEND); }
+    if (E.dots.length) sparks(E.dots, cur.tier, asp, atA);
+    post(cur.tier.map((x) => (x * 0.55 + 0.45) * E.flash), opt.clear);
+  }
+  function post(flash, clear) { let p;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msaa.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, res.f); gl.blitFramebuffer(0, 0, RW, RH, 0, 0, RW, RH, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindVertexArray(qao); gl.activeTexture(gl.TEXTURE0);
     if (bloom && chain.length) {
       p = P.down; gl.useProgram(p.p); gl.uniform1i(p.u.t, 0); let src = res; chain.forEach((c, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, c.f); gl.viewport(0, 0, c.w, c.h); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform2f(p.u.px, 1 / src.w, 1 / src.h); gl.uniform1f(p.u.uCut, i ? 0 : HDR ? 1.0 : 0.82); gl.drawArrays(gl.TRIANGLES, 0, 3); src = c; });
       p = P.up; gl.useProgram(p.p); gl.uniform1i(p.u.t, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = chain.length - 1; i > 0; i--) { const s = chain[i], d = chain[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.f); gl.viewport(0, 0, d.w, d.h); gl.bindTexture(gl.TEXTURE_2D, s.t); gl.uniform2f(p.u.px, 1 / s.w, 1 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.BLEND);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, RW, RH); p = P.out; gl.useProgram(p.p); gl.uniform1i(p.u.t, 0); gl.uniform1i(p.u.b, 1); gl.uniform1f(p.u.uB, bloom && chain.length ? 0.30 : 0); gl.uniform3fv(p.u.uFlash, cur.tier.map((x) => (x * 0.55 + 0.45) * E.flash)); gl.uniform1f(p.u.uClear, opt.clear ? 1 : 0); gl.bindTexture(gl.TEXTURE_2D, res.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (chain[0] || res).t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, RW, RH); p = P.out; gl.useProgram(p.p); gl.uniform1i(p.u.t, 0); gl.uniform1i(p.u.b, 1); gl.uniform1f(p.u.uB, bloom && chain.length ? 0.30 : 0); gl.uniform3fv(p.u.uFlash, flash); gl.uniform1f(p.u.uClear, clear ? 1 : 0); gl.bindTexture(gl.TEXTURE_2D, res.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (chain[0] || res).t); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   // ---------- input ----------
@@ -343,10 +350,11 @@ window.Card3D = function (canvas, opt = {}) {
 
   // ---------- loop: if a device can't keep up, it drops resolution first and the glow last ----------
   let raf = 0, last = 0, fps = 60, slow = 0; const LEVELS = [[1, true], [0.8, true], [0.64, true], [0.64, false], [0.5, false]]; let lvl = 0;
-  const loop = (now) => { raf = requestAnimationFrame(loop); const raw = now - (last || now); last = now; const dt = Math.min(50, raw); if (raw > 0 && raw < 400) { fps += (1000 / raw - fps) * 0.05; if (cur && !opt.fixed) { slow = fps < 42 ? slow + raw : 0; if (slow > 1600 && lvl < LEVELS.length - 1) { [scale, bloom] = LEVELS[++lvl]; slow = 0; fps = 55; } } } draw(now, dt); };
+  const loop = (now) => { raf = requestAnimationFrame(loop); const raw = now - (last || now); last = now; const dt = Math.min(50, raw); if (raw > 0 && raw < 400) { fps += (1000 / raw - fps) * 0.05; if ((cur || scene) && !opt.fixed) { slow = fps < 42 ? slow + raw : 0; if (slow > 1600 && lvl < LEVELS.length - 1) { [scale, bloom] = LEVELS[++lvl]; slow = 0; fps = 55; } } } draw(now, dt); };
   let wanted = false; const start = () => { wanted = true; if (!raf && !lost) { last = 0; raf = requestAnimationFrame(loop); } }, stop = () => { cancelAnimationFrame(raf); raf = 0; }, pause = () => { wanted = false; stop(); act = null; };
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : (wanted && start())));
   if (!opt.paused) start();
   const flip = () => { act = null; st.yaw = st.base; st.base += Math.PI; st.vy = 0.0085; }, reset = () => { st.base = Math.round(st.base / (Math.PI * 2)) * Math.PI * 2; st.yaw += st.base - Math.round(st.yaw / Math.PI) * Math.PI; st.vy = st.vp = 0; st.zoom = 1; }, nudge = (x, y) => { st.vy = x * 0.0016; st.vp = y * 0.0016; };
-  return { opt, show, load, keyOf, enter, skipTo, tilt, start, stop, pause, draw, flip, reset, nudge, state: st, get key() { return cur?.key; }, get busy() { return !!act; }, get lost() { return lost; }, get info() { return { fps, lvl, max: LEVELS.length - 1, HDR, w: RW, h: RH }; } };
+  const kit = { gl, P, prog, QV, LIB, upload, tex, mkc, load, fonts, lin, qao, vao, parts, ready, begin, room, sparks, post, mkt, HDR, TH, DISP, BODY, fl: 1 / Math.tan(0.25), get lines() { return lines; }, view: () => ({ RW, RH, CW: canvas.clientWidth || 1, CH: canvas.clientHeight || 1 }) };
+  return { opt, kit, get scene() { return scene; }, set scene(x) { scene = x; }, show, load, keyOf, enter, skipTo, tilt, start, stop, pause, draw, flip, reset, nudge, state: st, get key() { return cur?.key; }, get busy() { return !!act; }, get lost() { return lost; }, get info() { return { fps, lvl, max: LEVELS.length - 1, HDR, w: RW, h: RH }; } };
 };

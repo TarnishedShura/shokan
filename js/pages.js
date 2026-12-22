@@ -22,7 +22,7 @@ function initCarousel(box) {
   const idx = () => ((Math.round(-a / STEP) % N) + N) % N;
   const label = () => {
     const p = PACKS[idx()]; if (shown === p.i) return; shown = p.i;
-    if (S.packSel !== p.k) { S.packSel = p.k; persist(); }
+    if (S.packSel !== p.k) { S.packSel = p.k; persist(); G3.prep(p, 500); }
     $('#packLabel').innerHTML = `<b style="--pg:${p.g}">${p.kanji} ${esc(p.name)}</b><span>${p.desc}${p.pool.length < CHARS.length ? ` ${fmt(p.pool.length)} characters.` : ''}</span><span class="pc">${unl() ? 'Free while unlimited is on' : `${fmt(costOf(p))} 欠片 per pack${costOf(p) < p.cost ? ' (sale!)' : ''}`}</span>`;
     slots.forEach((sl, i) => sl.setAttribute('aria-selected', i === p.i));
     tickShards();
@@ -122,6 +122,7 @@ function pageHome() {
   const latest = [...stacks].sort((a, b) => b.last - a.last).slice(0, 16);
   const best = [...stacks].sort((a, b) => a.c.p * FIN[a.fin].p - b.c.p * FIN[b.fin].p || b.c.t - a.c.t || a.c.rank - b.c.rank).slice(0, 16);
   const near = SETS.map((s) => ({ s, got: setProgress(s) })).filter((x) => x.got && x.got < x.s.members.length).sort((a, b) => b.got / b.s.members.length - a.got / a.s.members.length || b.s.members.length - a.s.members.length).slice(0, 4);
+  G3.prep(curPack());
   main().innerHTML = `${heroHTML()}${giftsHTML()}${todayHTML()}<div class="section">${statsHTML()}</div>
     ${latest.length ? `<section class="section"><div class="sec-head"><h2>Latest pulls</h2><a href="#/collection?sort=recent">See all →</a></div><div class="scroller">${latest.map((x) => cardHTML(x.c, x)).join('')}</div></section>
     <section class="section"><div class="sec-head"><h2>Rarest in your binder</h2><a href="#/collection">Collection →</a></div><div class="scroller">${best.map((x) => cardHTML(x.c, x)).join('')}</div></section>` :
@@ -249,7 +250,7 @@ function pageProfile() {
       <label class="toggle">Pull cards out by hand<input type="checkbox" id="setPull" ${S.settings.handpull ? 'checked' : ''}></label>
       <label class="toggle">Flip all cards automatically<input type="checkbox" id="setFlip" ${S.settings.autoflip ? 'checked' : ''}></label>
       <label class="toggle">Reduce animations<input type="checkbox" id="setMotion" ${S.settings.motion ? 'checked' : ''}></label>
-      <label class="toggle" title="Real 3D cards when you open or inspect one, and in big pulls. Turn off if they run slowly">3D cards<input type="checkbox" id="set3d" ${S.settings.flat3d ? '' : 'checked'}></label>
+      <label class="toggle" title="Real 3D cards when you open or inspect one, and in big pulls. Turn off if they run slowly">3D cards and packs<input type="checkbox" id="set3d" ${S.settings.flat3d ? '' : 'checked'}></label>
       <label class="toggle" title="Show Play, Battle, Draft and Arcade as plain button pages instead of the street and rooms">Simple menus<input type="checkbox" id="setSimple" ${S.settings.simple ? 'checked' : ''}></label>
       <label class="toggle">Draft cinematics<select class="select" id="setCine">${[['full', 'Full'], ['short', 'Short'], ['off', 'Off']].map(([k, t]) => `<option value="${k}"${(S.settings.cine || 'full') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="toggle">Draft board<select class="select" id="setBoard">${[['socket', 'Card sockets'], ['manga', 'Manga frames']].map(([k, t]) => `<option value="${k}"${(S.settings.board || 'socket') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>

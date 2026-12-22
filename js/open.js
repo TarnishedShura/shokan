@@ -27,28 +27,28 @@ async function openPacks(n) {
   const stage = $('.stage-pack', ov), packBody = physBody($('.pack', stage), packRender);
   ov.addEventListener('pointerleave', () => packBody.rest());
 
-  if (god) {
-    stage.classList.add('lit', 'slam'); sfx.whoosh();
-    setTimeout(() => { sfx.rumble(3); sfx.special(6); fx.burst(...centerOf(stage), RAINBOW, 160, true); ov.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-12px,8px)' }, { transform: 'translate(10px,-6px)' }, { transform: 'translate(-6px,4px)' }, { transform: 'none' }], { duration: 420 }); navigator.vibrate?.([60, 40, 120]); }, reduce() ? 0 : 560);
-    toast('神 GOD PACK: every card is Epic or better!');
-  }
+  const boom = () => { sfx.rumble(3); sfx.special(6); fx.burst(...centerOf(stage), RAINBOW, 160, true); ov.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-12px,8px)' }, { transform: 'translate(10px,-6px)' }, { transform: 'translate(-6px,4px)' }, { transform: 'none' }], { duration: 420 }); navigator.vibrate?.([60, 40, 120]); };
+  let p3 = await pack3(ov, stage, { pk, god, n, best, tier: TIER_HEX[best], byHand: S.settings.tear, onLand: () => { boom(); sfx.whoosh(); } }, skip, fx);
+  if (skipped) p3 = null; else if (p3) { if (S.settings.tear) $('.hint', ov).innerHTML = '<b>Swipe across the pack</b> at any height to rip it open, or tap it'; }
+  if (god && !skipped) { if (!p3) { stage.classList.add('lit', 'slam'); sfx.whoosh(); setTimeout(boom, reduce() ? 0 : 560); } toast('神 GOD PACK: every card is Epic or better!'); }
   G3.warm(cards.filter((x) => isSpecial(x, n)));
-  await tearOpen(stage, ov, skip, fx, packBody);
+  if (p3 && !(await p3.tear())) p3 = null;
+  if (!p3 && !skipped) await tearOpen(stage, ov, skip, fx, packBody);
   $('.hint', ov).textContent = '';
   // anticipation: the rarer the best card, the longer it glows and shakes
   if (!skipped && best >= 3) {
-    stage.classList.add('lit', 'shake' + Math.min(3, best - 2)); sfx.rumble(best - 2);
+    if (p3) p3.charge(Math.min(3, best - 2)); else stage.classList.add('lit', 'shake' + Math.min(3, best - 2)); sfx.rumble(best - 2);
     await pause(350 + (best - 3) * 320);
-    stage.classList.remove('shake1', 'shake2', 'shake3');
+    stage.classList.remove('shake1', 'shake2', 'shake3'); p3?.calm();
   } else await pause(220);
 
   if (n === 1 && !skipped) {
-    await revealRow(ov, stage, cards, fx, skip, pause, () => skipped);
+    await revealRow(ov, stage, cards, fx, skip, pause, () => skipped, p3);
     if (!skipped) { showActions(ov, close, completed, gained); return; }
   } else if (!skipped) {
-    stage.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-30px) scale(1.15)', opacity: 0 }], { duration: 420, fill: 'forwards' });
+    if (p3 && !p3.dead) p3.burst(Math.min(26, 8 + n)); else stage.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-30px) scale(1.15)', opacity: 0 }], { duration: 420, fill: 'forwards' });
     fx.burst(...centerOf(stage), tierColors(best), 90);
-    sfx.whoosh(); await pause(350);
+    sfx.whoosh(); await pause(p3 ? 760 : 350);
     const big = cards.filter((x) => isSpecial(x, n)).sort((a, b) => copyOdds(a) - copyOdds(b) || b.c.t - a.c.t || a.c.rank - b.c.rank);
     if (n >= 10 && S.settings.montage && !skipped) await montage(ov, cards, fx, skip);
     for (const x of big) { if (skipped) break; await specialReveal(ov, x, fx, skip); }
@@ -56,14 +56,19 @@ async function openPacks(n) {
   showSummary(ov, cards, n, completed, close, gained, gods, pities);
 }
 
-async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped) {
+async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped, p3) {
   const order = cards.map((x, i) => ({ ...x, i })).sort((a, b) => copyOdds(b) - copyOdds(a) || a.c.t - b.c.t || b.c.rank - a.c.rank); // rarest last
   const row = document.createElement('div'); row.className = 'reveal';
   row.innerHTML = order.map((x) => `<div class="slot"><div class="flip pre-${x.c.t}" style="--tc:${TIER_HEX[x.c.t]}" tabindex="0" role="button" aria-label="Reveal card"><div class="face">${backHTML()}</div><div class="face front" style="visibility:hidden">${cardHTML(x.c, { fin: x.fin, tag: 'div' })}</div></div>
     <div class="tagline">${x.bounty ? '<span class="tag bounty">🎯 BOUNTY</span>' : ''}${x.lvUp ? `<span class="tag lvup">★${x.lvUp} LEVEL UP</span>` : ''}${(x.isNew === 'new' ? '<span class="tag new">NEW</span>' : x.isNew ? `<span class="tag new">NEW ${FIN[x.isNew].name.toUpperCase()}</span>` : '')}${(x.fin !== 'n' ? `<span class="tag fin-${x.fin}${x.fin === 'h' ? ' holo' : ''}">${FIN[x.fin].name.toUpperCase()}</span>` : '')}${setTag(x.c)}</div></div>`).join('');
   const slots = $$('.slot', row);
   slots.forEach((s) => (s.style.visibility = 'hidden'));
-  if (S.settings.handpull && !isSkipped()) {
+  if (p3 && !isSkipped()) {
+    const ovs = $('.ov-stage', ov); ovs.classList.add('pulling'); ovs.prepend(row); await p3.deal(slots, S.settings.handpull, $('.ov-bottom', ov));
+    // the row glides from above the pack to the middle
+    const a = row.getBoundingClientRect(); stage.remove(); ovs.classList.remove('pulling'); const b = row.getBoundingClientRect(), k = a.width / b.width;
+    if (!isSkipped()) row.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${k})` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.8,.3,1)' });
+  } else if (S.settings.handpull && !isSkipped()) {
     const ovs = $('.ov-stage', ov); ovs.classList.add('pulling'); ovs.prepend(row);
     await pullByHand(ov, stage, slots, skip);
     stage.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(50px) scale(0.9)' }], { duration: 380, fill: 'forwards' });

@@ -413,3 +413,11 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Entrances** by rarity: Legendary slams down, Mythic burns in, Divine comes through a crack of light, Frost freezes in, other rare finishes spin in. Tapping early jumps to the landing.
 - Pictures for 3D load from the same address plus `?3d`. A copy cached by a normal `<img>` has no permission for WebGL and would be refused.
 - **Settings → 3D cards** turns it off; `?flat=1` does the same for one visit. `lab/` is the test page.
+
+## v26.0 3D packs
+
+- **js/pack3d.js** is the foil pack: a second scene on the 3D card engine's canvas (`view.scene = Pack3D(view)`), sharing its lamps, glow and quality levels through `view.kit`.
+- **The rip** is a height for every x (`line`), filled in as the finger moves, so the torn edge has the path you drew. The strip above it curls away from the rip and flies off once it is through. `pack3()` in js/view3d.js turns touches into rips, turns and card pulls.
+- **Printing:** each pack type is drawn on a canvas (`MOTIF`, `printFront`, `printBack`). The bought pack finishes (matte, manga, chrome, gold, prism) are done in the shader.
+- The old CSS pack stays in place, hidden, as the layout anchor and as the fallback when 3D is off, unsupported, slow, or lost partway through. Reduced motion uses it too.
+- `lab/pack.html?k=dark&skin=gold&n=10` shows a pack by itself.

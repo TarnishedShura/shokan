@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>SHŌKAN · 3D pack test</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#05040d}#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}</style></head><body><canvas id="cv"></canvas>
+<script src="../data.js"></script><script src="../js/card3d.js"></script><script src="../js/pack3d.js"></script>
+<script>
+// for looking at the pack by itself: ?k=dark&skin=gold&god=1&n=10, then __t(milliseconds) steps the clock
+(async () => { const q = new URLSearchParams(location.search), D = SHOKAN_DATA, P = { std: ['召喚', 'SHŌKAN', '#2a0b30', '#07101f', '#ff2e88'], battle: ['戦', 'BATTLE', '#3a0a06', '#120404', '#ff6b3d'], romance: ['恋', 'ROMANCE', '#3a0a26', '#14050f', '#ff7ab8'], comedy: ['笑', 'COMEDY', '#2f2a06', '#0f0d03', '#ffe14d'], fantasy: ['幻', 'FANTASY', '#1e0b3a', '#090416', '#b66bff'], dark: ['闇', 'DARK', '#170708', '#050203', '#e0233b'], scifi: ['機', 'SCI-FI', '#061f2e', '#030b12', '#22e4ff'], sports: ['競', 'SPORTS', '#062a14', '#020d06', '#3ee08f'], prem: ['極', 'PREMIUM', '#3a2a06', '#120c02', '#ffd84d'], feat: ['旬', 'FEATURED', '#08252a', '#03090c', '#5effd8'], season: ['新', 'FALL 2026', '#2e1604', '#0e0602', '#ff9a3d'], xmas: ['聖', 'HOLIDAY', '#3a0a10', '#06160c', '#ff4d5e'] }, k = q.get('k') || 'std', p = P[k];
+  const v = window.V = Card3D(document.querySelector('#cv'), { back: '../art/back.svg', frost: '../art/frost.svg', paused: true, fixed: true, area: () => { const h = innerHeight * 0.62, w = h / 1.52; return { x: innerWidth / 2 - w / 2, y: innerHeight * 0.52 - h / 2, w, h }; } }), s = window.PK = Pack3D(v);
+  await s.setup({ pk: { k, kanji: p[0], sub: p[1], a: p[2], b: p[3], g: p[4] }, god: q.has('god'), skin: q.get('skin') || 'std', cover: D.imgBase + D.chars[+(q.get('c') || 5)][4], n: +(q.get('n') || 1), best: +(q.get('t') || 4), tier: ['#a3abbd', '#3ee08f', '#3aa0ff', '#b66bff', '#ffc53d', '#ff3d6e', '#ffd84d'][+(q.get('t') || 4)] });
+  v.scene = s; let c = 1000; window.__t = (ms, st = 33) => { for (let e = c + ms; c < e;) { c += st; v.draw(c, st); } }; window.ready = 1; if (!q.has('still')) v.start(); })();
+</script></body></html>
