@@ -435,6 +435,16 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
 
+## v29.0 · Every fighter is somebody
+
+- **Seven new styles** (13 in all): stretch, beast, water, wind, shadow, blasters, psychic. Each has its own rush, special move, finisher, sounds and look (`js/fightmore.js`). Every style can fight every other.
+- **Women and girls have their own body**: build, face, five haircuts and outfit cuts. Who gets it comes from AniList's listed gender (`js/fightwho.js`).
+- **Bodies that aren't human**: one shared beast for animals, living armour, and bones under a hood.
+- **Sizes**: from the listed height, or age for children. A giant is a giant; hits, camera and distances adjust.
+- **Colours**: hair, clothes, accent, skin and eyes are read from the card, ignoring its background. `tint` in `js/fightcast.js` corrects cards that read wrong.
+- **The real card art** rises behind a fighter when they power up and when they win.
+- `js/fightcast.js` lists who fights how. The fighters stay original shared designs: no signature features of any character are modelled.
+
 ## v28.0 3D fights and 3D battle maps
 
 After a battle, the character who did the most damage on each side settle it in a short 3D fight (healing counts half). The winner is whoever won the battle. It is skippable, can be replayed from the result card, and has its own switch in Settings ("3D fights after battles"). Drafts get a "Watch your best fighters settle it" button. No fight when the battle itself was skipped, cinematics are off, 3D is off, or in the Tower.

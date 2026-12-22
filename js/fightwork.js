@@ -1,3 +1,3 @@
 /* SHŌKAN · Sculpts one fighter away from the page, so the game never freezes while a fight is being prepared. */
 importScripts('fighter3d.js');
-onmessage = (e) => { const { look, Q, slim, cut, palm } = e.data, m = FIGHTER.sculpt(FIGHTER.BIND, look, Q, slim, cut, palm); postMessage(m, [m.v.buffer, m.ix.buffer]); };
+onmessage = (e) => { const { look, Q, slim, cut, palm, kind } = e.data, m = FIGHTER.sculpt(FIGHTER.BIND, look, Q, slim, cut, palm, kind); postMessage(m, [m.v.buffer, m.ix.buffer]); };
