@@ -123,9 +123,9 @@ function twPainter(k) {
   { const d = L.sky.d;
     for (let i = 0; i < 700; i++) { const a = -G.PAD + rnd() * (G.WH * d + G.PAD * 2), x = rnd() * G.W, s = rnd(); add('sky', a - 2, a + 2, (g) => { const f = twFloorAt(a / d), al = C.clamp((f - 37) / 7) * (0.35 + s * 0.65) + (P.sig === 'neon' ? 0.15 * s : 0); if (al < 0.03) return; g.fillStyle = `rgba(255,255,255,${al})`; const z = s > 0.93 ? 2.4 : s > 0.7 ? 1.6 : 1.1; g.fillRect(x, a, z, z); }); }
     const sun = { x: 400, a: fAlt('sky', 34.2), r: 46 };
-    add('sky', sun.a - 300, sun.a + 300, (g) => { glowTw(g, sun.x, sun.a, 300, 'rgba(255,170,110,A)', 0.4); glowTw(g, sun.x, sun.a, 130, 'rgba(255,220,160,A)', 0.55); const gr = g.createRadialGradient(sun.x, sun.a + 10, 4, sun.x, sun.a, sun.r); gr.addColorStop(0, '#fff6dc'); gr.addColorStop(0.6, '#ffc58a'); gr.addColorStop(1, '#ff7b52'); g.fillStyle = gr; g.beginPath(); g.arc(sun.x, sun.a, sun.r, 0, 7); g.fill(); });
+    add('sky', sun.a - 300, sun.a + 300, (g) => { glowTw(g, sun.x, sun.a, 300, 'rgba(255,170,110,A)', 0.4); glowTw(g, sun.x, sun.a, 130, 'rgba(255,220,160,A)', 0.55); const gr = g.createRadialGradient(sun.x, sun.a + 10, 4, sun.x, sun.a, sun.r); gr.addColorStop(0, '#fff6dc'); gr.addColorStop(0.6, '#ffc58a'); gr.addColorStop(1, '#ff7b52'); g.fillStyle = gr; g.beginPath(); g.arc(sun.x, sun.a, sun.r, 0, 7); g.fill(); }, { solo: 1 });
     const moon = { x: 170, a: fAlt('sky', 46), r: 26 };
-    add('sky', moon.a - 200, moon.a + 200, (g) => { glowTw(g, moon.x, moon.a, 190, 'rgba(160,170,255,A)', 0.25); const gr = g.createRadialGradient(moon.x - 8, moon.a + 8, 2, moon.x, moon.a, moon.r); gr.addColorStop(0, '#fffdf2'); gr.addColorStop(1, '#cfcaf2'); g.fillStyle = gr; g.beginPath(); g.arc(moon.x, moon.a, moon.r, 0, 7); g.fill(); g.fillStyle = 'rgba(150,140,210,.3)'; for (const [dx, dy, r] of [[-7, 5, 6], [8, -6, 4], [3, 9, 3]]) { g.beginPath(); g.arc(moon.x + dx, moon.a + dy, r, 0, 7); g.fill(); } });
+    add('sky', moon.a - 200, moon.a + 200, (g) => { glowTw(g, moon.x, moon.a, 190, 'rgba(160,170,255,A)', 0.25); const gr = g.createRadialGradient(moon.x - 8, moon.a + 8, 2, moon.x, moon.a, moon.r); gr.addColorStop(0, '#fffdf2'); gr.addColorStop(1, '#cfcaf2'); g.fillStyle = gr; g.beginPath(); g.arc(moon.x, moon.a, moon.r, 0, 7); g.fill(); g.fillStyle = 'rgba(150,140,210,.3)'; for (const [dx, dy, r] of [[-7, 5, 6], [8, -6, 4], [3, 9, 3]]) { g.beginPath(); g.arc(moon.x + dx, moon.a + dy, r, 0, 7); g.fill(); } }, { solo: 1 });
     for (let i = 0; i < 34; i++) { const f = -2 + rnd() * 31, a = fAlt('sky', f), x = rnd() * G.W, w = 60 + rnd() * 120, h = 8 + rnd() * 10; add('sky', a - h * 3, a + h * 3, (g) => { const fl = twFloorAt(a / d), col = fl > 29 ? [255, 190, 170] : [255, 255, 255]; for (let j = 0; j < 3; j++) { g.fillStyle = C.rgba(col, 0.16); g.beginPath(); g.ellipse(x + j * w * 0.3, a + j * 2, w * (1 - j * 0.25), h * (1 + j * 0.4), 0, 0, 7); g.fill(); } }); }
     const au = fAlt('sky', 49.5);
     add('sky', au - 40, au + 900, (g) => { for (let j = 0; j < 4; j++) { const c = P.aur[j % 2]; g.beginPath(); for (let x = -20; x <= G.W + 20; x += 20) { const y = au + 160 + j * 110 + Math.sin(x / 70 + j * 1.7) * 40 + Math.sin(x / 23 + j) * 10; x ? g.lineTo(x, y) : g.moveTo(x, y); } for (let x = G.W + 20; x >= -20; x -= 20) { const y = au + 160 + j * 110 + Math.sin(x / 70 + j * 1.7) * 40 + Math.sin(x / 23 + j) * 10 + 70 + Math.sin(x / 40) * 20; g.lineTo(x, y); } const gr = g.createLinearGradient(0, au + 120 + j * 110, 0, au + 260 + j * 110); gr.addColorStop(0, C.rgba(c, 0)); gr.addColorStop(0.5, C.rgba(c, 0.22)); gr.addColorStop(1, C.rgba(c, 0)); g.fillStyle = gr; g.fill(); } });
@@ -201,7 +201,7 @@ function twPainter(k) {
       for (let a = r0; a < hi; a += 26) { g.beginPath(); g.moveTo(sx0, a); g.lineTo(sx1, a); g.stroke(); const off = (a / 26) % 2 ? 0 : 27; for (let x = sx0 + off; x < sx1; x += 54) { g.beginPath(); g.moveTo(x, a); g.lineTo(x, a + 26); g.stroke(); } }
       // sunset rim light and night cool-down
       for (let a = r0; a < hi; a += 26) { const f = twFloorAt(a), w3 = C.bw(f, 3), w4 = C.bw(f, 4); if (w3) { g.fillStyle = `rgba(255,150,90,${0.28 * w3})`; g.fillRect(sx1 - 34, a, 34, 26); } if (w4) { g.fillStyle = `rgba(20,20,60,${0.25 * w4})`; g.fillRect(sx0, a, sx1 - sx0, 26); } }
-    });
+    }, { solo: 1 });
     for (let f = 0; f < TOWER_N; f++) { const a = G.yF(f), b = G.yF(f + 1), right = f % 2 === 0, xs = right ? 405 : 195, xe = right ? 195 : 405;
       add('world', a - 10, b + 10, (g) => { const fl = f + 0.5, tr = trim(fl), m = mat(fl);
         // windows between the stairs
@@ -212,7 +212,7 @@ function twPainter(k) {
           g.fillStyle = C.rgba(C.mix(tr, [0, 0, 0], 0.35)); g.fillRect(Math.min(x0, x0 + dx), y0 - 10, Math.abs(dx) + 1, dy + 10);
           g.fillStyle = C.rgba(C.mix(tr, [255, 255, 255], 0.18)); g.fillRect(Math.min(x0, x0 + dx), y0 + dy - 3, Math.abs(dx) + 1, 4); }
         g.strokeStyle = C.rgba(C.mix(tr, [0, 0, 0], 0.5)); g.lineWidth = 3; g.beginPath(); g.moveTo(xs, a + 40); g.lineTo(xe, b + 34); g.stroke();
-        for (let s = 1; s < 7; s++) { const t = s / 7, x = xs + (xe - xs) * t, y = a + 6 + (b - a - 6) * t; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 34); g.stroke(); } }); }
+        for (let s = 1; s < 7; s++) { const t = s / 7, x = xs + (xe - xs) * t, y = a + 6 + (b - a - 6) * t; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 34); g.stroke(); } }, { solo: 1 }); }
     // landings: a wide ledge with brackets underneath; boss landings get a gate
     for (let f = 0; f <= TOWER_N; f++) { const a = G.yF(f), boss = f && f % 10 === 0, wide = f === 0 ? 320 : 228;
       add('world', a - 70, a + (boss ? 290 : 20), (g) => { const fl = f, tr = trim(fl), m = C.mix(mat(fl), tr, 0.35);
@@ -231,11 +231,11 @@ function twPainter(k) {
           g.fillStyle = C.rgba(gc); g.fillRect(G.CX - 232, a + 214, 464, 14);
           g.beginPath(); g.moveTo(G.CX - 262, a + 248); g.quadraticCurveTo(G.CX, a + 232, G.CX + 262, a + 248); g.lineTo(G.CX + 254, a + 264); g.quadraticCurveTo(G.CX, a + 250, G.CX - 254, a + 264); g.fill();
           g.fillStyle = C.rgba(dk); g.beginPath(); g.moveTo(G.CX - 270, a + 262); g.quadraticCurveTo(G.CX, a + 248, G.CX + 270, a + 262); g.lineTo(G.CX + 266, a + 272); g.quadraticCurveTo(G.CX, a + 258, G.CX - 266, a + 272); g.fill();
-          g.fillStyle = C.rgba(C.mix(gc, [255, 255, 255], 0.15)); g.fillRect(G.CX - 24, a + 226, 48, 26); } }); }
+          g.fillStyle = C.rgba(C.mix(gc, [255, 255, 255], 0.15)); g.fillRect(G.CX - 24, a + 226, 48, 26); } }, { solo: f > 0 }); }
     // the summit: a crown roof and the top banner pole
     add('world', top - 10, top + 520, (g) => { const m = mat(50), tr = trim(50), rf = C.mix(C.hex(P.roof), [30, 20, 40], 0.3);
       for (let i = 0; i < 3; i++) { const y = top + 280 + i * 70, w = 250 - i * 70; g.fillStyle = C.rgba(m); g.fillRect(G.CX - w * 0.45, y - 50, w * 0.9, 50); g.fillStyle = C.rgba(rf); g.beginPath(); g.moveTo(G.CX - w - 20, y - 6); g.quadraticCurveTo(G.CX - w * 0.4, y + 10, G.CX - w * 0.2, y + 36); g.lineTo(G.CX + w * 0.2, y + 36); g.quadraticCurveTo(G.CX + w * 0.4, y + 10, G.CX + w + 20, y - 6); g.lineTo(G.CX + w * 0.6, y - 2); g.lineTo(G.CX - w * 0.6, y - 2); g.fill(); g.fillStyle = C.rgba(tr); g.fillRect(G.CX - w * 0.6, y - 4, w * 1.2, 4); }
-      g.fillStyle = C.rgba(tr); g.fillRect(G.CX - 3, top + 490, 6, 30); glowTw(g, G.CX, top + 520, 60, 'rgba(255,225,120,A)', 0.6); });
+      g.fillStyle = C.rgba(tr); g.fillRect(G.CX - 3, top + 490, 6, 30); glowTw(g, G.CX, top + 520, 60, 'rgba(255,225,120,A)', 0.6); }, { solo: 1 });
   }
   // ----- foreground: leaves in the first band, a cloud blanket around floors 22-27 -----
   { const d = L.fg.d;
@@ -255,13 +255,13 @@ function cloudTw(g, x, a, w, col, shade, al) {
 }
 // the sky gradient is painted straight into each sky chunk (no objects needed)
 const TW_RES = { sky: 0.45, far: 0.75, world: 1, fg: 0.7 };
-function twPaintChunk(lay, Pt, k, i, R0) {
+function twPaintChunk(lay, Pt, k, i, R0, side) { // side: the scenery only, for the strips beside the tower on wide screens
   const G = TWG, C = TWC, cv = document.createElement('canvas'), a0 = -G.PAD + i * G.CH, a1 = a0 + G.CH, R = R0 * TW_RES[lay];
   cv.width = Math.ceil(G.W * R); cv.height = Math.ceil(G.CH * R);
-  const g = cv.getContext('2d'); g.setTransform(R, 0, 0, -R, 0, a1 * R);
+  const g = cv.getContext('2d'); { const rx = cv.width / G.W, ry = cv.height / G.CH; g.setTransform(rx, 0, 0, -ry, 0, a1 * ry); } // whole pixels, so no pale line where two pieces meet
   if (lay === 'sky') { const gr = g.createLinearGradient(0, a0, 0, a1), d = Pt.L.sky.d; for (let s = 0; s <= 12; s++) { const a = a0 + (G.CH * s) / 12; gr.addColorStop(s / 12, C.rgba(C.at(Pt.P.sky, twFloorAt(a / d)))); } g.fillStyle = gr; g.fillRect(0, a0, G.W, G.CH); }
-  for (const o of Pt.L[lay].objs) if (o.a1 >= a0 && o.a0 <= a1) { g.save(); o.draw(g, a0, a1); g.restore(); }
-  cv.style.cssText = `position:absolute;left:0;bottom:${i * G.CH}px;width:${G.W}px;height:${G.CH}px`;
+  for (const o of Pt.L[lay].objs) if (o.a1 >= a0 && o.a0 <= a1 && !(side && o.solo)) { g.save(); o.draw(g, a0, a1); g.restore(); }
+  cv.style.cssText = `position:absolute;left:0;bottom:${i * G.CH}px;width:${G.W}px;height:${G.CH + 0.8}px`;
   return cv;
 }
 
@@ -283,19 +283,20 @@ function pageTower(arg) {
     <div class="tw-bot" id="twBot"></div><div class="tw-ov" id="twOv"></div></div></div>`;
   const root = $('#tw2'), view = $('.tw-view', root), dom = $('.tw-dom', root), dyn = $('.tw-dyn', root), dg = dyn.getContext('2d');
   const lays = Object.fromEntries($$('.tw-lay', root).map((e) => [e.dataset.l, { el: e, d: Pt.L[e.dataset.l].d, ch: new Map() }]));
-  let laid = false, s = 1, Vw = 0, Vh = 0, R = 1, C = 0, alive = true, raf = 0, last = performance.now(), busy = false, tmr = [], dragC = null, idleT = 0, autoClimb = !!t.ac;
+  let WIDE = false, TILES = 0, laid = false, s = 1, Vw = 0, Vh = 0, R = 1, C = 0, alive = true, raf = 0, last = performance.now(), busy = false, tmr = [], dragC = null, idleT = 0, autoClimb = !!t.ac;
   const later = (fn, ms) => { const id = setTimeout(() => alive && fn(), ms); tmr.push(id); return id; };
   const sleepT = (ms) => new Promise((r) => later(r, ms));
   // ----- layout and camera -----
   // frame your landing and the floor above (with room for a boss card) between the top bar and the bottom panel
-  const BAND = () => [70, Vh - 165];
+  const BAND = () => (WIDE ? [70, Vh - 26] : [70, Vh - 165]);
   const camFor = (m) => { const [t0, t1] = BAND(), lo = G.yF(m) - 20, hi = G.yF(Math.min(TOWER_N, m + 1)) + 300; return (lo + hi) / 2 - (Vh * 0.5 - (t0 + t1) / 2) / s; };
-  const clampC = (c) => Math.max(Vh * 0.5 / s - 30, Math.min(G.WH - Vh * 0.5 / s, c));
+  const clampC = (c) => Math.max(Vh * 0.5 / s + (WIDE ? 104 : -30), Math.min(G.WH - Vh * 0.5 / s, c));
   function layout() {
     const sn = $('#navSub'), top = Math.max($('.top')?.getBoundingClientRect().bottom || 60, sn && sn.offsetHeight ? sn.getBoundingClientRect().bottom : 0); root.style.top = `${Math.max(0, top)}px`;
-    const col = $('.tw-col', root); Vh = root.clientHeight; Vw = Math.min(root.clientWidth, 640); col.style.width = `${Vw}px`;
-    const s0 = s; s = Math.min(Vw / 470, Vh / 700, (Vh - 235) / (G.FH + 320)); Vw = Math.min(Vw, Math.floor(G.W * s)); col.style.width = `${Vw}px`; // short screens: the column is only as wide as the painting, so nothing hangs past it R = Math.min(matchMedia('(pointer: coarse)').matches ? 1.25 : 1.6, Math.min(2, devicePixelRatio || 1) * s);
-    if (laid && Math.abs(s0 - s) < 0.01) { dyn.style.width = `${Vw}px`; place(true); return; } laid = true;
+    const col = $('.tw-col', root); Vh = root.clientHeight; WIDE = root.clientWidth >= 900; root.classList.toggle('wide', WIDE); Vw = WIDE ? root.clientWidth : Math.min(root.clientWidth, 640); col.style.width = `${Vw}px`;
+    const s0 = s, tiles0 = TILES; if (WIDE) { s = Math.min(1.5, (Vh - 96) / (G.FH + 320)); TILES = Math.ceil((Vw / s - G.W) / 2 / G.W); } else { s = Math.min(Vw / 470, Vh / 700, (Vh - 235) / (G.FH + 320)); Vw = Math.min(Vw, Math.floor(G.W * s)); TILES = 0; col.style.width = `${Vw}px`; } // narrow screens: the column is only as wide as the painting, so nothing hangs past it
+    R = Math.min(matchMedia('(pointer: coarse)').matches ? 1.25 : 1.6, Math.min(2, devicePixelRatio || 1) * s);
+    if (laid && Math.abs(s0 - s) < 0.01 && TILES === tiles0) { dyn.style.width = `${Vw}px`; place(true); return; } laid = true;
     dyn.width = Math.round(Vw * Math.min(2, devicePixelRatio || 1)); dyn.height = Math.round(Vh * Math.min(2, devicePixelRatio || 1)); dyn.style.width = `${Vw}px`; dyn.style.height = `${Vh}px`;
     for (const L of Object.values(lays)) { L.el.style.height = `${G.WH * L.d + G.PAD * 2}px`; L.el.style.width = `${G.W}px`; L.ch.forEach((c) => c.remove()); L.ch.clear(); }
     dom.style.height = `${G.WH}px`; dom.style.bottom = `${G.PAD}px`; place(true);
@@ -314,7 +315,12 @@ function pageTower(arg) {
     const f = twFloorAt(C); root.classList.toggle('night', f > 40.5); root.dataset.band = Math.max(0, Math.min(4, Math.floor((f + 0.5) / 10)));
   }
   const queue = new Set();
-  function addChunk(name, i) { const L = lays[name]; if (L.ch.has(i)) return; const cv = twPaintChunk(name, Pt, k, i, R); L.ch.set(i, cv); L.el.insertBefore(cv, L.el.firstChild); }
+  function addChunk(name, i) { const L = lays[name]; if (L.ch.has(i)) return; let cv = twPaintChunk(name, Pt, k, i, R);
+    if (TILES > 0) { // the scenery carries on to both sides, mirrored so the edges meet
+      const one = twPaintChunk(name, Pt, k, i, R, true), box = document.createElement('div'); box.style.cssText = cv.style.cssText; cv.style.bottom = 0; box.append(cv);
+      for (let q = -TILES; q <= TILES; q++) if (q) { const c = q === 1 ? one : document.createElement('canvas'); if (c !== one) { c.width = one.width; c.height = one.height; c.getContext('2d').drawImage(one, 0, 0); } c.style.cssText = `position:absolute;left:${q * G.W - Math.sign(q) * 0.6}px;bottom:0;width:${G.W}px;height:${G.CH + 0.8}px${q % 2 ? ';transform:scaleX(-1)' : ''}`; box.append(c); } cv = box;
+    }
+    L.ch.set(i, cv); L.el.insertBefore(cv, L.el.firstChild); }
   let camAnim = null;
   const camTo = (c, ms = 900) => new Promise((res) => { const from = C, to = clampC(c), t0 = performance.now(); camAnim = { from, to, t0, ms, res }; if (ms <= 0) { C = to; camAnim = null; place(); res(); } });
   // ----- dynamic layer: particles by band -----
@@ -323,7 +329,9 @@ function pageTower(arg) {
     if (!alive) return; raf = requestAnimationFrame(tick);
     const dt = Math.min(50, now - last) / 16.67; last = now;
     if (camAnim) { const q = Math.min(1, (now - camAnim.t0) / camAnim.ms), e = q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2; C = camAnim.from + (camAnim.to - camAnim.from) * e; place(); if (q >= 1) { const r = camAnim.res; camAnim = null; r(); } }
-    else if (queue.size) { const key = queue.values().next().value; queue.delete(key); const [n, i] = key.split(':'); addChunk(n, +i); }
+    if (queue.size) { // the piece nearest to the middle of the screen first, the tower itself before what is behind it
+      let key, w = 1e9; for (const q of queue) { const [n, i] = q.split(':'), far = Math.abs(-G.PAD + (+i + 0.5) * G.CH - C * lays[n].d); if (far > G.CH * 2.4) { queue.delete(q); continue; } const v = far + (n === 'world' ? 0 : 500); if (v < w) { w = v; key = q; } }
+      if (key) { queue.delete(key); const [n, i] = key.split(':'); addChunk(n, +i); } }
     if (dragC == null && !busy && idleT && now > idleT) { idleT = 0; camTo(camFor(Math.min(best(), TOWER_N)), 700); }
     const D = Math.min(2, devicePixelRatio || 1); dg.setTransform(D, 0, 0, D, 0, 0); dg.clearRect(0, 0, Vw, Vh);
     if (reduce()) return;

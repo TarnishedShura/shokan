@@ -41,7 +41,7 @@
       <div class="w-hud">${bh ? `<a href="${bh}">${bl}</a>` : ''}${list ? `<a class="w-alt" href="${list}">☰ List view</a>` : ''}</div>
       <div class="w-title"><b>${title}</b><small>${sub}</small></div><div class="w-cardw"><div class="w-card" id="wCard"></div></div><div class="w-fade"><b></b><span></span></div></div>`;
     document.body.classList.add('w-on'); window.SCENE?.hold(true);
-    const root = $('#w'), place = () => { const t = $('.top')?.getBoundingClientRect().bottom || 60; root.style.top = `${Math.max(0, t)}px`; root.classList.toggle('land', root.clientWidth > root.clientHeight); root.style.setProperty('--cz', cardZoom(root)); };
+    const root = $('#w'), place = () => { const t = $('.top')?.getBoundingClientRect().bottom || 60; root.style.top = `${Math.max(0, t)}px`; root.classList.toggle('land', root.clientWidth > root.clientHeight); root.classList.toggle('roomy', (root.clientWidth - W * Math.min(root.clientHeight / H, root.clientWidth / W)) / 2 >= 440); root.style.setProperty('--cz', cardZoom(root)); };
     place(); return { root, place };
   }
   // big screens: the card grows. If the room leaves a wide side margin, the card sizes itself to sit in it, clear of the art
@@ -115,15 +115,15 @@
   // =================================================================================================
   // THE STREET
   // =================================================================================================
-  const SW = 3700, MAXV = 3400, PER = (d) => Math.round(SW * d);
+  const SW = 3850, MAXV = 3400, PER = (d) => Math.round(SW * d);
   const PLACES = [
     { k: 'arcade', x: 280, w: 520, c: '#ff2e88', icon: '🎮', name: 'Arcade', desc: 'Five quick mini-games that pay shards.', href: '#/arcade', lock: 'arcade', status: () => `${fmt(Math.max(0, arcCap() - arc().earned))} 欠片 left at full rate today` },
     { k: 'battle', x: 1000, w: 540, c: '#ff5a3a', icon: '⚔', name: 'Battle Dojo', desc: 'Decks of 5, turn-based fights vs bots and friends.', href: '#/battle', lock: 'battle', status: () => `${Math.max(0, BT_PAID - btS().day.paid)} paid wins left today` },
     { k: 'draft', x: 1740, w: 600, c: '#b66bff', icon: '🎲', name: 'Draft Hall', desc: 'Roll characters into eight categories. Highest total wins.', href: '#/draft', lock: 'draft', status: () => `${Math.max(0, DR_PAID - drS().day.paid)} paid wins left today` },
     { k: 'daily', x: 2500, w: 320, c: '#ffe14d', icon: '📅', name: 'Daily Draft', desc: 'Same rolls for everyone today. One try.', href: '#/draft/kiosk', lock: 'draft', status: () => (dailyDone() ? `Done today: ${drS().daily.score} · back tomorrow` : 'Open now · not played yet') },
-    { k: 'tower', x: 2990, w: 470, c: '#22e4ff', icon: '🗼', name: 'The Tower', desc: 'Climb floor by floor. A boss every 10.', href: '#/battle/tower', lock: 'battle', status: () => `Next: ${towerNextText()} · 🎟 ${towerTixText()}` },
+    { k: 'tower', x: 3170, w: 470, c: '#22e4ff', icon: '🗼', name: 'The Tower', desc: 'Climb floor by floor. A boss every 10.', href: '#/battle/tower', lock: 'battle', status: () => `Next: ${towerNextText()} · 🎟 ${towerTixText()}` },
     { k: 'board', x: 830, w: 140, c: '#ffe14d', icon: '📌', name: 'Notice Board', desc: 'Ideas, bugs and replies, pinned up for everyone.', href: '#/feedback', status: () => 'Read and reply to everyone’s notes' },
-    { k: 'home', x: 2856, w: 150, c: '#22e4ff', icon: '🏠', name: 'Your Room', desc: 'Your profile: look, favourite cards, trophies and stats.', href: '#/profile', status: () => `${fmt(stats().unique)} characters collected` },
+    { k: 'home', x: 2880, w: 230, c: '#22e4ff', icon: '🏠', name: 'Your Room', desc: 'Your profile: look, favourite cards, trophies and stats.', href: '#/profile', status: () => `${fmt(stats().unique)} characters collected` },
   ];
   const ORDER = PLACES.map((_, i) => i).sort((a, b) => PLACES[a].x - PLACES[b].x);
   const dailyDone = () => drS().daily.k === dayKey();
@@ -281,11 +281,11 @@
     });
     return `<svg width="${P * 2}" height="${H}" viewBox="0 0 ${P * 2} ${H}"><defs><radialGradient id="wlg"><stop offset="0" stop-color="#fff2c8" stop-opacity=".9"/><stop offset=".25" stop-color="#ffcf7a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs>${s}<g transform="translate(${P} 0)">${s}</g></svg>`;
   }
-  function streetDom() {
+  function streetDom(d3) {
     const sign = (x, y, txt, c, size, cls = '') => `<span class="w-neon ${cls}" style="left:${x}px;top:${y}px;--nc:${c};font-size:${size}px">${txt}</span>`;
     let h = '';
     for (const p of PLACES) {
-      let inner = '<i class="w-lit"></i>';
+      let inner = '<i class="w-lit"></i>'; if (d3) { if (p.k === 'daily') inner += '<div class="w-shutter"><span>また明日 · back tomorrow</span></div>'; if (p.k === 'tower') inner += `<span class="w-neon always w-gfloor" style="left:50%;translate:-50% 0;top:150px;--nc:#ffe14d;font-size:30px"></span>`; } else {
       if (p.k === 'arcade') inner += sign(70, 130, 'ARCADE', p.c, 64, 'w-flick') + sign(-40, -30, 'ゲーセン', '#22e4ff', 34, 'v');
       if (p.k === 'battle') inner += sign(150, 30, 'BATTLE', p.c, 54) + `<span class="w-neon always" style="left:${p.w / 2 - 40}px;top:300px;font:400 58px 'Yuji Syuku',serif;color:#ffe9d0;text-shadow:0 2px 0 #000">戦</span>` + [60, 170, 360, 470].map((lx, i) => `<i class="w-lan" style="left:${lx}px;top:186px;animation-delay:${-i * 0.7}s;--cord:16px"></i>`).join('') + sign(-6, 80, '道場', '#ffb84a', 34, 'v');
       if (p.k === 'draft') inner += sign(p.w / 2 - 150, 40, 'DRAFT 🎲', p.c, 60) + `<div class="w-bulbs" style="left:-10px;right:-10px;top:4px">${Array.from({ length: 30 }, (_, i) => `<i style="--k:${i % 3}"></i>`).join('')}</div>` + sign(p.w - 30, 90, '籤', '#ffe14d', 40, 'v');
@@ -293,11 +293,21 @@
       if (p.k === 'tower') inner += sign(p.w / 2 - 110, 40, 'TOWER 塔', p.c, 50) + `<span class="w-neon always w-gfloor" style="left:${p.w / 2 - 38}px;top:126px;--nc:#ffe14d;font-size:22px"></span>`;
       if (p.k === 'board') inner += sign(-40, 40, '掲示板', p.c, 24, 'v');
       if (p.k === 'home') inner += sign(p.w - 34, -10, '部屋', p.c, 26, 'v') + sign(18, 88, 'ROOM', p.c, 26);
+      }
       if (p.lock) inner += `<div class="w-lock"><b>🔒</b><span class="w-lt"></span></div>`;
-      const top = { arcade: 300, battle: 300, draft: 250, daily: 400, tower: 360, board: 480, home: 420 }[p.k];
+      const top = d3 ? { arcade: 240, battle: 270, draft: 260, daily: 410, tower: 350, board: 550, home: 190 }[p.k] : { arcade: 300, battle: 300, draft: 250, daily: 400, tower: 360, board: 480, home: 420 }[p.k];
       h += `<div class="w-bld" data-k="${p.k}" style="left:${p.x}px;top:${top}px;width:${p.w}px;height:${720 - top}px;--c:${p.c}">${inner}</div>`;
     }
-    return h + '<i class="w-steam" style="left:880px;top:620px"></i><i class="w-steam" style="left:2380px;top:640px;animation-delay:-2s"></i>';
+    return d3 ? h : h + '<i class="w-steam" style="left:880px;top:620px"></i><i class="w-steam" style="left:2380px;top:640px;animation-delay:-2s"></i>';
+  }
+  // the 3D street (street3d.js): made once per visit to the site and kept. null = this device paints the flat one instead
+  let T3; async function three() {
+    if (S.settings.flat3d || /[?&]flat=1/.test(location.search) || !window.City3D || !('WebGL2RenderingContext' in window)) return null; if (T3 !== undefined) return T3 || null;
+    try {
+      if (!window.STREET3D) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = `js/street3d.js?v=${APP_VERSION}`; e.onload = ok; e.onerror = no; document.head.append(e); });
+      await Promise.race([Promise.all(['Dela Gothic One', 'Yuji Syuku'].map((n) => document.fonts.load(`400 40px "${n}"`, 'ARCADE戦道場籤今日掲示板部屋塔ゲーセン'))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+      const c = document.createElement('canvas'); c.className = 'w-3d'; const v = STREET3D(c, PLACES); if (v) { v.cv = c; c.addEventListener('webglcontextlost', () => { T3 = undefined; }); } T3 = v || false;
+    } catch (e) { console.error(e); T3 = false; } return T3 || null;
   }
   async function street() {
     const { root, place } = shell('w-street', '#05040e', 'PLAY', 'Walk the street · tap a building to go in', '', '#/play?list=1'), stage = $('.w-stage', root), view = $('.w-view', root);
@@ -305,22 +315,23 @@
     root.insertAdjacentHTML('beforeend', '<canvas class="w-rain"></canvas><div class="w-dots"></div><div class="w-hint">← drag to walk →</div>');
     root.style.background = 'linear-gradient(#04051a 50%, #05040e 50%)';
     let alive = true, raf = 0, lraf = 0, key = null;
-    root.insertAdjacentHTML('beforeend', SC.done ? '' : '<div class="w-load">Lighting up the street…</div>');
+    root.insertAdjacentHTML('beforeend', SC.done || T3 ? '' : '<div class="w-load">Lighting up the street…</div>');
     arcCleanup = () => { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(lraf); if (key) removeEventListener('keydown', key); removeEventListener('resize', layout); document.body.classList.remove('w-on'); window.SCENE?.hold(false); };
-    if (!SC.done) await new Promise((r) => setTimeout(r, 30)); // let the page show before the painting starts
-    const sc = await paintStreet(); if (!alive) return; $('.w-load', root)?.remove();
+    if (!SC.done && !T3) await new Promise((r) => setTimeout(r, 30)); // let the page show before the painting starts
+    const d3 = await three(); if (!alive) return; const sc = d3 ? null : await paintStreet(); if (!alive) return; $('.w-load', root)?.remove();
     const lay = (id, d, bgURL, extra = '') => { const P = PER(d); return `<div class="w-L" id="${id}" style="background:url(${bgURL}) repeat-x 0 0 / ${P}px ${H}px;width:${P * (Math.ceil(MAXV / P) + 1)}px">${extra}</div>`; };
     stage.style.width = '1600px';
-    stage.innerHTML = `<div class="w-L" style="background:url(${sc.sky}) 0 0 / ${MAXV}px ${H}px no-repeat;width:${MAXV}px"></div>${lay('wLfar', 0.14, sc.far)}
+    if (d3) { root.classList.add('d3'); $('.w-rain', root).style.display = 'none'; d3.zoom?.cancel(); d3.zoom = null; view.prepend(d3.cv); d3.snow(xmasOn()); stage.innerHTML = `<div class="w-L" id="wLst" style="width:${SW}px">${streetDom(true)}</div>`; }
+    else stage.innerHTML = `<div class="w-L" style="background:url(${sc.sky}) 0 0 / ${MAXV}px ${H}px no-repeat;width:${MAXV}px"></div>${lay('wLfar', 0.14, sc.far)}
       <div class="w-L" id="wLtw"><img src="${sc.tower}" alt="" style="position:absolute;top:0;width:240px;height:820px" id="wTwr"><i class="w-beacon" id="wBeacon"></i><span class="w-tagf" id="wFloor"></span></div>
       ${lay('wLmid', 0.45, sc.mid)}<div class="w-L" id="wLst" style="background:url(${sc.st}) repeat-x 0 0 / ${SW}px ${H}px;width:${SW * 2}px"><div>${streetDom()}</div><div style="position:absolute;left:${SW}px;top:0">${streetDom()}</div></div>
       <div class="w-L" id="wLcar"></div><div class="w-L" id="wLfg">${fgSVG()}</div>`;
-    const lays = [['#wLfar', 0.14], ['#wLmid', 0.45], ['#wLst', 1], ['#wLfg', 1.12]].map(([q, d]) => ({ el: $(q, stage), d, P: PER(d) }));
+    const lays = d3 ? [] : [['#wLfar', 0.14], ['#wLmid', 0.45], ['#wLst', 1], ['#wLfg', 1.12]].map(([q, d]) => ({ el: $(q, stage), d, P: PER(d) }));
     // live state on the buildings
     for (const p of PLACES) { const lk = locked(p); $$(`.w-bld[data-k="${p.k}"]`, stage).forEach((b) => { b.classList.toggle('locked', lk); const lt = $('.w-lt', b); if (lt) lt.textContent = lockText(p.lock); if (p.k === 'daily') b.classList.toggle('done', !lk && dailyDone()); }); }
     const floor = isUnl('battle') ? twBest(twTop()) : 0; $$('.w-gfloor', stage).forEach((e) => (e.textContent = `${floor} / ${TOWER_N}`));
     let s = 1, VW = 1200, TOP = 0, cam = 0, vel = 0, target = null, drag = null, focus = -1, last = 0;
-    const mod = (a, n) => ((a % n) + n) % n, wrapD = (dd) => mod(dd + SW / 2, SW) - SW / 2, centre = (i) => PLACES[i].x + PLACES[i].w / 2;
+    const mod = d3 ? (a) => a : (a, n) => ((a % n) + n) % n, wrapD = d3 ? (dd) => dd : (dd) => mod(dd + SW / 2, SW) - SW / 2, centre = (i) => PLACES[i].x + PLACES[i].w / 2;
     const camOf = (i) => cam + wrapD(centre(i) - mod(cam + VW / 2, SW)), GC = centre(4);
     const dots = $('.w-dots', root); dots.innerHTML = ORDER.map((i) => `<button data-i="${i}" aria-label="${PLACES[i].name}" title="${PLACES[i].name}">${PLACES[i].icon}</button>`).join('');
     $$('button', dots).forEach((b) => (b.onclick = () => jump(+b.dataset.i)));
@@ -329,13 +340,14 @@
       s = Math.min(h / H, w / 640); VW = w / s; if (VW > MAXV) { s = w / MAXV; VW = MAXV; }
       TOP = h - H * s < 40 ? 0 : Math.max(40, h - H * s - 200);
       stage.style.transform = `translate(0,${TOP}px) scale(${s})`; stage.style.width = `${VW}px`;
-      $('#wTwr', stage).style.left = `${VW / 2 - 120}px`; const y = 800 - 30 - (floor / TOWER_N) * 680;
-      Object.assign($('#wBeacon', stage).style, { left: `${VW / 2}px`, top: `${y}px` }); Object.assign($('#wFloor', stage).style, { left: `${VW / 2 + 70}px`, top: `${y - 34}px` }); $('#wFloor', stage).textContent = floor >= TOWER_N ? 'TOP!' : `${floor}F`;
+      if (!d3) { $('#wTwr', stage).style.left = `${VW / 2 - 120}px`; const y = 800 - 30 - (floor / TOWER_N) * 680;
+      Object.assign($('#wBeacon', stage).style, { left: `${VW / 2}px`, top: `${y}px` }); Object.assign($('#wFloor', stage).style, { left: `${VW / 2 + 70}px`, top: `${y - 34}px` }); $('#wFloor', stage).textContent = floor >= TOWER_N ? 'TOP!' : `${floor}F`; }
       rain.size(); apply();
     }
     function apply() {
       for (const L of lays) L.el.style.transform = `translate3d(${(-mod(cam * L.d, L.P)).toFixed(1)}px,0,0)`;
-      const d0 = wrapD(mod(cam + VW / 2, SW) - GC), tw = $('#wLtw', stage); tw.style.transform = `translate3d(${(-d0 * 0.14).toFixed(1)}px,0,0)`; tw.style.opacity = isUnl('battle') ? Math.max(0, Math.min(1, (1700 - Math.abs(d0)) / 500)).toFixed(2) : 0;
+      if (d3) { cam = Math.max(centre(ORDER[0]) - 260 - VW / 2, Math.min(centre(ORDER[ORDER.length - 1]) + 260 - VW / 2, cam)); $('#wLst', stage).style.transform = `translate3d(${(-cam).toFixed(1)}px,0,0)`; d3.look({ cam, s, top: TOP, w: root.clientWidth, h: root.clientHeight }); if (reduce()) d3.draw(0); }
+      else { const d0 = wrapD(mod(cam + VW / 2, SW) - GC), tw = $('#wLtw', stage); tw.style.transform = `translate3d(${(-d0 * 0.14).toFixed(1)}px,0,0)`; tw.style.opacity = isUnl('battle') ? Math.max(0, Math.min(1, (1700 - Math.abs(d0)) / 500)).toFixed(2) : 0; }
       const mid = mod(cam + VW / 2, SW); let best = 0, bd = 1e9; PLACES.forEach((p, i) => { const dd = Math.abs(wrapD(centre(i) - mid)); if (dd < bd) { bd = dd; best = i; } });
       if (best !== focus) { focus = best; WD.last = PLACES[best].k; $$('.w-bld', stage).forEach((b) => b.classList.toggle('on', b.dataset.k === PLACES[best].k)); showCard(); }
     }
@@ -352,10 +364,11 @@
     const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
     const snap = () => { const t = camOf(focus); if (Math.abs(t - cam) < VW * 0.35) { target = t; go(); } };
     let hinted = false; const hideHint = () => { if (!hinted) { hinted = true; $('.w-hint', root).style.opacity = 0; } };
-    const jump = (i, dir) => { hideHint(); let t = camOf(i); if (dir && Math.sign(t - cam) !== dir && Math.abs(t - cam) > 1) t += dir * SW; target = t; vel = 0; go(); };
+    const jump = (i, dir) => { hideHint(); let t = camOf(i); if (!d3 && dir && Math.sign(t - cam) !== dir && Math.abs(t - cam) > 1) t += dir * SW; target = t; vel = 0; go(); };
     function enter(i) {
       const p = PLACES[i]; if (locked(p)) return; cam = camOf(i); target = null; vel = 0; apply(); WD.last = p.k;
       fadeTo(root, { stage, from: `translate(0,${TOP}px) scale(${s})`, s, px: VW / 2, py: 640, z: 2.2, line: p.name, col: p.c, href: p.href });
+      if (d3 && !reduce()) { const z = 2.2; d3.zoom = d3.cv.animate([{ transform: 'none' }, { transform: `translate(${root.clientWidth / 2 - (VW / 2) * s * z}px,${root.clientHeight * 0.5 - 640 * s * z - TOP * z}px) scale(${z})` }], { duration: 650, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }); }
     }
     view.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, t: performance.now(), moved: 0, id: e.pointerId }; vel = 0; target = null; go(); });
     view.addEventListener('pointermove', (e) => { if (!drag) return; const dx = (e.clientX - drag.x) / s, now = performance.now(); drag.moved += Math.abs(e.clientX - drag.x); if (drag.moved > 6 && !view.classList.contains('drag')) { view.classList.add('drag'); view.setPointerCapture?.(drag.id); hideHint(); } cam -= dx; vel = vel * 0.4 + (-dx / Math.max(8, now - drag.t)) * 0.6; drag.x = e.clientX; drag.t = now; });
@@ -369,7 +382,9 @@
     const rain = { size() { rc.width = root.clientWidth; rc.height = root.clientHeight; drops = Array.from({ length: COARSE ? 60 : 130 }, () => ({ x: Math.random() * rc.width, y: Math.random() * rc.height, v: 0.6 + Math.random() * 0.5, l: 10 + Math.random() * 14 })); } };
     const spawnCar = () => { const dir = Math.random() < 0.5 ? 1 : -1, kind = CARS[(Math.random() * CARS.length) | 0], near = dir < 0, el = document.createElement('div'); el.className = 'w-car'; el.innerHTML = `<i class="beam"></i><img src="${sc.cars[kind.k]}" alt=""><i class="tail"></i><i class="refl"></i>`; el.style.top = `${near ? 758 : 736}px`; el.style.setProperty('--sc', near ? 1.08 : 0.9); el.style.setProperty('--fl', dir); $('#wLcar', stage).append(el); cars.push({ el, x: dir > 0 ? cam - 420 : cam + VW + 420, v: (0.32 + Math.random() * 0.2) * dir }); };
     const life = (now) => {
-      if (!alive) return; lraf = requestAnimationFrame(life); const dt = Math.min(50, now - (lastL || now)); lastL = now;
+      if (!alive) return; lraf = requestAnimationFrame(life);
+      if (d3) { const ms = now - (lastL || now); if (COARSE && !drag && target === null && !vel && ms > 0 && ms < 30) return; lastL = now; if (!document.hidden && !document.querySelector('.ov, .fight3d')) d3.draw(COARSE && ms < 45 && ms > 30 ? 29 : ms); return; }
+      const dt = Math.min(50, now - (lastL || now)); lastL = now;
       nextCar -= dt; if (nextCar <= 0 && cars.length < 2) { spawnCar(); nextCar = 5000 + Math.random() * 8000; }
       for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; c.x += c.v * dt; if (c.x < cam - 700 || c.x > cam + VW + 700) { c.el.remove(); cars.splice(i, 1); continue; } c.el.style.transform = `translate3d(${(c.x - cam).toFixed(1)}px,0,0)`; }
       if (xmasOn()) { // snow instead of rain
@@ -477,7 +492,7 @@
     });
   }
   function dojo() {
-    const b = btS(), ok = () => b.decks.filter(deckOK), online = cfgOK() && (hosted || EMU) && signedIn();
+    starterDeck(); const b = btS(), ok = () => b.decks.filter(deckOK), online = cfgOK() && (hosted || EMU) && signedIn();
     const cardOf = (x) => BY_ID.get(x.id);
     const deckSel = () => { const o = ok(); return o.find((d) => d.id === b.sel) || o[0]; };
     const plaques = () => {

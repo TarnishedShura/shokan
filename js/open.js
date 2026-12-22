@@ -42,6 +42,7 @@ async function openPacks(n) {
     stage.classList.remove('shake1', 'shake2', 'shake3'); p3?.calm();
   } else await pause(220);
 
+  pulled = [...new Map(cards.map((x) => [x.c.id, x.c])).values()].sort((a, b) => a.rank - b.rank).slice(0, 2); if (canFight()) FIGHT.warm(pulled);
   if (n === 1 && !skipped) {
     await revealRow(ov, stage, cards, fx, skip, pause, () => skipped, p3);
     if (!skipped) { showActions(ov, close, completed, gained); return; }
@@ -211,11 +212,14 @@ async function specialReveal(ov, x, fx, skip) {
   });
 }
 
+// two of the cards just pulled fight each other: only for show, no rewards
+let pulled = []; const canFight = () => pulled.length > 1 && typeof FIGHT !== 'undefined' && FIGHT.on();
 function actionsHTML() {
-  return `<button class="btn neon" data-again="1">Open another</button>${multiOpts().map((k) => `<button class="btn" data-again="${k}">${multiLabel(k)}</button>`).join('')}<a class="btn" href="#/collection" data-closeov>Collection</a><button class="btn cyan" data-closeov>Done</button>`;
+  return `<button class="btn neon" data-again="1">Open another</button>${multiOpts().map((k) => `<button class="btn" data-again="${k}">${multiLabel(k)}</button>`).join('')}${canFight() ? `<button class="btn${(S.packs || 0) <= 3 ? ' gold' : ''}" data-clash>⚔ Watch two fight</button>` : ''}<a class="btn" href="#/collection" data-closeov>Collection</a><button class="btn cyan" data-closeov>Done</button>`;
 }
 function wireActions(box, close) {
   $$('[data-again]', box).forEach((b) => (b.onclick = () => { sfx.tap(); const k = packN(b.dataset.again); close(); setTimeout(() => openPacks(k), 60); }));
+  $('[data-clash]', box)?.addEventListener('click', async (e) => { const b = e.currentTarget, [x, y] = pulled; if (b.disabled) return; b.disabled = true; sfx.tap(); await FIGHT.play({ a: x, b: y, win: Math.random() < 0.5 ? 'a' : 'b', place: FIGHT.places[(Math.random() * 3) | 0], music: true }); b.disabled = false; });
   $$('[data-closeov]', box).forEach((b) => (b.onclick = () => { sfx.tap(); close(); }));
 }
 function showActions(ov, close, completed, gained) {

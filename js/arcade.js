@@ -55,7 +55,7 @@ const arcSfx = () => sfx.preload(['slash', 'scratch', 'victory', 'punch', 'light
 const scr = () => $('.cab-scr');
 const led = (h) => { const e = $('#cabLed'); if (e) e.innerHTML = h; };
 const pad = (n, l = 3) => (n < 0 ? '-' + String(-n).padStart(l - 1, '0') : String(n).padStart(l, '0'));
-const cab = (k, body = '', score = '') => `<div class="cab" style="--ac:${ARC_COL[k]}"><div class="cab-marq"><a class="btn sm" href="#/arcade">← Arcade</a><h1><i>${GAMES[k].icon}</i>${GAMES[k].name}</h1><span class="cab-led" id="cabLed">${score}</span></div>${poolBar()}<div class="cab-scr">${body}</div></div>`;
+const cab = (k, body = '', score = '') => `<div class="cab" style="--ac:${ARC_COL[k]}"><div class="cab-marq"><a class="btn sm" href="#/arcade">← Arcade</a><h1><i>${GAMES[k].icon}</i>${GAMES[k].name}</h1><span class="cab-led" id="cabLed">${score}</span></div>${poolBar()}<div class="cab-scr">${body}</div><div class="cab-deck" aria-hidden="true"><span class="cd-stick"><i></i></span><span class="cd-lbl">SHŌKAN ARCADE</span><span class="cd-btns">${'<i></i>'.repeat(6)}</span></div></div>`;
 const zap = (c, el = scr()) => { if (!el || reduce()) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 function pop(txt, cls = '', host = scr(), x, y) {
   if (!host) return;
@@ -467,7 +467,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '30.1';
+const APP_VERSION = '31.0';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });

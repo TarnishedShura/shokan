@@ -31,8 +31,10 @@ function checkUnlocks() {
 }
 function showUnlock() {
   if (!unlockQ.length || document.querySelector('.ov, .modal-bg, .unl-bg')) { if (unlockQ.length) setTimeout(showUnlock, 1500); return; }
-  const u = unlockQ.shift(), bg = document.createElement('div'); bg.className = 'modal-bg unl-bg';
-  bg.innerHTML = `<div class="modal unl" role="dialog" aria-modal="true"><span class="unl-tag">NEW MODE UNLOCKED</span><div class="unl-ic">${u.icon}</div><h2>${u.name}</h2><p>${u.desc}</p>
+  const all = unlockQ.splice(0), u = all[0], bg = document.createElement('div'); bg.className = 'modal-bg unl-bg';
+  if (all.length > 1) bg.innerHTML = `<div class="modal unl" role="dialog" aria-modal="true"><span class="unl-tag">${all.length} NEW THINGS UNLOCKED</span><div class="unl-list">${all.map((x) => `<div><i>${x.icon}</i><b>${x.name}</b></div>`).join('')}</div>
+    <div class="row" style="justify-content:center"><a class="btn neon" href="#/play" data-x>Take a look</a><button class="btn" data-x>Later</button></div><p class="muted small">Find them any time under Play.</p></div>`; // several at once: one pop-up, not a queue of them
+  else bg.innerHTML = `<div class="modal unl" role="dialog" aria-modal="true"><span class="unl-tag">NEW MODE UNLOCKED</span><div class="unl-ic">${u.icon}</div><h2>${u.name}</h2><p>${u.desc}</p>
     <div class="row" style="justify-content:center"><a class="btn neon" href="${u.href}" data-x>Try it</a><button class="btn" data-x>Later</button></div><p class="muted small">Find it any time under Play.</p></div>`;
   document.body.append(bg); sfx.setDone();
   $$('[data-x]', bg).forEach((x) => x.addEventListener('click', () => { bg.remove(); setTimeout(showUnlock, 400); }));
@@ -118,7 +120,7 @@ const TOURS = {
     ['.bt-ctl', 'Auto and speed', 'Auto plays for you, the speed button goes up to 4×, and Skip finishes the fight instantly.'],
   ],
   draft: [
-    ['.dr-cats', 'Six categories', 'Every character is rated 1–100 in each. You’ll place one character in each category.'],
+    ['.dr-cats', 'Eight categories', 'Every character is rated 1–100 in each. You’ll place one character in each category.'],
     ['.dr-modes', 'Three ways to play', 'Bots, a Daily Draft with the same rolls for everyone, or a friend.'],
   ],
   drafting: [

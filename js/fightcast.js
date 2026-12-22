@@ -92,6 +92,9 @@ window.ROSTER = {
   tone: { Piccolo: '#7ab45c', 'Mina Ashido': '#e890b8', Jinbe: '#6a92c0', Cell: '#86b868', Freeza: '#e6dcec', Meruem: '#a8c8a0', Mahito: '#b8c4cc', 'Yoruichi Shihouin': '#96603c', 'Killer Bee': '#7c4c32', 'Yasutora Sado': '#a8704a', Casca: '#a06a44', 'Gyoumei Himejima': '#d8a47c', Akaza: '#e8e0e0', 'Kisame Hoshigaki': '#8aa8bc', 'Koro-sensei': '#f0d040', Takopi: '#f0a0c0', Phosphophyllite: '#e8f4ee', Beru: '#5a5a7a', Broly: '#e0a880' },
   // main colours (hair, clothes, accent) of cards where the picture's own colours are read wrong: a hat, a headband, a bright background
   tint: {
+    'Makima': ['#c65a4a', '#2c2a38', '#f0ecf4', '#fad9be'],
+    'Reze': ['#3c3044', '#ece8f2', '#2c2e44'],
+    'Denji': ['#eaa038', '#efe6e2', '#2a2430'],
     'Rin Toosaka': ['#4e3429', '#cc2434', '#2a2430'],
     'Mikasa Ackerman': ['#26262e', '#4a6a50'],
     'Nami': ['#f08a3a', '#4a90d8'],

@@ -435,6 +435,14 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
 
+## v31.0 · The street in 3D, and a smoother start
+
+- **Play street in 3D** (`js/street3d.js`, `STREET3D(canvas, PLACES)`): one row of buildings made with the city's kit, seen from across the road. 50 stage pixels = 1 metre at the shop fronts, so the buttons from `world.js` line up. `City3D` takes `def` (a place), `traffic` (cars and people in a fixed-camera scene). Without WebGL2, or with 3D off, the painted street is still used. The 3D street has two ends; the painted one loops.
+- **Tower** fills wide screens (scenery mirrored to both sides, `solo` marks what must not repeat) and is painted sharp again.
+- **Arcade games** sit on a cabinet on wide screens; **rooms** keep their title beside the buttons and the card off the art.
+- **Fights on tall screens**: shots of both fighters swing round so neither leaves the picture.
+- **New players**: things unlocked together share one pop-up, the first deck makes itself from your 5 strongest cards, "Use my strongest" in the deck editor, and "Watch two fight" after a pack.
+
 ## v30.1 · The right style for the right character
 
 - About 1,800 characters now have a hand-picked style (`js/fightcast.js`), checked series by series; same-name characters are told apart by number (`id`).

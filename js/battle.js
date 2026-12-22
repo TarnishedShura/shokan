@@ -46,6 +46,12 @@ function btS() {
 // a deck slot is a specific copy: character + finish. It stays valid only while you own that finish.
 const slotOK = (x) => { const c = x && BY_ID.get(x.id), o = c && own(c); return !!(o && o[x.f] > 0); };
 const deckOK = (d) => d && d.cards.length === DECK_N && d.cards.every(slotOK);
+// no deck yet: the five strongest cards make one, so a new player can fight straight away
+const strongest = (n = DECK_N) => { const used = new Set(); return ownedStacks().map((x) => ({ id: x.c.id, f: x.fin, p: powerOf(x.c, x.fin, lvlOf(own(x.c)), upOf(x.c)) })).sort((a, z) => z.p - a.p).filter((x) => !used.has(x.id) && used.add(x.id)).slice(0, n).map(({ id, f }) => ({ id, f })); };
+function starterDeck() {
+  const b = btS(); if (b.decks.length) return; const cards = strongest(); if (cards.length < DECK_N) return;
+  const d = { id: Math.random().toString(36).slice(2, 9), name: 'My best 5', cards }; b.decks.push(d); b.sel = d.id; persist(); toast('Made you a deck from your 5 strongest cards. Change it any time');
+}
 const deckPower = (d) => Math.round(d.cards.reduce((a, x) => { const c = BY_ID.get(x.id); return a + (c ? powerOf(c, x.f, lvlOf(own(c)), upOf(c)) : 0); }, 0));
 ACH.push(
   { id: 'bt1', name: 'First blood', desc: 'Win a card battle', reward: 100, test: () => (S.btl?.w || 0) > 0 },
@@ -57,6 +63,7 @@ MISSION_KINDS.push(Object.assign(() => ({ k: 'battle', goal: 2, text: 'Win 2 car
 // ----- hub and decks -----
 function pageBattle(sub, arg, params) {
   if (sub === 'deck') return pageDeck(arg);
+  starterDeck();
   if (sub === 'bot') return btBot(+arg, params.get('deck'));
   if (sub === 'duel') return pageDuel(arg);
   if (sub === 'tower') return pageTower(arg);
@@ -103,7 +110,7 @@ function pageDeck(id) {
       <section class="section panel bt-edit"><input class="field" id="dkName" maxlength="24" value="${esc(draft.name)}" placeholder="Deck name">
         <div class="bt-slots">${Array.from({ length: DECK_N }, (_, i) => { const x = draft.cards[i], c = x && BY_ID.get(x.id); if (!c) return '<div class="bt-slot empty"><span>Empty</span></div>';
           const fx = mine(c, x.f); return `<button class="bt-slot" data-rm="${i}" title="Remove">${cardHTML(c, { tag: 'div', fin: x.f })}<small title="${esc(fx.sk.name)}: ${esc(fx.sk.desc)}">${fx.sk.icon} ${esc(fx.mv)}</small><small class="muted">❤ ${fmt(fx.hp)} · ⚔ ${Math.round(fx.atk)}</small></button>`; }).join('')}</div>
-        <div class="row"><span class="muted">Power <b>${fmt(deckPower(draft))}</b></span><span style="flex:1"></span>${d ? '<button class="btn sm" id="dkShare">🔗 Share</button><button class="btn sm" id="dkDel">Delete</button>' : ''}<button class="btn neon" id="dkSave"${draft.cards.length === DECK_N ? '' : ' disabled'}>Save deck</button></div>
+        <div class="row"><span class="muted">Power <b>${fmt(deckPower(draft))}</b></span><span style="flex:1"></span>${d ? '<button class="btn sm" id="dkShare">🔗 Share</button><button class="btn sm" id="dkDel">Delete</button>' : ''}<button class="btn sm" id="dkAuto">Use my strongest</button><button class="btn neon" id="dkSave"${draft.cards.length === DECK_N ? '' : ' disabled'}>Save deck</button></div>
         <p class="muted small">Tap a card below to add it, tap a slot to remove it. One copy of each character per deck.</p></section>
       <section class="section"><div class="row"><input class="field" id="dkQ" placeholder="Search your cards or anime" value="${esc(q.s)}" style="flex:1 1 220px">
         <button class="chip" data-sort="power" aria-pressed="${q.sort === 'power'}">Strongest</button><button class="chip" data-sort="rank" aria-pressed="${q.sort === 'rank'}">Most popular</button></div>
@@ -114,6 +121,7 @@ function pageDeck(id) {
     $('#dkName').oninput = (e) => { draft.name = e.target.value; };
     let qt; $('#dkQ').oninput = (e) => { clearTimeout(qt); qt = setTimeout(() => { q.s = e.target.value.trim().toLowerCase(); draw(); const f = $('#dkQ'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }, 250); };
     $$('[data-sort]').forEach((el) => (el.onclick = () => { q.sort = el.dataset.sort; draw(); }));
+    $('#dkAuto').onclick = () => { draft.cards = strongest(); sfx.tap(); draw(); };
     $('#dkMore').onclick = () => { q.lim += 60; draw(); };
     $('#dkSave').onclick = () => {
       const name = draft.name.trim() || 'Deck';
