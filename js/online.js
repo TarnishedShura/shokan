@@ -289,7 +289,7 @@ async function pageTrade(uid, params) {
   const q = { mine: '', theirs: '' };
   const myList = () => ownedStacks().filter((x) => tot(own(x.c)) > 1 && (!q.mine || nameHit(x.c, q.mine)))
     .sort((a, b) => copyOdds(a) - copyOdds(b) || b.c.t - a.c.t).slice(0, lim.mine);
-  const theirList = () => { const out = []; for (const k in f.inv || {}) { const c = BY_ID.get(parseInt(k, 36)); if (!c || (q.theirs && !nameHit(c, q.theirs))) continue; const v = f.inv[k].split(',').map(Number); if (v.reduce((a, x) => a + x, 0) < 2) continue; FINS.forEach((fn, i) => { if (v[i]) out.push({ c, fin: fn.k, count: v[i] }); }); } return out.sort((a, b) => b.c.t - a.c.t || FIN[b.fin].i - FIN[a.fin].i).slice(0, lim.theirs); };
+  const theirList = () => { const out = []; for (const k in f.inv || {}) { const c = BY_ID.get(parseInt(k, 36)); if (!c || (q.theirs && !nameHit(c, q.theirs))) continue; const v = f.inv[k].split(',').map(Number); if (v.reduce((a, x) => a + x, 0) < 2) continue; FINS.forEach((fn, i) => { if (v[i]) out.push({ c, fin: fn.k, count: v[i] }); }); } return out.sort((a, b) => copyOdds(a) - copyOdds(b) || b.c.t - a.c.t).slice(0, lim.theirs); };
   const lim = { mine: 48, theirs: 48 };
   const pick = (x) => `<button class="tpick" data-id="${x.c.id}" data-f="${x.fin}">${cardHTML(x.c, { fin: x.fin, tag: 'div', count: x.count })}</button>`;
   const draw = () => {

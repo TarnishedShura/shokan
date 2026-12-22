@@ -57,6 +57,14 @@ if (D.season?.ids?.length) {
   PACKS.splice(2, 0, { k: 'season', name: 'New Season', kanji: '新', sub: D.season.name.toUpperCase(), cost: 150, a: '#2e1604', b: '#0e0602', g: '#ff9a3d', ids, face: top?.img,
     desc: `Characters from ${D.season.name}’s most popular anime, including ones just added.` });
 }
+// ---------- winter festival: Dec 21 – Jan 5, gifts from Dec 25 (?xmas=1 previews it, ?xmas=0 turns the preview off) ----------
+const XMAS = { start: new Date(2026, 11, 21), end: new Date(2027, 0, 6), gifts: new Date(2026, 11, 25) };
+try { const q = location.search.match(/[?&]xmas=([01])/); if (q) q[1] === '1' ? localStorage.setItem('shokan-xmas', '1') : localStorage.removeItem('shokan-xmas'); } catch {}
+const xmasPeek = (() => { try { return localStorage.getItem('shokan-xmas') === '1'; } catch { return false; } })();
+const xmasOn = (d = new Date()) => xmasPeek || (d >= XMAS.start && d < XMAS.end);
+if (xmasOn()) PACKS.push({ k: 'xmas', name: 'Holly Jolly', kanji: '聖', sub: 'HOLIDAY', cost: 150, a: '#3a0a10', b: '#06160c', g: '#ff4d5e', boost: 1.5, xmas: 1,
+  desc: 'Every character. Rare finishes, Frost included, are 1.5× as likely. Legendary or better earns the Holly Jolly title.' });
+window.SCENE?.snow?.(xmasOn());
 const PACK = Object.fromEntries(PACKS.map((p, i) => [p.k, Object.assign(p, { i })]));
 const GOD_CHANCE = 1 / 250, PITY = 50;
 for (const p of PACKS) {
@@ -112,18 +120,22 @@ function unl() { return !!S.settings.unlimited && isDev(); }
 const FINS = [
   { k: 'n', name: 'Normal', p: 0, mult: 1 }, { k: 'h', name: 'Holo', p: 0.1, mult: 3 }, { k: 'fa', name: 'Full Art', p: 0.025, mult: 5 },
   { k: 'alt', name: 'Alt Color', p: 0.015, mult: 8 }, { k: 'sig', name: 'Signed', p: 0.003, mult: 20 }, { k: 'fas', name: 'Full Art Signed', p: 0.0008, mult: 40 },
+  { k: 'fr', name: 'Frost', p: 0.004, mult: 12, ev: 1 }, // holiday only; kept last so saved arrays keep their order
 ];
 const FIN = Object.fromEntries(FINS.map((f, i) => [f.k, { ...f, i }]));
-FIN.n.p = 1 - FINS.reduce((a, f) => a + f.p, 0);
-const rollFin = (boost = 1, holo2 = false) => { let r = Math.random(); for (let i = FINS.length - 1; i > 0; i--) { const q = FINS[i].p * boost * (holo2 && i === 1 ? 2 : 1); if (r < q) return FINS[i].k; r -= q; } return 'n'; };
-const tot = (o) => (o ? o.n + o.h + o.fa + o.alt + o.sig + (o.fas || 0) : 0);
+FIN.n.p = 1 - FINS.reduce((a, f) => a + (f.ev ? 0 : f.p), 0);
+// rarity order (FINS order is storage order)
+const FIN_ORDER = ['n', 'h', 'fa', 'alt', 'fr', 'sig', 'fas'];
+FIN_ORDER.forEach((k, r) => (FIN[k].r = r));
+const rollFin = (boost = 1, holo2 = false) => { let r = Math.random(); for (let i = FINS.length - 1; i > 0; i--) { if (FINS[i].ev && !xmasOn()) continue; const q = FINS[i].p * boost * (holo2 && i === 1 ? 2 : 1); if (r < q) return FINS[i].k; r -= q; } return 'n'; };
+const tot = (o) => (o ? FINS.reduce((a, f) => a + (o[f.k] || 0), 0) : 0);
 // the real chance of a copy: this card, in this finish
 const copyOdds = (x) => x.c.p * FIN[x.fin].p;
-const bestFin = (o) => { for (let i = FINS.length - 1; i > 0; i--) if (o?.[FINS[i].k]) return FINS[i].k; return 'n'; };
+const bestFin = (o) => { for (let i = FIN_ORDER.length - 1; i > 0; i--) if (o?.[FIN_ORDER[i]]) return FIN_ORDER[i]; return 'n'; };
 const anyFav = (o) => !!o && Object.values(o.fav || {}).some(Boolean);
 const altStyle = (c) => (c.id % 2 ? 'noir' : 'neon');
 // older saves only had normal/holo
-const migrate = () => { for (const id in S.owned) { const o = S.owned[id]; o.fas ||= 0; o.got = Math.max(o.got || 0, (o.n || 0) + (o.h || 0) + (o.fa || 0) + (o.alt || 0) + (o.sig || 0)); o.fa ||= 0; o.alt ||= 0; o.sig ||= 0; o.fav ||= { n: !!o.fn, h: !!o.fh }; delete o.fn; delete o.fh; } };
+const migrate = () => { for (const id in S.owned) { const o = S.owned[id]; o.fas ||= 0; o.fr ||= 0; o.got = Math.max(o.got || 0, (o.n || 0) + (o.h || 0) + (o.fa || 0) + (o.alt || 0) + (o.sig || 0)); o.fa ||= 0; o.alt ||= 0; o.sig ||= 0; o.fav ||= { n: !!o.fn, h: !!o.fh }; delete o.fn; delete o.fh; } };
 migrate();
 const have = (c) => tot(own(c));
 const applyMotion = () => document.documentElement.classList.toggle('rm', !!S.settings.motion);
@@ -212,7 +224,7 @@ const packRender = (b) => {
 const LV = [1, 3, 6, 12, 25];
 const gotOf = (o) => (o ? Math.max(o.got || 0, tot(o)) : 0);
 const lvlOf = (o) => LV.reduce((a, n) => a + (gotOf(o) >= n ? 1 : 0), 0);
-const points = (c, o = own(c)) => { if (!o) return 0; let s = 0, k = 1; const v = TIERS[c.t].pts; for (let i = FINS.length - 1; i >= 0; i--) for (let j = 0; j < o[FINS[i].k]; j++) s += (v * FINS[i].mult) / k++; return s * (1 + 0.1 * (lvlOf(o) - 1)); };
+const points = (c, o = own(c)) => { if (!o) return 0; let s = 0, k = 1; const v = TIERS[c.t].pts; for (let i = FIN_ORDER.length - 1; i >= 0; i--) { const f = FIN[FIN_ORDER[i]]; for (let j = 0; j < (o[f.k] || 0); j++) s += (v * f.mult) / k++; } return s * (1 + 0.1 * (lvlOf(o) - 1)); };
 function stats() {
   let unique = 0, holos = 0, score = 0;
   for (const id in S.owned) { const c = BY_ID.get(+id); if (!c) continue; const o = S.owned[id]; if (tot(o)) unique++; if (bestFin(o) !== 'n') holos++; score += points(c, o); }
@@ -223,7 +235,7 @@ const setProgress = (s) => s.members.reduce((a, c) => a + (have(c) ? 1 : 0), 0);
 // ---------- the card ----------
 function cardHTML(c, o = {}) {
   const tag = o.tag || 'button', k = TIERS[c.t].kanji, cls = ['card', 't-' + c.t], fin = o.fin || (o.holo ? 'h' : 'n');
-  if (fin === 'h') cls.push('holo'); else if (fin === 'fa') cls.push('fullart'); else if (fin === 'alt') cls.push('alt', 'alt-' + altStyle(c)); else if (fin === 'sig') cls.push('signed'); else if (fin === 'fas') cls.push('fullart', 'signed', 'fas');
+  if (fin === 'h') cls.push('holo'); else if (fin === 'fa') cls.push('fullart'); else if (fin === 'alt') cls.push('alt', 'alt-' + altStyle(c)); else if (fin === 'sig') cls.push('signed'); else if (fin === 'fas') cls.push('fullart', 'signed', 'fas'); else if (fin === 'fr') cls.push('frost');
   if (o.missing) cls.push('missing');
   const lvl = o.missing ? 0 : o.lv ?? lvlOf(own(c)); if (lvl >= 2) cls.push('lv-' + lvl);
   const hunt = (S.bounty || []).some((b) => b.id === c.id); if (hunt) cls.push('hunted');
@@ -272,14 +284,14 @@ function roll(n, pk) {
     for (let j = 0; j < 3; j++) { if (c.t >= 4 + j) L.since[j] = 0; else if (++L.since[j] > L.worst[j]) L.worst[j] = L.since[j]; }
     const dd = (L.days[dayKey()] ||= [0, 0, 0]); dd[0]++; if (c.t >= 4) dd[1]++; dd[2] += TIERS[c.t].pts * FIN[fin].mult;
     S.hist.push([c.id, FIN[fin].i, pk.i, Date.now(), pk.god ? 1 : forced ? 2 : 0]);
-    const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fav: {}, first: 0, last: 0 });
+    const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fr: 0, fav: {}, first: 0, last: 0 });
     const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
     if (tot(o)) { const dg = DUPE[c.t] * (ev === 'dupe' ? 2 : 1); S.shards += dg; gained += dg; }
     const t = Date.now() * 1000 + (S.seq++ % 1000);
-    const lv0 = lvlOf(o); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= t; o.last = t; (o.lastF ||= {})[fin] = t; const lv1 = lvlOf(o);
+    const lv0 = lvlOf(o); o[fin] = (o[fin] || 0) + 1; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= t; o.last = t; (o.lastF ||= {})[fin] = t; const lv1 = lvlOf(o);
     if (c.s >= 0) touched.add(c.s);
     out.push({ c, fin, holo, isNew, lvUp: lv0 && lv1 > lv0 ? lv1 : 0, bounty: claimBounty(c, fin) });
-    if (pk.god) addTitle(c, 'God pack'); if (forced) addTitle(c, 'Pity pull'); if (out[out.length - 1].bounty) addTitle(c, 'Bounty'); if (ev) addTitle(c, EVENTS.find((e) => e.k === ev).name); if (c.t === 6 && S.tierN[6] === 1) addTitle(c, 'First Divine'); if (S.packs === 0 && k < PER_PACK) addTitle(c, 'First pack');
+    if (pk.xmas && c.t >= 4) addTitle(c, 'Holly Jolly'); if (pk.god) addTitle(c, 'God pack'); if (forced) addTitle(c, 'Pity pull'); if (out[out.length - 1].bounty) addTitle(c, 'Bounty'); if (ev) addTitle(c, EVENTS.find((e) => e.k === ev).name); if (c.t === 6 && S.tierN[6] === 1) addTitle(c, 'First Divine'); if (S.packs === 0 && k < PER_PACK) addTitle(c, 'First pack');
     if (c.t >= 4 || FIN[fin].i >= 3) S.best.unshift({ id: c.id, f: fin, t: Date.now() });
   }
   S.best.length = Math.min(S.best.length, 60);

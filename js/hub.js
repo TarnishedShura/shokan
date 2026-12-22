@@ -80,6 +80,7 @@ function todayHTML() {
   const items = [], d = daily(), done = d.list.filter((m) => m.claimed || m.prog >= m.goal).length, mid = new Date(); mid.setHours(24, 0, 0, 0);
   const claim = d.list.some((m) => !m.claimed && m.prog >= m.goal);
   items.push(['📋', `Daily missions <b>${done}/3</b>`, 'scroll', { p: done / 3, sub: claim ? 'Reward ready to claim!' : `Resets in ${leftStr(mid - new Date())}`, hot: claim }]);
+  if (giftsReady()) items.push(['🎁', `<b>${giftsReady()}</b> gift${giftsReady() > 1 ? 's' : ''} to open`, 'gifts', { sub: '12 days of gifts', hot: true }]);
   const e = eventAt(new Date()); if (e.active) items.push([e.icon, `<b>${e.name}</b> is live`, '', { sub: `Ends in ${leftStr(e.end - new Date())}`, hot: true }]);
   if (isUnl('draft')) { const dd = S.draft?.daily?.k === dayKey(); items.push(['📅', dd ? `Daily Draft done: <b>${S.draft.daily.score}</b>` : '<b>Daily Draft</b> is waiting', '#/draft/daily', { sub: dd ? `New rolls in ${leftStr(mid - new Date())}` : 'One try · same rolls for everyone', hot: !dd }]); }
   if (isUnl('battle')) { const k = twTop(); items.push(['🗼', `Tower: next is <b>${towerNextText()}</b>`, '#/battle/tower', { p: twBest(k) / TOWER_N, sub: `🎟 ${towerTixText()}` }]); }
@@ -89,7 +90,7 @@ function todayHTML() {
   const body = (i, t, o) => `<span>${i}</span><span class="td-t"><ins class="td-h">${t}</ins>${o.sub ? `<small>${o.sub}</small>` : ''}${o.p !== undefined ? `<em class="td-bar"><u style="width:${(o.p * 100).toFixed(1)}%"></u></em>` : ''}</span>`;
   return `<section class="section today"><h2>Today</h2><div class="today-list">${items.map(([i, t, h, o = {}], n) => {
     const a = `class="td${o.hot ? ' hot' : ''}" style="--n:${n}"`;
-    return h === 'scroll' ? `<button ${a} data-scroll=".missions">${body(i, t, o)}<i>›</i></button>` : h ? `<a ${a} href="${h}">${body(i, t, o)}<i>›</i></a>` : `<div ${a}>${body(i, t, o)}</div>`;
+    return h === 'scroll' || h === 'gifts' ? `<button ${a} data-scroll="${h === 'gifts' ? '.gifts' : '.missions'}">${body(i, t, o)}<i>›</i></button>` : h ? `<a ${a} href="${h}">${body(i, t, o)}<i>›</i></a>` : `<div ${a}>${body(i, t, o)}</div>`;
   }).join('')}</div></section>`;
 }
 
@@ -173,7 +174,8 @@ function tourAfterRoute(parts) {
   const k = parts[0] || '', s = parts[1];
   const key = !k ? ((S.packs || 0) === 0 ? 'home' : null) : k === 'battle' ? (!s ? 'battle' : s === 'tower' ? 'tower2' : ['bot'].includes(s) ? 'fight' : null)
     : k === 'draft' ? (!s ? 'draft' : ['bot', 'daily', 'vs', 'answer'].includes(s) ? 'drafting' : null) : k === 'arcade' && !s ? 'arcade' : null;
-  if (key) setTimeout(() => { if (!document.querySelector('.modal-bg, .ov, .tour')) tourFor(key); }, key === 'fight' ? 900 : 600);
+  const at = location.hash;
+  if (key) setTimeout(() => { if (location.hash === at && !document.querySelector('.modal-bg, .ov, .tour')) tourFor(key); }, key === 'fight' ? 900 : 600);
 }
 
 // ---------- seasons: draft and battle ratings reset each month, with rewards by rank ----------

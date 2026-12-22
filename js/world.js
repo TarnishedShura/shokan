@@ -129,6 +129,13 @@
   const dailyDone = () => drS().daily.k === dayKey();
   const locked = (p) => p.lock && !isUnl(p.lock);
   let srnd = mulberry(77);
+  // festival snow: a lumpy white cap sitting on a ledge from x to x + w, h thick
+  function snowCap(g, x, y, w, h) {
+    g.save(); const gr = g.createLinearGradient(0, y - h, 0, y + h * 0.7); gr.addColorStop(0, '#f4f8ff'); gr.addColorStop(1, '#9fb0dc'); g.fillStyle = gr; g.beginPath(); g.moveTo(x, y);
+    const n = Math.max(3, Math.round(w / 26)); for (let i = 0; i < n; i++) { const a = x + (w * i) / n, b = x + (w * (i + 1)) / n, k = 0.75 + 0.5 * Math.abs(Math.sin(x * 0.7 + i * 2.3)); g.quadraticCurveTo((a + b) / 2, y - h * 1.7 * k, b, y - (i === n - 1 ? 0 : h * 0.45)); }
+    for (let i = n; i > 0; i--) { const a = x + (w * i) / n, b = x + (w * (i - 1)) / n, k = Math.abs(Math.sin(x + i * 1.9)); g.quadraticCurveTo((a + b) / 2, y + h * (0.2 + 1.1 * k), b, y); }
+    g.fill(); g.restore();
+  }
   function block(g, x, top, w, base, col, dark, opt = {}) {
     g.fillStyle = col; g.fillRect(x, top, w, base - top); g.fillStyle = dark; g.fillRect(x + w * (opt.split || 0.7), top, w * (1 - (opt.split || 0.7)), base - top);
     if (opt.rim) { g.fillStyle = opt.rim; g.fillRect(x, top, w, 2); g.fillRect(x, top, 2, base - top); }
@@ -137,6 +144,7 @@
       if (srnd() < (opt.p ?? 0.25)) { const warm = srnd() < 0.75; g.fillStyle = warm ? `rgba(255,${190 + srnd() * 50 | 0},${120 + srnd() * 70 | 0},${0.4 + srnd() * 0.5})` : `rgba(140,220,255,${0.5 + srnd() * 0.4})`; } else g.fillStyle = 'rgba(0,0,12,.3)';
       g.fillRect(xx, y, ww, wh);
     }
+    if (xmasOn() && w > 60) snowCap(g, x - 3, top + 2, w + 6, Math.min(13, 5 + w / 40));
     if (opt.fade) { const f = g.createLinearGradient(0, top, 0, base); f.addColorStop(0, opt.fade); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(x, top, w, base - top); }
   }
   function glass(g, x, y, w, h, c1, c2) { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.35, y); g.lineTo(x + w * 0.1, y + h); g.lineTo(x, y + h); g.fill(); }
@@ -230,6 +238,13 @@
       g.fillStyle = 'rgba(230,220,255,.22)'; for (let x = 0; x < SW; x += 140) g.fillRect(x, 842, 70, 5);
       g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(8px)'; for (const p of PLACES.slice(0, 5)) { const cx = p.x + p.w / 2, rg = g.createLinearGradient(0, 774, 0, H); rg.addColorStop(0, p.c + '66'); rg.addColorStop(1, p.c + '00'); g.fillStyle = rg; for (let k = 0; k < 3; k++) { g.beginPath(); const sx = cx - 90 + k * 90 + (srnd() - 0.5) * 30; g.moveTo(sx - 10, 774); g.lineTo(sx + 10, 774); g.lineTo(sx + 26, H); g.lineTo(sx - 26, H); g.fill(); } } g.restore();
       for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(120,110,200,.12)'; g.beginPath(); g.ellipse(srnd() * SW, 790 + srnd() * 90, 60 + srnd() * 80, 6 + srnd() * 6, 0, 0, 7); g.fill(); }
+      if (xmasOn()) { // festival: snow on ledges and the kerb, and a string of lights along the shops
+        for (const p of PLACES) { const y = { arcade: 470, battle: 330, draft: 250, daily: 500, board: 508, home: 520 }[p.k]; if (y) snowCap(g, p.x + (p.k === 'battle' ? 66 : -8), y + 2, p.w + (p.k === 'battle' ? -132 : 16), 12); }
+        for (let x = 0; x < SW; x += 170) snowCap(g, x - 20, 724 + (x % 3), 210, 9 + (x % 5));
+        const cols = ['#ff4d5e', '#ffe14d', '#3ee08f', '#22e4ff', '#ff8ad8'];
+        for (let x = 0, k = 0; x < SW; x += 260) { g.strokeStyle = 'rgba(10,20,14,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 522); g.quadraticCurveTo(x + 130, 570, x + 260, 522); g.stroke();
+          for (let i = 0; i < 9; i++, k++) { const t = (i + 0.5) / 9, lx = x + 260 * t, ly = 522 + 96 * t * (1 - t) + 6, c2 = cols[k % 5]; g.save(); g.shadowColor = c2; g.shadowBlur = 16; g.fillStyle = c2; g.beginPath(); g.ellipse(lx, ly, 4, 6, 0, 0, 7); g.fill(); g.fill(); g.restore(); } }
+      }
       SC.st = await toURL(c); }
     // the tower behind its gate
     { const tc = document.createElement('canvas'), g = cv(tc, 240, 820), th = 820; const gr = g.createLinearGradient(70, 0, 170, 0); gr.addColorStop(0, '#3b3a6e'); gr.addColorStop(0.55, '#2c2b5c'); gr.addColorStop(1, '#1b1a40'); g.fillStyle = gr; g.fillRect(70, 90, 100, th - 90);
@@ -355,6 +370,10 @@
       if (!alive) return; lraf = requestAnimationFrame(life); const dt = Math.min(50, now - (lastL || now)); lastL = now;
       nextCar -= dt; if (nextCar <= 0 && cars.length < 2) { spawnCar(); nextCar = 5000 + Math.random() * 8000; }
       for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; c.x += c.v * dt; if (c.x < cam - 700 || c.x > cam + VW + 700) { c.el.remove(); cars.splice(i, 1); continue; } c.el.style.transform = `translate3d(${(c.x - cam).toFixed(1)}px,0,0)`; }
+      if (xmasOn()) { // snow instead of rain
+        rg.clearRect(0, 0, rc.width, rc.height); rg.fillStyle = 'rgba(240,246,255,.85)'; rg.beginPath();
+        for (const d of drops) { d.y += d.v * dt * 0.075; d.x += Math.sin(now / 900 + d.l * 3) * 0.35 - 0.12; if (d.y > rc.height) { d.y = -6; d.x = Math.random() * rc.width; } const r = 0.8 + (d.l - 10) * 0.16; rg.moveTo(d.x + r, d.y); rg.arc(d.x, d.y, r, 0, 6.3); } rg.fill(); return;
+      }
       rg.clearRect(0, 0, rc.width, rc.height); rg.strokeStyle = 'rgba(190,200,255,.28)'; rg.lineWidth = 1; rg.beginPath();
       for (const d of drops) { d.y += d.v * 16; d.x -= d.v * 3; if (d.y > rc.height) { d.y = -20; d.x = Math.random() * (rc.width + 100); } rg.moveTo(d.x, d.y); rg.lineTo(d.x - d.l * 0.2, d.y + d.l); } rg.stroke();
     };

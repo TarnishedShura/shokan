@@ -4,7 +4,7 @@
 const main = () => $('#main');
 let refresh = () => {};
 function heroHTML() {
-  return `${eventHTML()}<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. You earn a free pack’s worth of shards every 10 minutes.</p></div>
+  return `${xmasOn() ? xmasBanner() : ''}${xmasOn() && !EV() ? '' : eventHTML()}<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. You earn a free pack’s worth of shards every 10 minutes.</p></div>
 
     <div class="hero-r">${unl() ? `<span class="muted small" style="font-weight:800;letter-spacing:.12em">PACKS READY</span><div class="inf">∞</div><span class="muted small">Playtest mode: unlimited packs. Every pack holds 5 cards. Watch for Holo, Full Art, Alt Color and Signed finishes.</span>`
       : `<span class="muted small" style="font-weight:800;letter-spacing:.12em">欠片 SHARDS</span><div class="inf sh">${fmt(S.shards)}</div><span class="muted small">A pack costs ${PACK_COST}. You earn ${EARN} every 10 minutes (up to ${fmt(CAP)}), plus more for duplicates.</span>`}</div>
@@ -121,7 +121,7 @@ function pageHome() {
   const latest = [...stacks].sort((a, b) => b.last - a.last).slice(0, 16);
   const best = [...stacks].sort((a, b) => a.c.p * FIN[a.fin].p - b.c.p * FIN[b.fin].p || b.c.t - a.c.t || a.c.rank - b.c.rank).slice(0, 16);
   const near = SETS.map((s) => ({ s, got: setProgress(s) })).filter((x) => x.got && x.got < x.s.members.length).sort((a, b) => b.got / b.s.members.length - a.got / a.s.members.length || b.s.members.length - a.s.members.length).slice(0, 4);
-  main().innerHTML = `${heroHTML()}${todayHTML()}<div class="section">${statsHTML()}</div>
+  main().innerHTML = `${heroHTML()}${giftsHTML()}${todayHTML()}<div class="section">${statsHTML()}</div>
     ${latest.length ? `<section class="section"><div class="sec-head"><h2>Latest pulls</h2><a href="#/collection?sort=recent">See all →</a></div><div class="scroller">${latest.map((x) => cardHTML(x.c, x)).join('')}</div></section>
     <section class="section"><div class="sec-head"><h2>Rarest in your binder</h2><a href="#/collection">Collection →</a></div><div class="scroller">${best.map((x) => cardHTML(x.c, x)).join('')}</div></section>` :
     `<section class="section empty">Your binder is empty. Tear open your first pack above.</section>`}
@@ -129,7 +129,7 @@ function pageHome() {
     ${bountyHTML()}
     ${near.length ? `<section class="section"><div class="sec-head"><h2>Almost complete</h2><a href="#/sets">All sets →</a></div><div class="sets">${near.map((x) => setTile(x.s)).join('')}</div></section>` : ''}`;
   initCarousel($('#carousel')); if (!S.settings.simple) requestAnimationFrame(() => shopBackdrop($('.hero')));
-  $('[data-scroll]')?.addEventListener('click', (e) => $(e.currentTarget.dataset.scroll)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  $$('[data-scroll]').forEach((b) => b.addEventListener('click', () => $(b.dataset.scroll)?.scrollIntoView({ behavior: 'smooth', block: 'center' })));
   tickShards();
 }
 document.addEventListener('click', (e) => {
@@ -236,7 +236,7 @@ function pageProfile() {
     <section class="section"><details class="achd"><summary class="sec-head"><h2>Achievements</h2><span class="muted small">${fmt(Object.keys(S.ach || {}).length)} / ${ACH.length} unlocked</span><i class="achd-bar"><b style="width:${(Object.keys(S.ach || {}).length / ACH.length) * 100}%"></b></i></summary>${achHTML()}</details></section>
     ${cosHTML()}
     <section class="section panel"><h2 style="margin-bottom:14px">Rarity breakdown</h2><div class="tiers">${TIERS.map((t, i) => `<div class="tier-row" style="--tc:${TIER_HEX[i]}"><b>${t.kanji} ${t.name}</b><div class="bar"><i style="width:${tierOwned[i] / TIER_COUNT[i] * 100}%"></i></div><span>${fmt(tierOwned[i])} / ${fmt(TIER_COUNT[i])}</span></div>`).join('')}</div>
-      <p class="muted small" style="margin:14px 0 0">Odds per card: ${TIERS.map((t, i) => `${t.name} ${pct(TIER_P[i])}`).join(' · ')}.<br>Finishes per card: ${FINS.slice(1).map((f) => `${f.name} ${pct(f.p)}`).join(' · ')}.</p></section>
+      <p class="muted small" style="margin:14px 0 0">Odds per card: ${TIERS.map((t, i) => `${t.name} ${pct(TIER_P[i])}`).join(' · ')}.<br>Finishes per card: ${FINS.slice(1).map((f) => `${f.name} ${pct(f.p)}${f.ev ? ' (holiday only)' : ''}`).join(' · ')}.</p></section>
     ${S.best.length ? `<section class="section"><div class="sec-head"><h2>Big pulls</h2><span class="muted small">Legendary and up, or Alt Color and Signed, newest first</span></div><div class="scroller">${S.best.slice(0, 20).map((b) => { const c = BY_ID.get(b.id); return c ? cardHTML(c, { fin: b.f || (b.h ? 'h' : 'n') }) : ''; }).join('')}</div></section>` : ''}
     ${devPanelHTML()}<div class="section settings-grid"><section class="panel"><h2>Settings</h2>
       <label class="toggle">Sound effects<input type="checkbox" id="setSound" ${S.settings.sound ? 'checked' : ''}></label>
@@ -418,7 +418,7 @@ const FUSE_N = 10;
 const tuKeep = () => S.settings.tuKeep || 1;
 const spareN = (o) => {
   if (!o || (S.settings.tuFav && anyFav(o))) return 0;
-  const rare = o.h + o.fa + o.alt + o.sig + (o.fas || 0);
+  const rare = tot(o) - (o.n || 0);
   return Math.max(0, o.n - Math.max(0, tuKeep() - rare));
 };
 function spares(t) {
@@ -469,9 +469,9 @@ function planHTML(tiers) {
 function consume(list) { for (const c of list) { const o = own(c); o.n--; } }
 function fuseResult(t) {
   const c = drawFrom(PACK.std, t + 1); const pool = c.t === t + 1 ? c : CHARS.find((x) => x.t === t + 1);
-  const fin = rollFin(), o = (S.owned[pool.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fav: {}, first: 0, last: 0 });
+  const fin = rollFin(), o = (S.owned[pool.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fr: 0, fav: {}, first: 0, last: 0 });
   const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
-  const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
+  const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin] = (o[fin] || 0) + 1; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
   S.fuses = (S.fuses || 0) + 1; bumpMission('fuse', () => 1); addTitle(pool, 'Fused');
   if (pool.s >= 0) { const s = SERIES[pool.s]; if (s.members.length >= MIN_SET && !S.setsDone[s.id] && setProgress(s) === s.members.length) { S.setsDone[s.id] = Date.now(); toast(`🏮 Set complete: ${seriesName(s)}`); } }
   return { c: pool, fin, isNew };
@@ -517,7 +517,7 @@ function binderItems() {
     rarity: (a, b) => b.t - a.t || a.rank - b.rank,
     name: (a, b) => a.name.localeCompare(b.name),
     newest: (a, b) => (own(b)?.last || 0) - (own(a)?.last || 0) || a.rank - b.rank,
-    fin: (a, b) => FIN[bestFin(own(b))].i - FIN[bestFin(own(a))].i || (have(b) ? 1 : 0) - (have(a) ? 1 : 0) || a.rank - b.rank,
+    fin: (a, b) => FIN[bestFin(own(b))].r - FIN[bestFin(own(a))].r || (have(b) ? 1 : 0) - (have(a) ? 1 : 0) || a.rank - b.rank,
   }[bind.sort];
   return list.sort(by);
 }
@@ -695,9 +695,9 @@ function musicSync() { sfx.music({ on: !!S.settings.music, volume: S.settings.mu
 
 // ---------- adding a card to the collection (crafting, trades) ----------
 function addCard(c, fin, title) {
-  const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fav: {}, first: 0, last: 0 });
+  const o = (S.owned[c.id] ??= { n: 0, h: 0, fa: 0, alt: 0, sig: 0, fas: 0, fr: 0, fav: {}, first: 0, last: 0 });
   const isNew = !tot(o) ? 'new' : fin !== 'n' && !o[fin] ? fin : '';
-  const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin]++; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
+  const ts = Date.now() * 1000 + (S.seq++ % 1000); o[fin] = (o[fin] || 0) + 1; o.got = (o.got ?? tot(o) - 1) + 1; o.first ||= ts; o.last = ts; (o.lastF ||= {})[fin] = ts;
   if (title) addTitle(c, title);
   if (claimBounty(c, fin)) setTimeout(() => { toast(`🎯 Bounty claimed: ${c.name}`); sfx.setDone(); }, 300);
   const s = seriesOf(c);

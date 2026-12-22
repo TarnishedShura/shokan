@@ -179,7 +179,7 @@ function pullByHand(ov, stage, slots, skip) {
     skip.then(() => { stack.remove(); slots.forEach((s) => (s.style.visibility = '')); finish(); });
   });
 }
-const isSpecial = (x, n) => !!x.bounty || x.c.t >= (n <= 10 ? 4 : 5) || x.fin === 'sig' || x.fin === 'fas' || (n <= 10 && x.fin === 'alt');
+const isSpecial = (x, n) => !!x.bounty || x.c.t >= (n <= 10 ? 4 : 5) || x.fin === 'sig' || x.fin === 'fas' || x.fin === 'fr' || (n <= 10 && x.fin === 'alt');
 const setList = (l) => l.slice(0, 4).map((s) => esc(seriesName(s))).join(', ') + (l.length > 4 ? ` and ${fmt(l.length - 4)} more` : '');
 const setTag = (c) => { const s = seriesOf(c); if (!s || s.members.length < MIN_SET) return ''; return `<span class="tag setp">${setProgress(s)}/${s.members.length}</span>`; };
 
@@ -320,7 +320,7 @@ function openChar(id, preferFin) {
         ${tot(o) ? `<dt>Level</dt><dd><span class="lv-stars">${'★'.repeat(lvlOf(o))}<i>${'★'.repeat(5 - lvlOf(o))}</i></span>${lvlOf(o) < 5 ? `<div class="muted small">${fmt(gotOf(o))} copies pulled · ${fmt(LV[lvlOf(o)] - gotOf(o))} more for ${lvlOf(o) + 1}★</div>` : '<div class="muted small">Max level · +40% points</div>'}</dd>` : ''}
         <dt>Popularity</dt><dd>#${fmt(c.rank)} of ${fmt(CHARS.length)} · ${fmt(c.fav)} favorites on AniList</dd>
         <dt>Drop chance</dt><dd>${pct(c.p)} per card (${oneIn(c.p)})<div class="muted small">${pct(perPack(c.p))} per pack</div></dd>
-        <dt>Finishes</dt><dd><table class="fins"><tr><th></th><th>Chance per card</th><th>Value</th><th>Owned</th></tr>${FINS.map((f) => `<tr><td class="fin-${f.k}">${f.name}</td><td>${oneIn(c.p * FIN[f.k].p)}</td><td>${fmt(TIERS[c.t].pts * f.mult)}</td><td>${fmt(o?.[f.k] || 0)}</td></tr>`).join('')}</table></dd>
+        <dt>Finishes</dt><dd><table class="fins"><tr><th></th><th>Chance per card</th><th>Value</th><th>Owned</th></tr>${FINS.filter((f) => !f.ev || xmasOn() || o?.[f.k]).sort((a, b) => FIN[a.k].r - FIN[b.k].r).map((f) => `<tr><td class="fin-${f.k}">${f.name}</td><td>${oneIn(c.p * FIN[f.k].p)}</td><td>${fmt(TIERS[c.t].pts * f.mult)}</td><td>${fmt(o?.[f.k] || 0)}</td></tr>`).join('')}</table></dd>
         <dt>You own</dt><dd>${tot(o) ? `${fmt(tot(o))} ${tot(o) > 1 ? 'copies' : 'copy'}<div class="muted small">${fmt(Math.round(points(c)))} pts · first pulled ${dateStr(o.first / 1000)}</div>` : 'None yet'}</dd>
         ${setOk ? `<dt>Set</dt><dd>${setProgress(s)} / ${s.members.length} collected${S.setsDone[s.id] ? ' · <span style="color:var(--yellow)">complete</span>' : ''}</dd>` : ''}</dl>
         ${tot(o) ? `<div class="owned-row">${FINS.filter((f) => o[f.k]).map((f) => `<button class="btn sm${f.k === fin ? ' cyan' : ''}" data-show="${f.k}" aria-pressed="${f.k === fin}">${f.name}${o[f.k] > 1 ? ' ×' + o[f.k] : ''}</button>`).join('')}</div>` : ''}

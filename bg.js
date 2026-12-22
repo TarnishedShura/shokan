@@ -6,6 +6,7 @@
   const NEON = ['#ff2e88', '#22e4ff', '#ffe14d', '#b66bff', '#3ee08f', '#ff6b3d'];
   let W = 0, H = 0, DPR = 1, layers = [], street = null, dyn = [], signs = [], cars = [], drops = [], splashes = [], train = null;
   let mx = 0, smx = 0, raf = 0, on = true, last = 0, nextTrain = 4000;
+  let snow = false; // winter festival: snowfall and white rooftops instead of rain
   const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[(Math.random() * a.length) | 0];
   const off = (w, h) => { const c = document.createElement('canvas'); c.width = w * DPR; c.height = h * DPR; const x = c.getContext('2d'); x.scale(DPR, DPR); return [c, x]; };
   const reduce = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,6 +27,7 @@
       if (r < 0.3) { x.fillRect(bx + bw * 0.2, top - bh * 0.08, bw * 0.6, bh * 0.08); }
       else if (r < 0.5) { x.fillRect(bx + bw * 0.48, top - bh * 0.22, 2, bh * 0.22); if (depth < 2) dyn.push({ d: depth, x: bx + bw * 0.48 + 1 - pad, y: top - bh * 0.22, blink: rnd(0, 6), red: true }); }
       else if (r < 0.62) { x.fillRect(bx + bw * 0.6, top - 14, 16, 12); x.fillRect(bx + bw * 0.6 + 2, top - 2, 2, 4); x.fillRect(bx + bw * 0.6 + 12, top - 2, 2, 4); }
+      if (snow) { const sh = [2, 3, 5][depth]; x.fillStyle = ['rgba(150,160,205,.75)', 'rgba(190,200,235,.8)', 'rgba(225,232,250,.85)'][depth]; x.beginPath(); x.moveTo(bx, top + 1); const m = Math.max(2, Math.round(bw / (sh * 7))); for (let i = 0; i < m; i++) x.quadraticCurveTo(bx + bw * (i + 0.5) / m, top - sh * rnd(1.2, 2.4), bx + bw * (i + 1) / m, top - (i === m - 1 ? -1 : sh * 0.4)); x.lineTo(bx + bw, top + sh); x.lineTo(bx, top + sh); x.fill(); }
       // windows
       const cw = depth === 0 ? 3 : depth === 1 ? 4 : 6, chh = cw * 1.4, gx = cw * 2.3, gy = chh * 1.9;
       for (let wy = top + 10; wy < base - 8; wy += gy) for (let wx = bx + 6; wx < bx + bw - 8; wx += gx) {
@@ -112,7 +114,11 @@
       g.fillStyle = st; g.fillRect(Math.min(c.x, c.x - c.dir * 90), y + 3, 90, 2);
     }
     // rain and splashes
-    if (!reduce()) {
+    if (snow && !reduce()) {
+      g.fillStyle = 'rgba(235,242,255,.7)'; g.beginPath();
+      for (const r of drops) { const s = (r.l - 8) * 0.14; r.y += r.v * 0.09 * dt / 16 * (1 + s); r.x += Math.sin(t / 1100 + r.l * 5) * 0.3; if (r.y > H + 4) { r.y = -6; r.x = rnd(0, W); } g.moveTo(r.x + s, r.y); g.arc(r.x, r.y, s, 0, 6.3); }
+      g.fill();
+    } else if (!reduce()) {
       g.strokeStyle = 'rgba(170,200,255,.16)'; g.lineWidth = 1; g.beginPath();
       for (const r of drops) {
         r.y += r.v * dt / 16; r.x -= r.v * 0.15 * dt / 16;
@@ -146,7 +152,7 @@
   addEventListener('resize', () => { clearTimeout(build.t); build.t = setTimeout(() => { build(); go(); }, 150); });
   addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; }, { passive: true });
   document.addEventListener('visibilitychange', go);
-  window.SCENE = { refresh() { on = true; go(); }, wake: go, hold(v) { held = !!v; if (!held) go(); } };
+  window.SCENE = { snow(v) { if (snow === !!v) return; snow = !!v; if (layers.length) { build(); go(); } }, refresh() { on = true; go(); }, wake: go, hold(v) { held = !!v; if (!held) go(); } };
   const start = () => { build(); go(); };
   if (document.fonts?.ready) document.fonts.ready.then(start); else start();
 })();

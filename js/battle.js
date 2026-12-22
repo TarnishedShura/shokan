@@ -1,7 +1,7 @@
 /* SHŌKAN · Card battles, live friend battles, Tower, dev tools. Plain scripts sharing one scope: load order is set in index.html. */
 'use strict';
 // ---------- Card Battles: named decks of 5, turn-based 5v5, stats from the Draft ratings ----------
-const BT_TIER = [0, 0.04, 0.08, 0.12, 0.17, 0.21, 0.25], BT_FIN = { n: 0, h: 0.02, fa: 0.03, alt: 0.04, sig: 0.06, fas: 0.08 };
+const BT_TIER = [0, 0.04, 0.08, 0.12, 0.17, 0.21, 0.25], BT_FIN = { n: 0, h: 0.02, fa: 0.03, alt: 0.04, sig: 0.06, fas: 0.08, fr: 0.05 };
 const BT_BOTS = [{ name: 'Easy', pay: 60, pow: 0.92, smart: 0 }, { name: 'Normal', pay: 120, pow: 1, smart: 1 }, { name: 'Hard', pay: 200, pow: 1.04, smart: 2 }];
 const BT_PAID = 5, DECK_N = 5;
 const SKILLS = [

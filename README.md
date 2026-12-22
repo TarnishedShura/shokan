@@ -391,3 +391,10 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Arcade:** five cabinets with little attract-mode screens and a ticker with today's pool; tap twice to play.
 - Every room has **← Street** and **☰ List view** (the classic page, which still has everything: settings, explanations, friend lists). **Settings → Simple menus** turns the street and rooms off entirely.
 - Painted once per visit and slid by the camera; phones zoom in and pan; Reduce animations stops all of it.
+
+## v24.0 Winter Festival (Dec 21 – Jan 5)
+
+- **Dates** live in `XMAS` (js/core.js). `?xmas=1` previews the festival out of season, `?xmas=0` turns the preview off. Everything seasonal checks `xmasOn()`.
+- **Holly Jolly pack**, and the **Frost** finish (0.4% in every pack, holiday only). Frost is last in `FINS` because saves store finishes by position; `FIN_ORDER` / `FIN[k].r` is the rarity order.
+- **12 days of gifts** (js/xmas.js), Dec 25 – Jan 5. Missed days can still be opened until the festival ends.
+- Snow, white rooftops and string lights in the city and on the street.
