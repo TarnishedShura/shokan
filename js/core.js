@@ -365,24 +365,36 @@ function tearOpen(stage, ov, skip, fx, body) {
   let p = 0, dir = 0, track = null, done = false, grain = 0, autoing = false, resolve;
   const finished = new Promise((r) => (resolve = r));
   const band = () => { const r = pack.getBoundingClientRect(); return { l: r.left - 20, r: r.right + 20, t: r.top - r.height * 0.18, b: r.top + r.height * 0.34, w: r.width }; };
+  // the seam is a ragged line: the foil strip and the pack share it, so it only shows where it has been torn
+  const N = 30, jag = Array.from({ length: N + 1 }, (_, i) => (i % 2 ? 0.55 : 0.1) + Math.random() * 0.4), yAt = (x) => { const k = Math.min(N - 0.001, Math.max(0, x * N)), i = k | 0; return jag[i] + (jag[i + 1] - jag[i]) * (k - i); };
+  const line = (a, b) => { const o = [[a, yAt(a)]]; for (let i = Math.ceil(a * N + 1e-6); i < b * N; i++) o.push([i / N, jag[i]]); o.push([b, yAt(b)]); return o; }; // x across the pack, y 0..1 inside the ragged band
+  const poly = (pts) => `polygon(${pts.map(([x, y]) => `${(x * 100).toFixed(2)}% ${y.toFixed(2)}%`).join(',')})`;
+  const strip = (a, b) => (b - a < 0.002 ? 'inset(0 0 100% 0)' : poly([[a, 0], [b, 0], ...line(a, b).reverse().map(([x, y]) => [x, (15 + 1.6 * y) / 0.166])]));
+  const rip = top.cloneNode(true); rip.className = 'p-rip'; top.after(rip); $('.p-tearhint', rip)?.remove();
+  const light = document.createElement('div'); light.className = 'p-light'; pack.prepend(light);
+  $('.p-body', pack).style.clipPath = poly([...line(0, 1).map(([x, y]) => [x, (1.6 * y) / 0.85]), [1, 100], [0, 100]]);
   const show = () => {
-    const d = dir || 1;
-    cut.style.clipPath = d > 0 ? `inset(0 ${(1 - p) * 100}% 0 0)` : `inset(0 0 0 ${(1 - p) * 100}%)`;
-    top.style.transformOrigin = d > 0 ? '100% 100%' : '0% 100%';
-    top.style.transform = `translateY(${-p * 7}px) perspective(300px) rotateX(${p * 34}deg) rotate(${d * p * p * 11}deg)`;
+    if (p > 0) stage.classList.add('tearing');
+    const d = dir || 1, a = d > 0 ? 0 : 1 - p, b = d > 0 ? p : 1; // the torn stretch
+    top.style.clipPath = d > 0 ? strip(p, 1) : strip(0, 1 - p); rip.style.clipPath = strip(a, b);
+    // the loose end lifts and swings from the point your finger has reached
+    rip.style.transformOrigin = `${(d > 0 ? p : 1 - p) * 100}% 90%`; rip.style.transform = `translateZ(3px) rotate(${d * Math.min(34, 6 + p * 34)}deg) translateY(${-p * 5}px)`;
+    const ln = line(a, b); cut.style.clipPath = b - a < 0.002 ? 'inset(0 0 100% 0)' : poly([...ln.map(([x, y]) => [x, y * 66]), ...ln.reverse().map(([x, y]) => [x, y * 66 + 24])]);
+    // light spills out of the opening, and picks up the colour of the best card inside near the end
+    light.style.opacity = Math.min(0.95, p * 1.3); light.style.transformOrigin = d > 0 ? '22% 100%' : '78% 100%'; light.style.transform = `translateZ(0.5px) scaleX(${Math.max(0.01, p)})`; light.style.setProperty('--lk', `${Math.max(0, Math.min(1, (p - 0.35) / 0.6)) * 100}%`);
   };
+  show();
   const finish = () => {
-    if (done) return; done = true; cleanup(); p = 1; show();
+    if (done) return; done = true; cleanup(); p = 1; show(); stage.classList.add('torn');
     sfx.tear(); navigator.vibrate?.([10, 30, 16]);
     const d = dir || 1, w = pack.offsetWidth;
     if (!reduce()) {
-      top.animate([{ transform: top.style.transform, opacity: 1 }, { transform: `translate(${d * w * 0.5}px, ${-w * 0.45}px) rotate(${d * 38}deg)`, opacity: 1, offset: 0.4 },
-        { transform: `translate(${d * w * 1.3}px, ${w * 0.9}px) rotate(${d * 120}deg)`, opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+      rip.animate([{ transform: rip.style.transform, opacity: 1 }, { transform: `translateZ(3px) translate(${d * w * 0.4}px, ${-w * 0.5}px) rotate(${d * 80}deg)`, opacity: 1, offset: 0.4 },
+        { transform: `translateZ(3px) translate(${d * w * 1.2}px, ${w * 0.8}px) rotate(${d * 210}deg)`, opacity: 0 }], { duration: 950, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
       pack.animate([{ scale: 1 }, { scale: 1.07, offset: 0.25 }, { scale: 0.97, offset: 0.6 }, { scale: 1 }], { duration: 460 });
       $('.ov-stage', ov).animate([{ transform: 'none' }, { transform: 'translate(-7px, 5px)' }, { transform: 'translate(6px, -4px)' }, { transform: 'translate(-3px, 2px)' }, { transform: 'none' }], { duration: 320 });
       const r = pack.getBoundingClientRect(); for (let i = 0; i < 12; i++) fx.spray(r.left + (i / 11) * r.width, r.top + r.height * 0.15, d, 3);
-    } else top.style.opacity = '0';
-    cut.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
+    } else rip.style.opacity = '0';
     resolve();
   };
   const advance = (dp, speed) => {

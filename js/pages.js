@@ -3,18 +3,19 @@
 // ---------- pages ----------
 const main = () => $('#main');
 let refresh = () => {};
+// Home opens on the packs. Only someone who hasn't opened one yet gets the introduction
 function heroHTML() {
-  return `${xmasOn() ? xmasBanner() : ''}${xmasOn() && !EV() ? '' : eventHTML()}<section class="hero"><div class="hero-l"><h1>Summon the <em>whole</em> anime world.</h1><p>Rip open packs of the ${fmt(CHARS.length)} most-loved anime characters on AniList. Rarer for more popular faces. You earn a free pack’s worth of shards every 10 minutes.</p></div>
-
-    <div class="hero-r">${unl() ? `<span class="muted small" style="font-weight:800;letter-spacing:.12em">PACKS READY</span><div class="inf">∞</div><span class="muted small">Playtest mode: unlimited packs. Every pack holds 5 cards. Watch for Holo, Full Art, Alt Color and Signed finishes.</span>`
-      : `<span class="muted small" style="font-weight:800;letter-spacing:.12em">欠片 SHARDS</span><div class="inf sh">${fmt(S.shards)}</div><span class="muted small">A pack costs ${PACK_COST}. You earn ${EARN} every 10 minutes (up to ${fmt(CAP)}), plus more for duplicates.</span>`}</div>
+  const fresh = !S.packs, free = Math.floor(S.shards / PACK_COST);
+  return `${fresh ? '' : `<div class="evs">${xmasOn() ? xmasBanner() : ''}${xmasOn() && !EV() ? '' : eventHTML()}</div>`}<section class="hero${fresh ? ' fresh' : ''}">
+    ${fresh ? `<div class="hero-i"><h1>Summon the <em>whole</em> anime world.</h1><p>${fmt(CHARS.length)} characters to collect, five in every pack.${free > 1 ? ` Your first ${free} packs are free.` : ''}</p></div>` : ''}
     <div class="carousel" id="carousel" tabindex="0" role="listbox" aria-label="Pack type: drag or use arrow keys to spin, Enter to open"><div class="ring">${PACKS.map((p, i) => `<div class="cslot" data-i="${i}" style="--pg:${p.g}" role="option" aria-label="${esc(p.name)} pack"><div class="cspin">${packHTML(0, p)}</div></div>`).join('')}</div></div>
     <div class="pack-label" id="packLabel"></div>
-    <div class="open-row"><button class="btn neon" data-open="1">Open pack</button>${multiOpts().map((k) => `<button class="btn cyan" data-open="${k}">${multiLabel(k)}</button>`).join('')}</div><div class="pity" id="pityBar"></div></section>`;
+    <div class="open-row"><button class="btn neon" data-open="1">${S.packs ? 'Open pack' : 'Open your first pack'}</button>${(S.packs ? multiOpts() : []).map((k) => `<button class="btn cyan" data-open="${k}">${multiLabel(k)}</button>`).join('')}</div><div class="pity" id="pityBar"></div></section>`;
 }
 // ---------- the pack carousel: a ring of packs seen from above; drag to spin, it coasts and snaps ----------
+const wheelR = (box) => Math.min(600, Math.max(150, box.clientWidth * 0.4), Math.max(150, ($('.cslot', box)?.offsetWidth || 150) * 2.4)); // no wider than its packs are tall, so the front pack stays clear of the name below
 function initCarousel(box) {
-  const ring = $('.ring', box), slots = $$('.cslot', ring), N = slots.length, STEP = 360 / N, R = () => Math.min(600, Math.max(150, box.clientWidth * 0.4)), TILT = 24;
+  const ring = $('.ring', box), slots = $$('.cslot', ring), N = slots.length, STEP = 360 / N, R = () => wheelR(box), TILT = 24;
   const packs = slots.map((sl) => physBody($('.pack', sl), packRender));
   const LITE = matchMedia('(pointer: coarse)').matches;
   let a = -curPack().i * STEP, v = 0, target = a, drag = null, raf = 0, last = 0, shown = -1, lastTick = Math.round(-a / STEP);
@@ -99,7 +100,7 @@ function shopBackdrop(hero) {
     const top = 0, w = document.documentElement.clientWidth, h = hr.height + 60, L = Math.max(0, hr.left), Rr = Math.min(w, hr.right); bg.style.top = `${top}px`; bg.style.height = `${h}px`;
   const D = Math.min(matchMedia('(pointer: coarse)').matches ? 1.25 : 2, devicePixelRatio || 1); cv.width = Math.round(w * D); cv.height = Math.round(h * D);
   const g = cv.getContext('2d'); g.setTransform(D, 0, 0, D, 0, 0);
-  const cx = w / 2, dy = br.top - hr.top + br.height * 0.8, rx = Math.max(110, Math.min((br.width || hr.width) * 0.5, 700)), ry = rx * 0.17, fl = Math.max(h * 0.42, dy - ry * 3.2);
+  const cx = w / 2, dy = br.top - hr.top + br.height * 0.8, rx = Math.max(110, Math.min((br.width || hr.width) * 0.5, wheelR(box) * 1.32)), ry = rx * 0.17, fl = Math.max(h * 0.42, dy - ry * 3.2);
   const r = (() => { let a = 99; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
   const glow = (x, y, rad, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
   // a soft pool of light on the ground under the wheel, fading into the city

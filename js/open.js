@@ -233,7 +233,7 @@ function showSummary(ov, cards, n, completed, close, gained = 0, gods = 0, pitie
   const FIRST = matchMedia('(pointer: coarse)').matches ? 20 : 40; // phones and tablets build fewer heavy cards up front
   const sum = document.createElement('div'); sum.className = 'summary';
   sum.innerHTML = `<div class="summary-head"><h2>Opened ${fmt(n)} ${curPack().name} pack${n > 1 ? 's' : ''}</h2>${gods ? `<div class="godline">神 ${gods > 1 ? fmt(gods) + ' GOD PACKS' : 'GOD PACK'}!</div>` : ''}${pities ? `<div class="muted small">Pity kicked in ${pities}×</div>` : ''}
-    <div class="muted">Best pull: <b style="color:${TIER_HEX[bestX.c.t]}">${TIERS[bestX.c.t].name}</b> ${esc(bestX.c.name)} · ${fmt(cards.length)} cards saved</div>
+    <div class="muted">Best pull: <b style="color:${TIER_HEX[bestX.c.t]}">${bestX.fin && bestX.fin !== 'n' ? FIN[bestX.fin].name + ' ' : ''}${TIERS[bestX.c.t].name}</b> ${esc(bestX.c.name)} · ${fmt(cards.length)} cards saved</div>
     ${news ? `<div style="color:var(--yellow);font-weight:900">✦ ${fmt(news)} new for your collection</div>` : ''}${gained ? `<div class="muted">+${fmt(gained)} 欠片 from duplicates</div>` : ''}
     ${completed.length ? `<div class="hint">🏮 Set${completed.length > 1 ? 's' : ''} complete: <b>${setList(completed)}</b></div>` : ''}
     <div class="counts">${TIERS.map((t, i) => counts[i] ? `<span class="count" style="--tc:${TIER_HEX[i]}">${t.name} ×${fmt(counts[i])}</span>` : '').reverse().join('')}${FINS.slice(1).reverse().map((f) => fins[f.k] ? `<span class="count tag fin-${f.k}${f.k === 'h' ? ' holo' : ''}" style="padding:7px 11px">${f.name.toUpperCase()} ×${fmt(fins[f.k])}</span>` : '').join('')}</div></div>

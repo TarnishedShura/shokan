@@ -2,12 +2,12 @@
 'use strict';
 // ---------- navigation groups, unlocks and the Today panel (keeps the site simple as modes are added) ----------
 const NAV_GROUPS = [
-  { h: '#/', t: 'Home', keys: [''] },
-  { h: '#/collection', t: 'Collection', keys: ['collection', 'binder', 'sets', 'set', 'tradeup', 'history'], sub: [['#/collection', 'Cards'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/history', 'History']] },
-  { h: '#/play', t: 'Play', keys: ['play', 'battle', 'draft', 'arcade'], sub: [['#/play', 'All modes'], ['#/battle', 'Battle', 'battle'], ['#/battle/tower', 'Tower', 'battle'], ['#/draft', 'Draft', 'draft'], ['#/arcade', 'Arcade', 'arcade']] },
-  { h: '#/friends', t: 'Friends', keys: ['friends', 'u', 'trade'] },
+  { h: '#/', t: 'Home', svg: 'M3 11.5 12 4l9 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20', keys: [''] },
+  { h: '#/collection', t: 'Collection', svg: 'M8.5 5.5h9.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H8.500A1.5 1.5 0 0 1 7 19V7a1.500 1.500 0 0 1 1.500-1.500zM4.500 17V4.500A1.500 1.500 0 0 1 6 3h9M13.300 9.500l1 2.200 2.400.2-1.800 1.600.5 2.300-2.100-1.200-2.100 1.200.5-2.300-1.800-1.600 2.400-.2z', keys: ['collection', 'binder', 'sets', 'set', 'tradeup', 'history'], sub: [['#/collection', 'Cards'], ['#/binder', 'Binder'], ['#/sets', 'Sets'], ['#/tradeup', 'Trade-up'], ['#/history', 'History']] },
+  { h: '#/play', t: 'Play', svg: 'M7.500 7.500h9a5 5 0 0 1 4.900 4.200l.7 4.100a2.400 2.400 0 0 1-4.200 2L16 15.500H8l-1.900 2.300a2.400 2.400 0 0 1-4.200-2l.7-4.100a5 5 0 0 1 4.900-4.200zM8 10v3M6.500 11.500h3M15 12.500h.01M17.500 10.500h.01', keys: ['play', 'battle', 'draft', 'arcade'], sub: [['#/play', 'All modes'], ['#/battle', 'Battle', 'battle'], ['#/battle/tower', 'Tower', 'battle'], ['#/draft', 'Draft', 'draft'], ['#/arcade', 'Arcade', 'arcade']] },
+  { h: '#/friends', t: 'Friends', svg: 'M9 11.500a3.700 3.700 0 1 0 0-7.500 3.700 3.700 0 0 0 0 7.500zM2.500 20c.3-3.800 2.900-6 6.500-6s6.200 2.200 6.500 6M15.500 4.300a3.700 3.700 0 0 1 0 6.900M18 14.500c2 .8 3.300 2.700 3.500 5.500', keys: ['friends', 'u', 'trade'] },
   { h: '#/feedback', t: 'Feedback', ic: '⚑', keys: ['feedback'] },
-  { h: '#/profile', t: 'Profile', keys: ['profile'] },
+  { h: '#/profile', t: 'Profile', svg: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.4-4.200 3.300-6.500 7.500-6.500s7.100 2.300 7.500 6.500', keys: ['profile'] },
 ];
 // modes open up as you play, each with a short intro the first time
 const ownedCount = () => { let n = 0; for (const id in S.owned) if (tot(S.owned[id])) n++; return n; };
@@ -47,7 +47,7 @@ function navBadges() {
 }
 function navRender(parts = (location.hash.slice(1).split('?')[0] || '/').split('/').filter(Boolean)) {
   const key = parts[0] || '', g = NAV_GROUPS.find((x) => x.keys.includes(key)), h = '#/' + parts.join('/');
-  $('#navMain').innerHTML = NAV_GROUPS.map((x) => `<a href="${x.h}"${x === g ? ' aria-current="page"' : ''}${x.ic ? ` data-ic="${x.ic}" aria-label="${x.t}"` : ''}><span class="nt">${x.t}</span></a>`).join('');
+  $('#navMain').innerHTML = NAV_GROUPS.map((x) => `<a href="${x.h}"${x === g ? ' aria-current="page"' : ''}${x.ic ? ` data-ic="${x.ic}" aria-label="${x.t}"` : ''}>${x.svg ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${x.svg}"/></svg>` : ''}<span class="nt">${x.t}</span></a>`).join('');
   let sub = $('#navSub'); if (!sub) { sub = document.createElement('nav'); sub.id = 'navSub'; sub.className = 'subnav'; sub.setAttribute('aria-label', 'Section'); $('header.top').after(sub); }
   sub.hidden = !g?.sub;
   if (g?.sub) {
@@ -99,7 +99,6 @@ unlReady = true;
 // ---------- guided tips: a short tour for new players and a mini tutorial the first time each mode opens ----------
 const TOURS = {
   home: [
-    ['#carousel', 'Pick a pack', 'Swipe or drag the wheel to choose a pack, then tap the one in front to open it.'],
     ['#packchip', 'Shards', 'Packs cost shards (欠片). You get 100 every 10 minutes, stored for up to 3 hours, plus more from duplicates, missions and games.'],
     ['.today', 'Today', 'Your to-do list: daily missions, events and anything waiting for you.'],
     ['#navMain', 'Find your way', 'Collection holds your cards, binder and sets. Play has the game modes, which unlock as your collection grows.'],
@@ -172,7 +171,7 @@ function tourFor(key) {
 if (!S.settings.tour1) { S.settings.tour1 = 1; if ((S.packs || 0) > 0) S.tours = Object.fromEntries(Object.keys(TOURS).map((k) => [k, 1])); persist(); }
 function tourAfterRoute(parts) {
   const k = parts[0] || '', s = parts[1];
-  const key = !k ? ((S.packs || 0) === 0 ? 'home' : null) : k === 'battle' ? (!s ? 'battle' : s === 'tower' ? 'tower2' : ['bot'].includes(s) ? 'fight' : null)
+  const key = !k ? (S.packs ? 'home' : null) : k === 'battle' ? (!s ? 'battle' : s === 'tower' ? 'tower2' : ['bot'].includes(s) ? 'fight' : null)
     : k === 'draft' ? (!s ? 'draft' : ['bot', 'daily', 'vs', 'answer'].includes(s) ? 'drafting' : null) : k === 'arcade' && !s ? 'arcade' : null;
   const at = location.hash;
   if (key) setTimeout(() => { if (location.hash === at && !document.querySelector('.modal-bg, .ov, .tour')) tourFor(key); }, key === 'fight' ? 900 : 600);

@@ -304,9 +304,11 @@
     $('.w-title', root).style.top = '52px';
     root.insertAdjacentHTML('beforeend', '<canvas class="w-rain"></canvas><div class="w-dots"></div><div class="w-hint">← drag to walk →</div>');
     root.style.background = 'linear-gradient(#04051a 50%, #05040e 50%)';
-    let alive = true, raf = 0, lraf = 0;
-    arcCleanup = () => { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(lraf); removeEventListener('keydown', key); removeEventListener('resize', layout); document.body.classList.remove('w-on'); window.SCENE?.hold(false); };
-    const sc = await paintStreet(); if (!alive) return;
+    let alive = true, raf = 0, lraf = 0, key = null;
+    root.insertAdjacentHTML('beforeend', SC.done ? '' : '<div class="w-load">Lighting up the street…</div>');
+    arcCleanup = () => { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(lraf); if (key) removeEventListener('keydown', key); removeEventListener('resize', layout); document.body.classList.remove('w-on'); window.SCENE?.hold(false); };
+    if (!SC.done) await new Promise((r) => setTimeout(r, 30)); // let the page show before the painting starts
+    const sc = await paintStreet(); if (!alive) return; $('.w-load', root)?.remove();
     const lay = (id, d, bgURL, extra = '') => { const P = PER(d); return `<div class="w-L" id="${id}" style="background:url(${bgURL}) repeat-x 0 0 / ${P}px ${H}px;width:${P * (Math.ceil(MAXV / P) + 1)}px">${extra}</div>`; };
     stage.style.width = '1600px';
     stage.innerHTML = `<div class="w-L" style="background:url(${sc.sky}) 0 0 / ${MAXV}px ${H}px no-repeat;width:${MAXV}px"></div>${lay('wLfar', 0.14, sc.far)}
@@ -360,7 +362,7 @@
     const up = (e) => { if (!drag) return; const d = drag; drag = null; view.classList.remove('drag'); if (performance.now() - d.t > 90) vel = 0; if (d.moved < 6) { const b = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.classList?.contains('w-bld')); if (b) { const i = PLACES.findIndex((p) => p.k === b.dataset.k); if (i === focus) enter(i); else { sfx.tap?.(); hideHint(); target = camOf(i); } } } else if (!vel) snap(); go(); };
     view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
     view.addEventListener('wheel', (e) => { e.preventDefault(); hideHint(); target = null; vel = 0; cam += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / s; apply(); clearTimeout(view._w); view._w = setTimeout(snap, 180); }, { passive: false });
-    const N = ORDER.length, key = (e) => { if (e.target.matches?.('input, select, textarea')) return; const j = ORDER.indexOf(focus); if (e.key === 'ArrowRight') jump(ORDER[(j + 1) % N], 1); else if (e.key === 'ArrowLeft') jump(ORDER[(j + N - 1) % N], -1); else if (e.key === 'Enter') enter(focus); };
+    const N = ORDER.length; key = (e) => { if (e.target.matches?.('input, select, textarea')) return; const j = ORDER.indexOf(focus); if (e.key === 'ArrowRight') jump(ORDER[(j + 1) % N], 1); else if (e.key === 'ArrowLeft') jump(ORDER[(j + N - 1) % N], -1); else if (e.key === 'Enter') enter(focus); };
     addEventListener('keydown', key); addEventListener('resize', layout);
     // rain and passing cars (cars live in world space and leave once off your screen)
     const rc = $('.w-rain', root), rg = rc.getContext('2d'), cars = []; let drops = [], nextCar = 2500, lastL = 0;

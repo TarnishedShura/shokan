@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* upright phones: draw under the home bar so the bottom tabs reach the edge; sideways, let the browser keep clear of the notch */(function(){var m=document.querySelector('meta[name=viewport]'),q=matchMedia('(orientation: portrait)'),f=function(){m.content='width=device-width, initial-scale=1'+(q.matches?', viewport-fit=cover':'')};f();if(q.addEventListener)q.addEventListener('change',f)})();</script>
 <title>SHŌKAN · Anime gacha</title>
 <meta name="description" content="A free anime card gacha in your browser: open packs of 5,000+ of the most-loved anime characters, build a binder, battle, draft and play the arcade. No ads, no payments.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="SHŌKAN">
@@ -65,7 +66,7 @@ setTimeout(function(){goal=Math.max(goal,30)},400);})();
   <span class="packchip" id="packchip"></span>
 </header>
 <main id="main"><p class="muted">Loading…</p></main>
-<footer>SHŌKAN beta · a free fan project made by one student with help from AI. No ads, no payments, never for profit. <button class="linkish" type="button" onclick="betaOpen('about')">About</button> · <button class="linkish" type="button" onclick="betaOpen('fb')">Give feedback</button><br>Character data and art from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Not affiliated with AniList or any anime studio.</footer>
+<footer>SHŌKAN beta · a free fan project made by one student with help from AI. No ads, no payments, never for profit. <button class="linkish" type="button" onclick="betaOpen('about')">About</button> · <button class="linkish" type="button" onclick="betaOpen('fb')">Give feedback</button> · <a href="#/feedback">Notice board</a><br>Character data and art from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Not affiliated with AniList or any anime studio.</footer>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script src="data.js" onload="__bootStep(70)"></script>
 <script src="ratings.js" onload="__bootStep(80)"></script>

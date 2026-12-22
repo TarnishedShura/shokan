@@ -467,7 +467,7 @@ ACH.push(
 );
 
 // ---------- app: install, offline and update notices ----------
-const APP_VERSION = '24.0.0';
+const APP_VERSION = '24.1.0';
 const hosted = /^https?:$/.test(location.protocol);
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; const p = $('#appPanel'); if (p) { p.innerHTML = appHTML(); wireApp(); } });
@@ -520,10 +520,10 @@ const costOf = (p) => (p.k === 'prem' && evIs('prem') ? Math.round(p.cost / 2) :
 const arcCap = () => ARC_POOL * (evIs('dupe') ? 2 : 1);
 const leftStr = (ms) => { const h = Math.floor(ms / 3600000), d = Math.floor(h / 24); return d ? `${d}d ${h % 24}h` : `${h}h ${Math.floor(ms / 60000) % 60}m`; };
 function eventHTML() {
-  const now = new Date(), e = eventAt(now);
-  if (e.active) return `<section class="section event live"><span class="ev-icon">${e.icon}</span><div><span class="ev-tag">EVENT LIVE · ends in ${leftStr(e.end - now)}</span><b>${e.name}</b><span>${e.desc}</span></div></section>`;
+  const now = new Date(), e = eventAt(now), strip = (x, cls, when, desc) => `<section class="evstrip ${cls}"><span class="ev-i">${x.icon}</span><b>${x.name}</b><span class="ev-d">${desc}</span><small>${when}</small></section>`;
+  if (e.active) return strip(e, 'live', `ends in ${leftStr(e.end - now)}`, e.desc);
   const nx = eventAt(new Date(+e.start + 7 * 864e5 + 3600000));
-  return `<section class="section event"><span class="ev-icon">${nx.icon}</span><div><span class="ev-tag">NEXT EVENT · starts in ${leftStr(nx.start - now)}</span><b>${nx.name}</b><span>${nx.desc} Every weekend, Friday to Sunday.</span></div></section>`;
+  return strip(nx, '', `starts in ${leftStr(nx.start - now)}`, nx.desc);
 }
 
 // ---------- bounty list: cards you’re hunting ----------

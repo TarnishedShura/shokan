@@ -398,3 +398,10 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Holly Jolly pack**, and the **Frost** finish (0.4% in every pack, holiday only). Frost is last in `FINS` because saves store finishes by position; `FIN_ORDER` / `FIN[k].r` is the rarity order.
 - **12 days of gifts** (js/xmas.js), Dec 25 – Jan 5. Missed days can still be opened until the festival ends.
 - Snow, white rooftops and string lights in the city and on the street.
+
+## v24.1 Pack opening, Home and phones
+
+- **Opening a pack:** the foil rips along your finger with a ragged edge, and light spills out in the colour of the best card inside. New card back for every skin: one drawing (art/back.svg) used as a mask and tinted by `--cb-line`. Face-down cards glow by tier.
+- **Home** opens on the packs with the Open button on screen. The intro only shows until the first pack, and the tips wait until after it.
+- **Phones (640px and under):** one slim top bar, tabs at the bottom (`--tabh` is their height; anything fixed to the bottom should add it).
+- Fixed: leaving the street while it was still loading could leave the page stuck. "Best pull" names the finish.
