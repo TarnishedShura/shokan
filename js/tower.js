@@ -266,12 +266,22 @@ function twPaintChunk(lay, Pt, k, i, R0, side) { // side: the scenery only, for 
 }
 
 // ---------- the page ----------
+// the tower in 3D (js/tower3d.js), loaded the first time; without 3D the painted one above is used
+let TW3; const twCan3 = () => !S.settings.flat3d && !/[?&]flat=1/.test(location.search) && !!window.City3D && 'WebGL2RenderingContext' in window;
+async function twLoad3() {
+  try {
+    const js = (f) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = `js/${f}.js?v=${APP_VERSION}`; e.onload = ok; e.onerror = no; document.head.append(e); });
+    if (!window.KIT3D) await js('rooms3d'); if (!window.TOWER3D) await js('tower3d');
+    const c = document.createElement('canvas'); c.className = 'tw-3d'; const v = TOWER3D(c); if (v) { v.cv = c; c.addEventListener('webglcontextlost', () => { TW3 = undefined; }); } TW3 = v || null;
+  } catch (e) { console.error(e); TW3 = null; }
+}
 function pageTower(arg) {
+  if (twCan3() && TW3 === undefined) { const at = location.hash; main().innerHTML = '<div class="tw2 tw-wait"><p>Opening the Tower…</p></div>'; twLoad3().then(() => { if (location.hash === at) pageTower(arg); }); return {}; }
   const t = towerS(), b = btS();
   const k = Math.max(1, Math.min(twTop(), (+arg | 0) || twTop()));
   const P = twPal(k), G = TWG, best = () => twBest(k), ok = b.decks.filter(deckOK);
   let deck = ok.find((d) => d.id === b.sel) || ok[0];
-  const Pt = twPainter(k);
+  const T3 = twCan3() ? TW3 : null, Pt = twPainter(k);
   // ----- shell -----
   document.body.classList.add('tw-on'); window.SCENE?.hold(true);
   main().innerHTML = `<div class="tw2 sig-${P.sig}" id="tw2"><div class="tw-col">
@@ -284,6 +294,7 @@ function pageTower(arg) {
   const root = $('#tw2'), view = $('.tw-view', root), dom = $('.tw-dom', root), dyn = $('.tw-dyn', root), dg = dyn.getContext('2d');
   const lays = Object.fromEntries($$('.tw-lay', root).map((e) => [e.dataset.l, { el: e, d: Pt.L[e.dataset.l].d, ch: new Map() }]));
   let WIDE = false, TILES = 0, laid = false, s = 1, Vw = 0, Vh = 0, R = 1, C = 0, alive = true, raf = 0, last = performance.now(), busy = false, tmr = [], dragC = null, idleT = 0, autoClimb = !!t.ac;
+  if (T3) { root.classList.add('d3'); view.prepend(T3.cv); T3.show(k, P, xmasOn()); }
   const later = (fn, ms) => { const id = setTimeout(() => alive && fn(), ms); tmr.push(id); return id; };
   const sleepT = (ms) => new Promise((r) => later(r, ms));
   // ----- layout and camera -----
@@ -291,6 +302,7 @@ function pageTower(arg) {
   const BAND = () => (WIDE ? [70, Vh - 26] : [70, Vh - 165]);
   const camFor = (m) => { const [t0, t1] = BAND(), lo = G.yF(m) - 20, hi = G.yF(Math.min(TOWER_N, m + 1)) + 300; return (lo + hi) / 2 - (Vh * 0.5 - (t0 + t1) / 2) / s; };
   const clampC = (c) => Math.max(Vh * 0.5 / s + (WIDE ? 104 : -30), Math.min(G.WH - Vh * 0.5 / s, c));
+  let t3 = 0; const draw3 = (now) => { const ms = t3 ? now - t3 : 33; if (matchMedia('(pointer: coarse)').matches && ms < 30 && !camAnim && !dragC) return; t3 = now; if (document.hidden || document.querySelector('.ov, .fight3d')) return; T3.look({ s, w: Vw, h: Vh }); T3.draw(reduce() ? 0 : ms, C); };
   function layout() {
     const sn = $('#navSub'), top = Math.max($('.top')?.getBoundingClientRect().bottom || 60, sn && sn.offsetHeight ? sn.getBoundingClientRect().bottom : 0); root.style.top = `${Math.max(0, top)}px`;
     const col = $('.tw-col', root); Vh = root.clientHeight; WIDE = root.clientWidth >= 900; root.classList.toggle('wide', WIDE); Vw = WIDE ? root.clientWidth : Math.min(root.clientWidth, 640); col.style.width = `${Vw}px`;
@@ -304,9 +316,9 @@ function pageTower(arg) {
   function place(sync) {
     C = clampC(C);
     for (const [name, L] of Object.entries(lays)) {
-      const Hd = G.WH * L.d + G.PAD * 2, ox = (Vw - G.W * s) / 2, oy = Vh * 0.5 - (Hd - G.PAD - C * L.d) * s;
+      if (T3 && name !== 'world') continue; const Hd = G.WH * L.d + G.PAD * 2, ox = (Vw - G.W * s) / 2, oy = Vh * 0.5 - (Hd - G.PAD - C * L.d) * s;
       L.el.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
-      // paint chunks near the camera; drop far ones
+      if (T3) continue; // paint chunks near the camera; drop far ones
       const lo = C * L.d - Vh * 0.6 / s - 200, hi = C * L.d + Vh * 0.6 / s + 200, i0 = Math.max(0, Math.floor((lo + G.PAD) / G.CH)), i1 = Math.floor((hi + G.PAD) / G.CH);
       for (const [i, c] of L.ch) if (i < i0 - 1 || i > i1 + 1) { c.remove(); L.ch.delete(i); }
       for (let i = i0; i <= i1; i++) if (!L.ch.has(i)) { if (sync || name === 'sky') addChunk(name, i); else queue.add(`${name}:${i}`); }
@@ -329,6 +341,7 @@ function pageTower(arg) {
     if (!alive) return; raf = requestAnimationFrame(tick);
     const dt = Math.min(50, now - last) / 16.67; last = now;
     if (camAnim) { const q = Math.min(1, (now - camAnim.t0) / camAnim.ms), e = q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2; C = camAnim.from + (camAnim.to - camAnim.from) * e; place(); if (q >= 1) { const r = camAnim.res; camAnim = null; r(); } }
+    if (T3) draw3(now);
     if (queue.size) { // the piece nearest to the middle of the screen first, the tower itself before what is behind it
       let key, w = 1e9; for (const q of queue) { const [n, i] = q.split(':'), far = Math.abs(-G.PAD + (+i + 0.5) * G.CH - C * lays[n].d); if (far > G.CH * 2.4) { queue.delete(q); continue; } const v = far + (n === 'world' ? 0 : 500); if (v < w) { w = v; key = q; } }
       if (key) { queue.delete(key); const [n, i] = key.split(':'); addChunk(n, +i); } }

@@ -435,6 +435,12 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
 
+## v32.0 · The rooms and the Tower in 3D
+
+- **Rooms** (`js/rooms3d.js`, `ROOM3D(canvas)`): dojo, draft hall, arcade, kiosk, your room and the notice board, built with the city's kit on one shared canvas behind the page. Things are placed in the same 1600 x 900 stage pixels as the buttons in `world.js`, plus a depth in metres, so both always line up. `d3: [room, options, { selector: depth }]` in `room()` turns it on. `live` carries what moves: the drum, the bell, the cat's paw, a dummy that was hit. The painted rooms are still there as the fallback (`?flat=1`, the 3D setting off, or no WebGL2). Sets and Forge are still painted.
+- **Tower** (`js/tower3d.js`, `TOWER3D(canvas)`): all 50 floors, three themes. 60 tower units = 1 metre, and the landings are 16 m in front of the eye, which is where the cards stand. Sky, light and fog follow the height (`mood`).
+- **Engine:** `piece(i, kit)` + `need()` let a tall place be built floor by floor as the camera gets there; a looping street is cut into slices (`band`) so phones only draw what is on screen (about 43% less).
+
 ## v31.1 · The street loops again
 
 - `City3D` can repeat a place (`loop`, in metres): the camera keeps going and the buildings are drawn again next to themselves; far things go in the builder `bk`. Buildings in `street3d.js` have all their sides (a box's `'b'` flag leaves out its back, the -z side).

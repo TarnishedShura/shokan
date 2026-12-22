@@ -68,8 +68,9 @@
   }
 
   // ---------- rooms: one 1600×900 painting; the whole room on wide screens, zoom-and-pan on phones ----------
-  function room({ cls, bg, title, sub, list, paint, build, info, order, first, act, life, back = '#/play', wide }) {
-    const { root, place } = shell(cls, bg, title, sub, back, list), stage = $('.w-stage', root), view = $('.w-view', root);
+  // d3: [which 3D room, its options, { selector: how far away that thing is }] — without 3D the room is painted as before
+  function room({ cls, bg, title, sub, list, paint, build, info, order, first, act, life, back = '#/play', wide, d3 }) {
+    const { root, place } = shell(cls, bg, title, sub, back, list), r3 = (d3 && R3) || null, stage = $('.w-stage', root), view = $('.w-view', root);
     stage.innerHTML = '<canvas class="w-paint w-bg"></canvas><canvas class="w-paint w-fx"></canvas><div class="w-dom"></div>';
     let s = 1, cam = 0, VW = W, TOP = 0, left = 0, target = null, raf = 0, drag = null, sel = first, alive = true, lraf = 0, objs = [];
     const portrait = () => VW < W - 2, clampC = (c) => Math.max(0, Math.min(W - VW, c)), base = () => `translate(${-cam * s}px, ${TOP}px) scale(${s})`;
@@ -85,12 +86,12 @@
     const R = {
       root, stage, get s() { return s; }, get cam() { return cam; },
       select(k, quiet) {
-        sel = k; $$('.w-o', stage).forEach((e) => e.classList.toggle('on', e.dataset.o === k));
+        sel = k; if (r3) r3.live.sel = k; $$('.w-o', stage).forEach((e) => e.classList.toggle('on', e.dataset.o === k));
         const i = info[k](); if (!quiet || !$('#wCard', root).innerHTML) card(root, i, () => act(k, i));
         const o = objs.find((x) => x.k === k); if (portrait() && o) { target = clampC(o.cx - VW / 2); go(); }
       },
       refresh() { R.select(sel); },
-      enter(k, opts) { const o = objs.find((x) => x.k === k); fadeTo(root, { stage, from: base(), s, left, px: o.cx, py: o.cy, ...opts }); },
+      enter(k, opts) { const o = objs.find((x) => x.k === k); fadeTo(root, { stage, from: base(), s, left, px: o.cx, py: o.cy, ...opts }); if (r3 && !reduce()) { const z = opts?.z || 2.1, px = opts?.px ?? o.cx, py = opts?.py ?? o.cy; r3.zoom = r3.cv.animate([{ transform: 'none' }, { transform: `translate(${root.clientWidth / 2 - px * s * z - z * left + z * cam * s}px,${root.clientHeight * 0.5 - py * s * z - z * TOP}px) scale(${z})` }], { duration: 650, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }); } },
     };
     view.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, m: 0, t: e.target }; target = null; });
     view.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; drag.m += Math.abs(dx); drag.x = e.clientX; if (portrait() && drag.m > 6) { cam = clampC(cam - dx / s); apply(); } });
@@ -98,7 +99,8 @@
     const key = (e) => { if (e.target.matches?.('input, select, textarea')) return; const i = order.indexOf(sel); if (e.key === 'ArrowRight') R.select(order[Math.min(order.length - 1, i + 1)]); else if (e.key === 'ArrowLeft') R.select(order[Math.max(0, i - 1)]); else if (e.key === 'Enter') { const inf = info[sel](); if (!inf.off) (inf.btns ? inf.btns[0].go : () => act(sel, inf))(); } };
     addEventListener('keydown', key); addEventListener('resize', layout);
     arcCleanup = () => { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(lraf); removeEventListener('keydown', key); removeEventListener('resize', layout); document.body.classList.remove('w-on'); window.SCENE?.hold(false); };
-    { // wide screens: the walls, floor and sky carry on past the 1600px room instead of leaving black bars
+    if (r3) { root.classList.add('d3'); r3.zoom?.cancel(); r3.zoom = null; $('.w-bg', stage).style.display = 'none'; view.prepend(r3.cv); r3.show(d3[0], d3[1], xmasOn()); }
+    else { // wide screens: the walls, floor and sky carry on past the 1600px room instead of leaving black bars
       const vw = root.clientWidth, vh = root.clientHeight, EX = vw > vh ? Math.min(700, Math.max(0, Math.ceil((vw * H / Math.max(1, vh) - W) / 2) + 20)) : 0;
       const el = $('.w-bg', stage), g = cv(el, W + EX * 2, H); el.style.left = `${-EX}px`; g.translate(EX, 0); XL = -EX; XW = W + EX * 2; try { paint(g, EX); } finally { XL = 0; XW = W; }
       if (EX) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const px = EX * (el.width / (W + EX * 2)), wd = el.width;
@@ -108,6 +110,10 @@
     build($('.w-dom', stage), R);
     objs = $$('.w-o', stage).map((el) => ({ el, k: el.dataset.o, cx: el.offsetLeft + el.offsetWidth / 2, cy: el.offsetTop + el.offsetHeight / 2 }));
     layout(); R.select(first, true); { const o = objs.find((x) => x.k === first); if (portrait() && o) { cam = clampC(o.cx - VW / 2); apply(); } }
+    if (r3) { // everything drawn over the picture moves with the thing it sits on
+      const deep = Object.entries(d3[2] || {}), items = [...$('.w-dom', stage).children].map((e) => [e, deep.find(([q]) => e.matches(q))?.[1] || 9]); let lt3 = 0; const loop3 = (now) => { if (!alive) return; if (!reduce()) requestAnimationFrame(loop3); const ms = now - (lt3 || now); if (COARSE && ms > 0 && ms < 30 && target === null && !drag) return; lt3 = now; if (document.hidden || document.querySelector('.ov, .fight3d')) return; r3.look({ s, cam, left, top: TOP, w: root.clientWidth, h: root.clientHeight }); const mv = r3.draw(reduce() ? 0 : COARSE && ms > 30 && ms < 45 ? 29 : ms); for (const [e, d] of items) e.style.translate = `${mv(d).toFixed(2)}px 0`; };
+      requestAnimationFrame(loop3); if (reduce()) { R.redraw = () => requestAnimationFrame(loop3); addEventListener('resize', R.redraw); const old = arcCleanup; arcCleanup = () => { removeEventListener('resize', R.redraw); old(); }; }
+    }
     if (life && !reduce()) { const fx = cv($('.w-fx', stage)); let lt = 0; const loop = (now) => { if (!alive) return; lraf = requestAnimationFrame(loop); if (now - lt < 33) return; const dt = Math.min(0.1, (now - lt) / 1000); lt = now; life(fx, now, dt); }; lraf = requestAnimationFrame(loop); }
     return R;
   }
@@ -301,6 +307,12 @@
     return d3 ? h : h + '<i class="w-steam" style="left:880px;top:620px"></i><i class="w-steam" style="left:2380px;top:640px;animation-delay:-2s"></i>';
   }
   // the 3D street (street3d.js): made once per visit to the site and kept. null = this device paints the flat one instead
+  let R3; const can3 = () => !S.settings.flat3d && !/[?&]flat=1/.test(location.search) && !!window.City3D && 'WebGL2RenderingContext' in window;
+  function roomed(fn) { // open a room; the first time, fetch the 3D rooms before it
+    if (!can3()) { const keep = R3; R3 = null; fn(); R3 = keep; return; } if (R3 !== undefined) return fn(); const at = location.hash;
+    main().innerHTML = '<div class="w" id="w"><div class="w-load">Opening the door…</div></div>'; document.body.classList.add('w-on'); arcCleanup = () => document.body.classList.remove('w-on');
+    (async () => { try { if (!window.ROOM3D) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = `js/rooms3d.js?v=${APP_VERSION}`; e.onload = ok; e.onerror = no; document.head.append(e); }); await Promise.race([Promise.all(['Dela Gothic One', 'Yuji Syuku'].map((n) => document.fonts.load(`400 40px "${n}"`, 'DRAFT武道魂必勝挑戦状今日福酒千万両掲示板ラーメンゲーム'))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}); const c = document.createElement('canvas'); c.className = 'w-3d'; const v = ROOM3D(c); if (v) { v.cv = c; c.addEventListener('webglcontextlost', () => { R3 = undefined; }); } R3 = v || null; } catch (e) { console.error(e); R3 = null; } if (location.hash === at) fn(); })();
+  }
   let T3; async function three() {
     if (S.settings.flat3d || /[?&]flat=1/.test(location.search) || !window.City3D || !('WebGL2RenderingContext' in window)) return null; if (T3 !== undefined) return T3 || null;
     try {
@@ -514,7 +526,7 @@
       $('#wDname', R.stage).textContent = d ? `${d.name} · ${fmt(deckPower(d))}` : 'No deck yet';
     }
     R = room({
-      cls: 'w-dojo', bg: '#07050c', title: 'BATTLE DOJO', sub: '道場 · tap something to look at it, tap again to go', list: '#/battle?list=1', paint: paintDojo, first: 'bot1', order: ['friends', 'bot0', 'deck', 'bot1', 'record', 'bot2'], info,
+      cls: 'w-dojo', bg: '#07050c', title: 'BATTLE DOJO', sub: '道場 · tap something to look at it, tap again to go', list: '#/battle?list=1', paint: paintDojo, d3: ['dojo', null, { '[data-o=deck]': 8.6, '[data-o=friends]': 8.6, '.w-dummy': 4.7 }], first: 'bot1', order: ['friends', 'bot0', 'deck', 'bot1', 'record', 'bot2'], info,
       build(dom) {
         let h = [[300, 130, '戦'], [640, 116, '道'], [960, 116, '場'], [1300, 130, '力']].map(([x, y, t], i) => `<i class="w-lan" style="left:${x - 25}px;top:${y}px;width:50px;height:66px;--cord:90px;animation-delay:${-i * 0.9}s"><span>${t}</span></i>`).join('');
         h += `<div class="w-o" data-o="deck" style="left:540px;top:216px;width:520px;height:170px;--oc:#ffb84a"><div class="w-deck" id="wDeck"></div><span class="w-dname" id="wDname"></span></div>`;
@@ -529,7 +541,7 @@
         if (k === 'deck') { location.hash = '#/battle/deck/new'; return; }
         if (k === 'record') { location.hash = '#/battle?list=1'; return; }
         if (k === 'friends') { const p = plaques().find((x) => x.hot) || plaques()[0]; location.hash = p.go; return; }
-        const i = +k[3], el = $(`.w-dummy[data-o="${k}"]`, R.stage); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); sfx.sample?.('punch', { gain: 0.4 });
+        const i = +k[3], el = $(`.w-dummy[data-o="${k}"]`, R.stage); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); if (R3) R3.live.hit[k] = performance.now(); sfx.sample?.('punch', { gain: 0.4 });
         R.enter(k, { glyph: '戦', line: `vs ${BT_BOTS[i].name} bot · ${deckSel().name}`, col: '#ff2e2e', z: 1.9, href: `#/battle/bot/${i}?deck=${b.sel}` });
       },
       life(g, now) {
@@ -607,13 +619,13 @@
       ...Object.fromEntries(tb.map((x, i) => [`f${i}`, () => ({ t: `🃏 ${x.who === 'Challenge' || x.who === 'Sign in' || x.who === 'Friends' ? 'Friend drafts' : 'vs ' + esc(x.who)}`, p: x.hot ? 'They’ve drafted; same rolls for you now.' : x.what, s: x.hot ? 'Needs you' : '', b: x.hot ? 'Play' : 'Open', c: x.hot ? '#ff2e55' : '#22e4ff' })])),
     };
     function crank(lv) {
-      const gp = $('.w-gara', R.stage); if (gp.classList.contains('spin')) return; gp.classList.add('spin'); sfx.sample?.('flip', { gain: 0.4, rate: 0.7 });
+      const gp = $('.w-gara', R.stage); if (gp.classList.contains('spin')) return; gp.classList.add('spin'); sfx.sample?.('flip', { gain: 0.4, rate: 0.7 }); if (R3) { const t0 = performance.now(), turn = (t) => { const q = Math.min(1, (t - t0) / 1300); R3.live.crank = (q < 0.5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2) * Math.PI * 4; if (q < 1) requestAnimationFrame(turn); }; requestAnimationFrame(turn); }
       const col = ['#ffd84d', '#ff3d6e', '#b66bff', '#22e4ff', '#3ee08f'][(Math.random() * 5) | 0], ball = document.createElement('i'); ball.className = 'w-ball'; ball.style.setProperty('--bc', col); gp.append(ball);
       ball.animate([{ left: '190px', top: '150px', opacity: 0 }, { left: '196px', top: '156px', opacity: 1, offset: 0.55 }, { left: '250px', top: '196px', offset: 0.78 }, { left: '258px', top: '205px', offset: 0.88 }, { left: '259px', top: '204px' }], { duration: reduce() ? 1 : 1500, easing: 'ease-in', fill: 'forwards' });
       setTimeout(() => R.enter('bot', { glyph: '籤', line: `Draft vs ${BOTS[lv].name} bot · rolling…`, col, z: 2, href: `#/draft/bot/${lv}` }), reduce() ? 0 : 1500);
     }
     R = room({
-      cls: 'w-hall', bg: '#06050e', title: 'DRAFT HALL', sub: '籤 · tap something to look at it, tap again to go', list: '#/draft?list=1', paint: paintHall, first: 'bot', order: ['f0', 'season', 'bot', 'daily', 'f1'].filter((k) => info[k]), info,
+      cls: 'w-hall', bg: '#06050e', title: 'DRAFT HALL', sub: '籤 · tap something to look at it, tap again to go', list: '#/draft?list=1', paint: paintHall, d3: ['hall', null, { '[data-o=season]': 8.7, '[data-o=daily]': 8.5, '.w-gara': 4.4, '[data-o^=f]': 4.3 }], first: 'bot', order: ['f0', 'season', 'bot', 'daily', 'f1'].filter((k) => info[k]), info,
       build(dom) {
         let h = `<div class="w-o w-gara on" data-o="bot" style="left:640px;top:440px;width:320px;height:280px;--oc:#b66bff"><canvas class="stand" style="left:0;top:0"></canvas><canvas class="drum" style="left:60px;top:22px"></canvas><div class="w-gplq"><b>BOT DRAFT</b><small>${Math.max(0, DR_PAID - d.day.paid)} paid wins left</small></div></div>`;
         h += `<span class="w-neon w-flick" style="left:640px;top:58px;--nc:#b66bff;font-size:46px">DRAFT 🎲</span><div class="w-bulbs" style="left:600px;width:400px;top:116px">${Array.from({ length: 22 }, (_, i) => `<i style="--k:${i % 3}"></i>`).join('')}</div>`;
@@ -680,7 +692,7 @@
     const short = { guess: 'GUESS<br>WHO?', hilo: 'HIGHER<br>LOWER', memory: 'MEMORY<br>MATCH', mines: 'MINE<br>SWEEPER', clicker: 'SHARD<br>CLICKER' }, scr = [];
     const left = Math.max(0, arcCap() - a.earned);
     let R; R = room({
-      cls: 'w-arc', bg: '#07040f', title: 'ARCADE', sub: 'ゲーセン · tap a cabinet to look, tap again to play', list: '#/arcade?list=1', paint: paintArcade, first: 'guess', order: ARCK,
+      cls: 'w-arc', bg: '#07040f', title: 'ARCADE', sub: 'ゲーセン · tap a cabinet to look, tap again to play', list: '#/arcade?list=1', paint: paintArcade, d3: ['arcade', { cols: ARCK.map((k) => GCOL[k]) }, { '.w-cab': 6.8, '.w-ticker': 8.4 }], first: 'guess', order: ARCK,
       info: Object.fromEntries(ARCK.map((k) => [k, () => ({ t: `${GAMES[k].icon} ${GAMES[k].name}`, p: GAMES[k].desc, s: `Pays ${GAMES[k].pays} · ${fmt(left)} 欠片 left at full rate`, b: 'Play', c: GCOL[k] })])),
       build(dom) {
         let h = `<div class="w-ticker"><span>TODAY'S ARCADE POOL ★ ${fmt(left)} / ${fmt(arcCap())} 欠片 LEFT AT FULL RATE ★ LIFETIME ${fmt(a.total || 0)} 欠片 ★ INSERT COIN ★</span></div><span class="w-neon w-flick" style="left:640px;top:-6px;--nc:#ff2e88;font-size:46px">ARCADE</span>`;
@@ -749,7 +761,7 @@
       cat: () => ({ t: '🐱 Maneki-neko', p: 'The shop’s lucky cat. It waves for luck (no actual luck bonus).', s: '', b: 'Pet', c: '#ff8aa8' }),
     };
     R = room({
-      cls: 'w-kiosk', bg: '#0c0706', title: 'DAILY DRAFT', sub: '今日 · tap something to look at it, tap again to go', list: '#/draft?list=1', paint: paintKiosk, first: 'bell', order: ['cat', 'board', 'cards', 'bell'], info,
+      cls: 'w-kiosk', bg: '#0c0706', title: 'DAILY DRAFT', sub: '今日 · tap something to look at it, tap again to go', list: '#/draft?list=1', paint: paintKiosk, d3: ['kiosk', null, { '[data-o=cards]': 4.2, '.w-bell': 5.4, '.w-cat': 5, '[data-o=board]': 8.2 }], first: 'bell', order: ['cat', 'board', 'cards', 'bell'], info,
       build(dom) {
         let h = [[200, 120], [600, 120], [1100, 120], [1440, 400]].map(([x, y], i) => `<i class="w-lan" style="left:${x - 25}px;top:${y}px;width:50px;height:66px;--cord:80px;--l1:#fff2c0;--l2:#ffb02e;--l3:#8a4a0a;animation-delay:${-i}s"><span style="color:#5a2a00">${'今日福籤'[i]}</span></i>`).join('');
         h += `<span class="w-neon w-flick" style="left:930px;top:200px;--nc:#ffe14d;font-size:38px">DAILY</span>`;
@@ -760,9 +772,9 @@
         dom.innerHTML = h; paintBell(cv($('.bellc', dom), 120, 100)); paintCat(cv($('.w-cat .body', dom), 160, 205), cv($('.w-cat .paw', dom), 54, 80));
       },
       act(k) {
-        if (k === 'cat') { const c = $('.w-cat', R.stage); c.classList.add('fast'); const ht = document.createElement('i'); ht.className = 'w-heart'; ht.textContent = '❤'; c.append(ht); setTimeout(() => { c.classList.remove('fast'); ht.remove(); }, 1200); return; }
+        if (k === 'cat') { const c = $('.w-cat', R.stage); c.classList.add('fast'); if (R3) R3.live.wave = 4; const ht = document.createElement('i'); ht.className = 'w-heart'; ht.textContent = '❤'; c.append(ht); setTimeout(() => { c.classList.remove('fast'); if (R3) R3.live.wave = 1; ht.remove(); }, 1200); return; }
         if (k === 'board') { location.hash = '#/draft?list=1'; return; }
-        const b = $('.w-bell', R.stage); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); sfx.coin?.();
+        const b = $('.w-bell', R.stage); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); if (R3) R3.live.hit.bell = performance.now(); sfx.coin?.();
         setTimeout(() => R.enter('cards', { glyph: '今日', line: done ? 'Your daily reveal' : 'Daily Draft · same rolls for everyone', col: '#ffe14d', href: '#/draft/daily' }), done ? 0 : 420);
       },
     });
@@ -852,7 +864,7 @@
     let pcG, tvG, petT = 0;
     const FL = (f) => (f && f !== 'n' ? ` · ${FIN[f]?.name || ''}` : '');
     room({
-      cls: 'w-room', bg: '#07060f', title: 'YOUR ROOM', sub: `部屋 · ${{ dawn: 'early morning', day: 'daytime', dusk: 'evening', night: 'late night' }[dp]} in your room`, list: '#/profile?list=1', paint: (g, EX) => paintRoom(g, EX, tc, dp), wide: true,
+      cls: 'w-room', bg: '#07060f', title: 'YOUR ROOM', sub: `部屋 · ${{ dawn: 'early morning', day: 'daytime', dusk: 'evening', night: 'late night' }[dp]} in your room`, list: '#/profile?list=1', paint: (g, EX) => paintRoom(g, EX, tc, dp), wide: true, d3: ['room', { tc, dp }, { '[data-o=tv]': 6.6, '[data-o=pc]': 7.7, '[data-o=pet]': 6.2, '[data-o=case]': 8.2, '[data-o=trophies]': 8.5, '[data-o=name]': 8.9 }],
       first: 'favs', order: ['favs', 'pc', 'tv', 'trophies', 'posters', 'name', 'pet', 'case'],
       info: {
         favs: () => ({ t: '🖼 Favourite cards', p: pins.length ? 'Your pinned showcase, framed. Visitors see these first.' : 'Pin cards from their popup (Showcase) to frame them here. Until then: your rarest.', s: favs.map((x) => esc(x.c.name)).join(' · '), b: 'Collection', c: '#ffd84d' }),
@@ -942,7 +954,7 @@
     const info = Object.fromEntries([...posts.map((p, i) => [`p${i}`, () => { const [ic, kn] = FB_KINDS[p.kind] || FB_KINDS.other; return { t: `${ic} ${kn} · ${esc(p.name)}`, p: esc((p.text || '').slice(0, 140)) + ((p.text || '').length > 140 ? '…' : ''), s: `▲ ${fbVotes(p)} · ${p.n || 0} repl${(p.n || 0) === 1 ? 'y' : 'ies'} · ${(FB_STATUS[p.status] || FB_STATUS.open)[0]}`, b: 'Read', c: tagC[p.kind] || '#b66bff' }; }]),
       ['new', () => (ok ? { t: '📌 Pin a new note', p: 'Bugs, ideas, anything. Screenshots welcome; everyone can read and reply.', s: '', b: 'Write', c: '#ffe14d' } : { t: '📌 The notice board', p: 'Leave quick feedback with no account, or sign in to read the board and reply.', s: '', c: '#ffe14d', btns: [{ t: 'Quick feedback', go: () => betaOpen('fb') }, { t: 'Sign in', go: () => (location.hash = '#/friends') }] })]]);
     room({
-      cls: 'w-board', bg: '#05040c', title: 'NOTICE BOARD', sub: '掲示板 · ideas, bugs and replies, pinned up for everyone', list: '#/feedback?list=1', paint: paintBoard, first: posts.length ? 'p0' : 'new', order: [...posts.map((_, i) => `p${i}`), 'new'], info,
+      cls: 'w-board', bg: '#05040c', title: 'NOTICE BOARD', sub: '掲示板 · ideas, bugs and replies, pinned up for everyone', list: '#/feedback?list=1', paint: paintBoard, d3: ['board', null, { '.w-o': 7.2 }], first: posts.length ? 'p0' : 'new', order: [...posts.map((_, i) => `p${i}`), 'new'], info,
       build(dom) {
         let h = posts.map((p, i) => { const [x, y, r] = POS[i], [ic, kn] = FB_KINDS[p.kind] || FB_KINDS.other; return `<div class="w-o w-flyer" data-o="p${i}" style="left:${x}px;top:${y}px;--r:${r}deg;--pc:${paper[i]};--oc:${tagC[p.kind] || '#b66bff'};--pin:${['#ff2e55', '#22e4ff', '#ffe14d', '#3ee08f'][i % 4]}"><span class="tag" style="--tg:${tagC[p.kind] || '#b66bff'}">${ic} ${kn.toUpperCase()}</span><b>${esc((p.text || '').slice(0, 54))}${(p.text || '').length > 54 ? '…' : ''}</b>${p.img ? '<div class="shot"></div>' : ''}<div class="meta"><span>▲ ${fbVotes(p)}</span><span>💬 ${p.n || 0}</span><span>— ${esc(p.name)}</span></div></div>`; }).join('');
         const [x, y, r] = POS[Math.min(6, posts.length)]; h += `<div class="w-o w-flyer new" data-o="new" style="left:${x + 20}px;top:${y + 10}px;--r:${r}deg;--oc:#ffe14d">${ok ? '+ pin a new note' : 'leave quick<br>feedback'}</div>`;
@@ -1075,12 +1087,12 @@
     if (S.settings.simple || params.get('list') || !isUnl('street')) return false;
     const [a, b] = parts;
     if (a === 'play' && !b) { street(); return true; }
-    if (a === 'battle' && !b && isUnl('battle')) { dojo(); return true; }
-    if (a === 'draft' && !b && isUnl('draft')) { hall(); return true; }
-    if (a === 'draft' && b === 'kiosk' && isUnl('draft')) { kiosk(); return true; }
-    if (a === 'arcade' && !b && isUnl('arcade')) { arcadeRoom(); return true; }
-    if (a === 'profile') { profileRoom(); return true; }
-    if (a === 'feedback' && !params.get('card')) { boardRoom(); return true; }
+    if (a === 'battle' && !b && isUnl('battle')) { roomed(dojo); return true; }
+    if (a === 'draft' && !b && isUnl('draft')) { roomed(hall); return true; }
+    if (a === 'draft' && b === 'kiosk' && isUnl('draft')) { roomed(kiosk); return true; }
+    if (a === 'arcade' && !b && isUnl('arcade')) { roomed(arcadeRoom); return true; }
+    if (a === 'profile') { roomed(profileRoom); return true; }
+    if (a === 'feedback' && !params.get('card')) { roomed(boardRoom); return true; }
     if (a === 'sets') { lanternRoom(); return true; }
     if (a === 'tradeup') { forgeRoom(); return true; }
     return false;
