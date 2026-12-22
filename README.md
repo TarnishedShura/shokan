@@ -435,6 +435,13 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
 
+## v30.0 · 27 ways to fight
+
+- **Fourteen new styles** (`js/fightall.js`): blood, arm blades, energy, explosions, earth, light, threads, spear, bow, poison, plants, sound, sports, star power. Five patterns for special moves and four for finishers (`PLAN`, `END`), painted by each style (`LOOK`).
+- **Held weapons**: spears, bows and forearm blades. New drawn projectiles: balls, stars, notes, petals.
+- **Who fights how**: about 1,200 characters by hand (`js/fightcast.js`), everybody else from their AniList description and the kind of series they are from (`WHO.s` in `js/fightwho.js`). Plain hand-to-hand is now for characters who really fight that way.
+- **No more stale files**: fight scripts carry the version number, and the fight tester (`lab/fight.html`) always loads the newest version and shows its number.
+
 ## v29.0 · Every fighter is somebody
 
 - **Seven new styles** (13 in all): stretch, beast, water, wind, shadow, blasters, psychic. Each has its own rush, special move, finisher, sounds and look (`js/fightmore.js`). Every style can fight every other.
