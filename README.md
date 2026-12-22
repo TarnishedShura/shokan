@@ -432,3 +432,5 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **js/city3d.js** draws the background. `TOON` is the kit (boxes, blobs, beams, one ink-and-flat-colour shader) and `City3D(canvas)` is the scene. A scene is one buffer and one draw call; the wet road is the same scene drawn upside down under a see-through road.
 - `bg.js` asks for the 3D city first and keeps the painted one as the fallback (3D off, no WebGL2, or `?flat=1`). Both return the same `SCENE` handle.
 - 30 fps on phones and tablets, resolution drops when a device struggles, one still picture every 1.5 s with reduced motion, and it stops while a pack, clip or arena covers it.
+
+**v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
