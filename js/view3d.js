@@ -47,7 +47,7 @@ const G3 = (() => {
   }
   // a device that is still struggling at the lowest quality goes back to the flat cards for this visit
   setInterval(() => { if (!v || !top()?.live || document.hidden) { slow = 0; return; } const i = v.info; slow = i.lvl >= i.max && i.fps < 22 ? slow + 1 : 0; if (slow > 4) { dead = true; const h = top(); h.fail(); stack = []; } }, 1000);
-  return { ok, mount, mountScene, pack, prep, tilt, get tilting() { return tilting; }, needsAsk: () => COARSE && !tilting && !!window.DeviceOrientationEvent?.requestPermission,
+  return { ok, mount, mountScene, view: engine, card: data, kind, pack, prep, tilt, get tilting() { return tilting; }, needsAsk: () => COARSE && !tilting && !!window.DeviceOrientationEvent?.requestPermission,
     // start the engine and fetch pictures before they are needed
     warm(list = []) { if (!engine()) return; for (const x of list.slice(0, 8)) v.load(x.c.img).catch(() => {}); } };
 })();
@@ -125,16 +125,17 @@ function special3(ov, x, skip) {
     const c = x.c, sp = document.createElement('div'); let hit = 0, over = false, timers = [], down = null, h = null;
     sp.className = `special in3d t-${c.t} f-${x.fin}`; sp.style.setProperty('--tc', TIER_HEX[c.t]);
     sp.innerHTML = `<div class="g3-host"></div><div class="big-kanji">${TIERS[c.t].kanji}</div><div class="sp-head"><div class="sp-tier">${x.fin !== 'n' ? FIN[x.fin].name.toUpperCase() + ' ' : ''}${TIERS[c.t].name.toUpperCase()}</div>${x.bounty ? '<div class="sp-bounty">🎯 BOUNTY CLAIMED</div>' : ''}</div>
-      <div class="sp-foot"><div class="sp-name">${esc(c.name)}<small>${esc(seriesName(seriesOf(c)))} · ${oneIn(c.p * FIN[x.fin].p)} per card</small></div><div class="sp-tap">Drag to look · tap to continue</div></div>`;
+      <div class="sp-foot"><div class="sp-name">${esc(c.name)}<small>${esc(seriesName(seriesOf(c)))} · ${oneIn(c.p * FIN[x.fin].p)} per card</small></div><div class="sp-tap">Drag to look · tap to continue</div>${CLIP.ok() ? '<button class="btn sm sp-clip">Save clip</button>' : ''}</div>`;
     const end = (r) => { if (over) return; over = true; timers.forEach(clearTimeout); h?.unmount(); sp.remove(); resolve(r); };
     const land = () => { if (hit || over) return; hit = performance.now(); sp.classList.add('hit'); if (c.t >= 4) { sfx.rumble(3); navigator.vibrate?.(c.t >= 6 ? [80, 40, 160] : [60, 30, 90]); } else { sfx.holo(); navigator.vibrate?.(30); } };
     ov.append(sp);
     h = G3.mount($('.g3-host', sp), c, x.fin, { pad: 0.97, area: (w, H) => ({ x: 0, y: H * 0.15, w, h: H * 0.65 }), onFail: () => end(false), onBeat: (n) => { if (n === 'hit') land(); else { sfx.whoosh(); navigator.vibrate?.([20, 20, 60]); } },
-      onReady: (me) => { if (over) return; if (reduce()) { sfx.special(c.t); land(); return; } const at = me.enter(c.t, x.fin); if (c.t >= 4) sfx.rumble(c.t - 3); timers.push(setTimeout(() => sfx.special(c.t), Math.max(0, at * 1000 - 420))); } });
+      onReady: (me) => { if (over || hit) return; if (reduce()) { sfx.special(c.t); land(); return; } const at = me.enter(c.t, x.fin); if (c.t >= 4) sfx.rumble(c.t - 3); timers.push(setTimeout(() => sfx.special(c.t), Math.max(0, at * 1000 - 420))); } });
     if (!h) return end(false);
     timers.push(setTimeout(() => { if (!h.live) end(false); }, 3500)); // slow connection: show the flat reveal instead of waiting
     sp.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
     sp.addEventListener('click', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 10) return; if (!hit) { if (h.live) h.skipTo(); return; } if (performance.now() - hit > 450) { sfx.tap(); end(true); } });
+    $('.sp-clip', sp)?.addEventListener('click', (e) => { e.stopPropagation(); filmClip(c, x.fin, curPack()); });
     skip.then(() => end(true));
   });
 }
@@ -145,17 +146,17 @@ function inspect3(c, fin) {
   const ov = document.createElement('div'); ov.className = 'inspect in3d'; ov.style.setProperty('--tc', TIER_HEX[c.t]);
   const info = () => `<div class="ins-info"><div class="tier-pill t-${c.t}">${TIERS[c.t].kanji} ${TIERS[c.t].name.toUpperCase()}</div><h2>${esc(c.name)}</h2>${c.native ? `<div class="native">${esc(c.native)}</div>` : ''}<div class="muted">${esc(seriesName(seriesOf(c)))}</div>${titlesHTML(c)}
     <div class="ins-kv"><span>Popularity</span><b>#${fmt(c.rank)} · ${fmt(c.fav)} fans</b><span>This finish</span><b>${oneIn(c.p * FIN[f].p)} per card</b><span>First pulled</span><b>${o?.first ? dateStr(o.first / 1000) : '—'}</b></div>
-    <div class="owned-row">${FINS.filter((x) => o?.[x.k]).map((x) => `<button class="btn sm${x.k === f ? ' cyan' : ''}" data-if="${x.k}">${x.name} ×${o[x.k]}</button>`).join('')}<button class="btn sm" data-iflip>Flip</button>${G3.needsAsk() ? '<button class="btn sm" data-igyro>Tilt with phone</button>' : ''}</div><div class="muted small ins-hint">Drag to spin · ${matchMedia('(pointer: coarse)').matches ? 'pinch' : 'scroll'} to zoom${matchMedia('(pointer: coarse)').matches ? '' : ' · Esc to close'}</div></div>`;
+    <div class="owned-row">${FINS.filter((x) => o?.[x.k]).map((x) => `<button class="btn sm${x.k === f ? ' cyan' : ''}" data-if="${x.k}">${x.name} ×${o[x.k]}</button>`).join('')}<button class="btn sm" data-iflip>Flip</button>${CLIP.ok() ? '<button class="btn sm" data-iclip>Save clip</button>' : ''}${G3.needsAsk() ? '<button class="btn sm" data-igyro>Tilt with phone</button>' : ''}</div><div class="muted small ins-hint">Drag to spin · ${matchMedia('(pointer: coarse)').matches ? 'pinch' : 'scroll'} to zoom${matchMedia('(pointer: coarse)').matches ? '' : ' · Esc to close'}</div></div>`;
   ov.innerHTML = `<div class="g3-host"></div><button class="close" aria-label="Close">✕</button>${info()}`;
   document.body.append(ov); document.body.style.overflow = 'hidden';
   const narrow = () => innerWidth <= 760;
   h = G3.mount($('.g3-host', ov), c, f, { area: (w, H) => { if (!narrow()) return { x: 0, y: 0, w: w * 0.6, h: H }; const i = $('.ins-info', ov).offsetHeight; return { x: 0, y: 34, w, h: Math.max(180, H - i - 34) }; }, onFail: () => { close(); inspect.flat = true; inspect(c, f); inspect.flat = false; } });
   if (!h) { ov.remove(); return false; }
   const close = () => { removeEventListener('keydown', onKey, true); ov.remove(); h.unmount(); if (!document.querySelector('.modal-bg, .ov')) document.body.style.overflow = ''; };
-  const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } else if (/^f$/i.test(e.key)) { sfx.flip(); h.flip(); } };
+  const onKey = (e) => { if (document.querySelector('.clip')) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } else if (/^f$/i.test(e.key)) { sfx.flip(); h.flip(); } };
   addEventListener('keydown', onKey, true);
   ov.addEventListener('click', async (e) => {
-    if (e.target.closest('.close')) return close(); if (e.target.closest('[data-iflip]')) { sfx.flip(); h.flip(); }
+    if (e.target.closest('.close')) return close(); if (e.target.closest('[data-iclip]')) return filmClip(c, f); if (e.target.closest('[data-iflip]')) { sfx.flip(); h.flip(); }
     const b = e.target.closest('[data-if]'); if (b && b.dataset.if !== f) { f = b.dataset.if; sfx.flip(); h.show(f); $('.ins-info', ov).outerHTML = info(); }
     if (e.target.closest('[data-igyro]')) { if (await G3.tilt()) $('[data-igyro]', ov)?.remove(); else toast('Motion access is off for this site', true); }
   });

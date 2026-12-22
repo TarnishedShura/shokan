@@ -421,3 +421,8 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 - **Printing:** each pack type is drawn on a canvas (`MOTIF`, `printFront`, `printBack`). The bought pack finishes (matte, manga, chrome, gold, prism) are done in the shader.
 - The old CSS pack stays in place, hidden, as the layout anchor and as the fallback when 3D is off, unsupported, slow, or lost partway through. Reduced motion uses it too.
 - `lab/pack.html?k=dark&skin=gold&n=10` shows a pack by itself.
+
+## v26.1 Save a clip
+
+- **js/clip.js:** `filmClip(card, finish, pack)` replays a pull as a 720 x 1280 video with sound (pack rips, card enters, name and odds, site link) and offers it to share or download. The button is on big reveals and in Inspect. Nothing is uploaded.
+- It records H.264 MP4 where the browser can, WebM otherwise. `view.opt.res` fixes the 3D canvas width while filming and `opt.onFrame` copies each frame.

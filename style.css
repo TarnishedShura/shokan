@@ -2111,3 +2111,11 @@ canvas.g3 { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .ov.pk3 .stage-pack { width: min(350px, 66vw, 43vh); } .ov.pk3 .ov-stage.pulling .stage-pack { width: min(230px, 44vw, 25vh); }
 .stage-pack.in3d > * { visibility: hidden; } .ov.pk3 .ov-stage { cursor: grab; } .ov.pk3 .ov-stage::after { display: none; }
 .ov.pk3 { touch-action: none; }
+
+/* ---------- v26.1: save a clip ---------- */
+.clip { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; background: rgba(4, 3, 10, 0.93); animation: fadein 0.2s; }
+.clip-box { display: grid; gap: 12px; justify-items: center; --cw: min(92vw, calc((100dvh - 130px) * 0.5625), 460px); } .clip-view { position: relative; width: var(--cw); aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: #05040d; box-shadow: 0 0 0 1px var(--line2), 0 20px 70px rgba(0, 0, 0, 0.7); }
+.clip-cv, .clip-view video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .clip-view .g3 { pointer-events: none; }
+.clip-rec { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 99px; background: rgba(0, 0, 0, 0.55); font: 700 13px var(--body); } .clip-rec i { width: 9px; height: 9px; border-radius: 50%; background: #888; } .clip.rolling .clip-rec i { background: #ff3b4e; animation: wLoad 0.6s ease-in-out infinite alternate; }
+.clip-bar { width: var(--cw); height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; } .clip-bar b { display: block; height: 100%; width: 100%; background: var(--pink); transform: scaleX(0); transform-origin: left; transition: transform 8s linear; } .clip.go .clip-bar b { transform: none; } .clip.ready .clip-bar { visibility: hidden; }
+.clip-acts { justify-content: center; } .sp-clip { pointer-events: auto; opacity: 0; } .special.in3d.hit .sp-clip { opacity: 1; transition: opacity 0.4s 0.9s; } .special.in3d:not(.hit) .sp-clip { visibility: hidden; }

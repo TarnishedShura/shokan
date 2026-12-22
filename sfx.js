@@ -1,6 +1,6 @@
 // Sounds, synthesized live with the Web Audio API (no audio files).
 (function () {
-  let ctx = null, out = null;
+  let ctx = null, out = null, cap = null;
   const opt = { on: true, volume: 0.6 };
   const ok = () => ctx && opt.on && opt.volume > 0;
   function unlock() {
@@ -85,6 +85,8 @@
     unlock() { unlock(); musicSync(); },
     config(o) { Object.assign(opt, o); if (out) out.gain.value = opt.on ? opt.volume : 0; },
     tap() { if (ok()) tone(1200, 0, 0.05, { type: 'square', gain: 0.03, slide: 1700 }); },
+    // a copy of everything that plays, for filming a clip
+    capture(on) { if (!ctx) return null; if (!on) { if (cap) { out.disconnect(cap); cap = null; } return null; } cap = ctx.createMediaStreamDestination(); out.connect(cap); return cap.stream; },
     grain(speed = 0.5) { if (ok()) noise(0, 0.03 + Math.random() * 0.03, { gain: 0.05 + speed * 0.18, freq: 1800 + Math.random() * 3000 + speed * 1500, q: 1.8 }); },
     tear() { if (!ok()) return; noise(0, 0.5, { gain: 0.3, freq: 900, sweep: 7000, q: 0.7 }); tone(180, 0, 0.35, { type: 'triangle', gain: 0.1, slide: 60 }); },
     rumble(level = 1) { if (!ok()) return; noise(0, 0.5, { gain: 0.06 * level, freq: 180 + level * 60, q: 2, type: 'lowpass' }); tone(48 + level * 8, 0, 0.5, { type: 'sine', gain: 0.1 + 0.05 * level }); },
