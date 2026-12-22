@@ -3,22 +3,22 @@
 'use strict';
 window.POSES = (() => {
   const PI = Math.PI, on = { gr: 1, gl: 1 }, off = { gr: 0, gl: 0 };
-  const stand = { y: 0.985, rot: 0, roll: 0, hip: -0.15, lean: 0.02, tw: -0.15, bend: 0, hp: 0, hy: 0.1, RF: 0.06, RU: -0.50, RS: -0.24, LF: 0.08, LU: -0.50, LS: 0.24, rf: -0.14, ry: 0, rs: -0.13, lf: 0.12, ly: 0, ls: 0.13, ...on };
-  const guard = { y: 0.90, rot: 0, roll: 0, hip: -0.4, lean: 0.20, tw: -0.5, bend: 0, hp: -0.04, hy: 0.3, RF: 0.20, RU: 0.0, RS: -0.06, LF: 0.38, LU: 0.03, LS: 0.08, rf: -0.36, ry: 0, rs: -0.14, lf: 0.32, ly: 0, ls: 0.12, ...on };
+  const stand = { face: 0, y: 0.985, rot: 0, roll: 0, hip: -0.15, lean: 0.02, tw: -0.15, bend: 0, hp: 0, hy: 0.1, RF: 0.06, RU: -0.50, RS: -0.24, LF: 0.08, LU: -0.50, LS: 0.24, rf: -0.14, ry: 0, rs: -0.13, lf: 0.12, ly: 0, ls: 0.13, ...on };
+  const guard = { face: 0, y: 0.90, rot: 0, roll: 0, hip: -0.4, lean: 0.20, tw: -0.5, bend: 0, hp: -0.04, hy: 0.3, RF: 0.20, RU: 0.0, RS: -0.06, LF: 0.38, LU: 0.03, LS: 0.08, rf: -0.36, ry: 0, rs: -0.14, lf: 0.32, ly: 0, ls: 0.12, ...on };
   const coil = { ...guard, y: 0.68, lean: 0.62, tw: -0.8, hip: -0.5, hp: -0.4, RF: -0.12, RU: -0.24, RS: -0.24, LF: 0.36, LU: -0.12, rf: -0.58, ry: 0.05, lf: 0.34 };
-  const dash = { y: 0.80, rot: 0.30, lean: 0.72, tw: -0.25, hip: 0, hp: -0.72, hy: 0.1, RF: -0.46, RU: -0.16, RS: -0.22, LF: -0.40, LU: -0.22, LS: 0.26, rf: -0.62, ry: -0.58, rs: -0.10, lf: 0.26, ly: -0.58, ls: 0.10, ...off };
+  const dash = { face: 1, y: 0.80, rot: 0.30, lean: 0.72, tw: -0.25, hip: 0, hp: -0.72, hy: 0.1, RF: -0.46, RU: -0.16, RS: -0.22, LF: -0.40, LU: -0.22, LS: 0.26, rf: -0.62, ry: -0.58, rs: -0.10, lf: 0.26, ly: -0.58, ls: 0.10, ...off };
   const windR = { ...guard, y: 0.80, lean: 0.12, tw: -1.15, hip: -0.7, hy: 0.7, RF: -0.26, RU: 0.02, RS: -0.24, LF: 0.44, LU: 0.02, rf: -0.46, lf: 0.36 };
-  const punchR = { ...guard, y: 0.79, lean: 0.38, tw: 0.85, hip: 0.5, hy: -0.4, RF: 0.70, RU: 0.04, RS: 0.02, LF: -0.02, LU: -0.14, LS: 0.22, rf: -0.60, ry: 0.06, lf: 0.46 };
-  const jabL = { ...guard, y: 0.84, lean: 0.30, tw: -1.05, hip: -0.7, hy: 0.6, LF: 0.70, LU: 0.05, LS: 0.0, RF: 0.10, RU: -0.02, RS: -0.12, rf: -0.48, lf: 0.40 };
+  const punchR = { ...guard, face: 1, y: 0.79, lean: 0.38, tw: 0.85, hip: 0.5, hy: -0.4, RF: 0.70, RU: 0.04, RS: 0.02, LF: -0.02, LU: -0.14, LS: 0.22, rf: -0.60, ry: 0.06, lf: 0.46 };
+  const jabL = { ...guard, face: 1, y: 0.84, lean: 0.30, tw: -1.05, hip: -0.7, hy: 0.6, LF: 0.70, LU: 0.05, LS: 0.0, RF: 0.10, RU: -0.02, RS: -0.12, rf: -0.48, lf: 0.40 };
   const block = { ...guard, y: 0.80, lean: 0.16, tw: 0, hip: 0, hy: 0, hp: 0.12, RF: 0.27, RU: 0.12, RS: 0.05, LF: 0.31, LU: 0.10, LS: -0.05, rf: -0.42, lf: 0.36 };
-  const hurt = { y: 1.0, rot: -0.35, lean: -0.42, tw: 0.3, hip: 0.1, hp: -0.7, hy: 0, bend: 0.1, RF: 0.18, RU: 0.10, RS: -0.42, LF: 0.24, LU: 0.18, LS: 0.40, rf: 0.18, ry: -0.72, rs: -0.14, lf: -0.10, ly: -0.80, ls: 0.16, ...off };
+  const hurt = { face: 2, y: 1.0, rot: -0.35, lean: -0.42, tw: 0.3, hip: 0.1, hp: -0.7, hy: 0, bend: 0.1, RF: 0.18, RU: 0.10, RS: -0.42, LF: 0.24, LU: 0.18, LS: 0.40, rf: 0.18, ry: -0.72, rs: -0.14, lf: -0.10, ly: -0.80, ls: 0.16, ...off };
   const fold = { ...hurt, rot: 0.1, lean: 0.75, hp: 0.35, RF: 0.42, RU: -0.18, LF: 0.44, LU: -0.12, rf: 0.38, ry: -0.60, lf: 0.30, ly: -0.68 };
   const upWind = { ...guard, y: 0.60, lean: 0.52, tw: -0.75, hip: -0.4, hy: 0.4, hp: -0.4, RF: 0.02, RU: -0.52, RS: -0.12, LF: 0.30, LU: 0.02, rf: -0.46, lf: 0.36 };
-  const upper = { ...guard, y: 1.04, lean: -0.14, tw: 0.75, hip: 0.5, hy: -0.4, hp: -0.4, RF: 0.36, RU: 0.52, RS: 0.03, LF: -0.10, LU: -0.36, LS: 0.24, rf: -0.24, ry: 0.10, lf: 0.18 };
+  const upper = { ...guard, face: 1, y: 1.04, lean: -0.14, tw: 0.75, hip: 0.5, hy: -0.4, hp: -0.4, RF: 0.36, RU: 0.52, RS: 0.03, LF: -0.10, LU: -0.36, LS: 0.24, rf: -0.24, ry: 0.10, lf: 0.18 };
   const land = { ...guard, y: 0.44, lean: 0.80, tw: 0.3, hip: 0.1, hy: 0, hp: -0.75, RF: 0.34, RU: -0.72, RS: -0.10, LF: -0.36, LU: 0.18, LS: 0.40, rf: -0.52, ry: 0.10, rs: -0.16, lf: 0.32, ls: 0.20 };
-  const flat = { y: 0.17, rot: -1.45, lean: -0.05, tw: 0.1, hip: 0, hp: 0.1, hy: 0.5, bend: 0, RF: 0.05, RU: 0.25, RS: -0.50, LF: 0.0, LU: -0.30, LS: 0.48, rf: 0.24, ry: -0.70, rs: -0.16, lf: 0.02, ly: -0.88, ls: 0.20, ...off };
-  const kneel = { ...guard, y: 0.50, lean: 0.62, tw: 0.1, hip: 0, hy: 0, hp: 0.45, RF: 0.26, RU: -0.56, RS: -0.12, LF: 0.24, LU: -0.34, LS: 0.14, rf: -0.42, ry: 0.06, lf: 0.34 };
-  const power = { ...stand, y: 0.90, lean: -0.10, tw: 0, hip: 0, hy: 0, hp: -0.18, RF: 0.10, RU: -0.36, RS: -0.42, LF: 0.10, LU: -0.36, LS: 0.42, rf: -0.12, rs: -0.32, lf: 0.10, ls: 0.32 };
+  const flat = { face: 2, y: 0.17, rot: -1.45, lean: -0.05, tw: 0.1, hip: 0, hp: 0.1, hy: 0.5, bend: 0, RF: 0.05, RU: 0.25, RS: -0.50, LF: 0.0, LU: -0.30, LS: 0.48, rf: 0.24, ry: -0.70, rs: -0.16, lf: 0.02, ly: -0.88, ls: 0.20, ...off };
+  const kneel = { ...guard, face: 2, y: 0.50, lean: 0.62, tw: 0.1, hip: 0, hy: 0, hp: 0.45, RF: 0.26, RU: -0.56, RS: -0.12, LF: 0.24, LU: -0.34, LS: 0.14, rf: -0.42, ry: 0.06, lf: 0.34 };
+  const power = { ...stand, face: 1, y: 0.90, lean: -0.10, tw: 0, hip: 0, hy: 0, hp: -0.18, RF: 0.10, RU: -0.36, RS: -0.42, LF: 0.10, LU: -0.36, LS: 0.42, rf: -0.12, rs: -0.32, lf: 0.10, ls: 0.32 };
   return { PI, on, off, stand, guard, coil, dash, windR, punchR, jabL, block, hurt, fold, upWind, upper, land, flat, kneel, power };
 })();
 
@@ -39,8 +39,8 @@ window.FIGHTS = { fireVsFists: (() => {
     [6.02, { ...P.fold, rot: -0.9, x: -3.58, y: 4.45 }, 'x'], [6.22, { ...P.flat, x: -4.3, y: 0.20, rot: -1.3, RU: 0.5, LU: 0.5, rf: 0.5, lf: 0.4, ry: -0.6, ly: -0.65 }, 'i'], [6.34, { y: 0.44, x: -4.40, rot: -1.6, rf: 0.6, lf: 0.5 }, 'o'], [6.50, { ...P.flat, x: -4.46, fire: 0 }, 'i'], [7.02, {}, 'l'],
     // gets up burning
     [7.40, { ...P.kneel, x: -4.30, fire: 0.6, pow: 0.3 }, 'io'], [7.62, { y: 0.52, hp: 0.5 }, 'l'], [7.98, { ...P.power, x: -4.24, hp: 0.35, fire: 1.6, pow: 0.7 }, 'io'], [8.14, { hp: -0.30, lean: -0.22, y: 0.93, fire: 2.6, pow: 1 }, 's'], [8.72, { y: 0.92 }, 'l'],
-    [9.00, { ...P.windR, x: -4.30, y: 0.70, lean: 0.05, tw: -1.4, RF: -0.36, RU: -0.08, fire: 2.2 }, 'io'], [9.24, { y: 0.64, lean: 0.35, rf: -0.62 }, 'io'], [9.34, { ...P.dash, x: -3.9, tw: -0.9, RF: -0.42, RU: 0.0, fire: 2.2 }, 'i'], [9.50, { x: -2.05 }, 'l'],
-    [9.56, { ...P.punchR, x: -1.52, y: 0.80, fire: 2.6, rf: -0.72, lf: 0.52 }, 'x'], [9.95, { x: -1.44, lean: 0.46 }, 'l'], [10.02, { x: -0.92, lean: 0.55, lf: 0.60, rf: -0.80, y: 0.72 }, 'x'], [10.80, { x: -0.86, fire: 1.0, pow: 0.5 }, 'o'], [11.35, { ...P.stand, x: -0.86, hp: 0.10, fire: 0.5, pow: 0.15 }, 'io'], [11.85, { yaw: 2 * PI - 1.0, hy: 0.9, tw: 0.1 }, 'io'], [13.2, { fire: 0.25 }, 'l']];
+    [9.00, { ...P.windR, x: -4.30, y: 0.70, lean: 0.05, tw: -1.4, RF: -0.36, RU: -0.22, fire: 0.7 }, 'io'], [9.24, { fire: 1.2, y: 0.64, lean: 0.35, rf: -0.62 }, 'io'], [9.34, { ...P.dash, x: -3.9, tw: -0.9, RF: -0.42, RU: 0.0, fire: 2.2 }, 'i'], [9.50, { x: -2.05 }, 'l'],
+    [9.56, { ...P.punchR, x: -1.52, y: 0.80, fire: 2.6, rf: -0.72, lf: 0.52 }, 'x'], [9.95, { x: -1.44, lean: 0.46 }, 'l'], [10.02, { x: -0.92, lean: 0.55, lf: 0.60, rf: -0.80, y: 0.72 }, 'x'], [10.80, { x: -0.86, fire: 1.0, pow: 0.5 }, 'o'], [11.35, { ...P.stand, face: 3, x: -0.86, hp: 0.10, fire: 0.5, pow: 0 }, 'io'], [11.85, { yaw: 2 * PI - 1.0, hy: 0.9, tw: 0.1 }, 'io'], [13.2, { fire: 0.25 }, 'l']];
 
   // ----- the fighter with no powers (right) -----
   const b = [[0, { ...P.stand, x: 3.0, yaw: PI, RF: 0.18, RU: -0.30, RS: -0.02, LF: 0.22, LU: -0.30, LS: 0.02 }], [1.18, {}, 'l'], [1.34, { ...P.guard }, 's'], [1.56, { ...P.coil, x: 3.04 }, 'io'], [1.72, { y: 0.64 }, 'l'], [1.80, { ...P.dash, x: 2.5 }, 'i'], [1.93, { x: -1.3, tw: -0.8, RF: -0.26, RU: 0.0 }, 'l'],
@@ -90,7 +90,7 @@ window.FIGHTS = { fireVsFists: (() => {
     [5.86, (g) => { H.t = g.trail('b', 'fR', '#e8f6ff', 0.24, 0.20); g.slow(0.75); g.cue('swing'); }], [6.032, (g) => { g.hit(g.add(g.J('b', 'fR'), [0, -0.1, -0.05]), 2.6, '#e8f6ff', 'a'); g.slow(1); g.fx.lines = 0.7; g.cue('heel'); }], [6.10, (g) => { g.untrail(H.t); g.ghost('a', 0.2); }],
     [6.215, (g) => { const p = g.at(-4.3, 0.05); g.fx.lines = 0; g.EF.crack(p, 2.1, '#a8b8ff', 0.0, 20); g.EF.ring(p, 3.6, '#ffffff', 0.55, true); g.EF.ring(g.add(p, [0, 0.5, 0]), 2.0, '#cfd8ff', 0.35); g.EF.dust(p, 40, 0.55, 0, '#b4acdf', 2.6); g.EF.rocks(p, 26, 6.5, 0.16); g.EF.sparks(p, 24, 9, '#e8f0ff', 0.5); g.EF.star(g.add(p, [0, 0.4, 0]), 1.7, '#e8f0ff', 0.18); g.fx.shake = 3; g.fx.flash = 0.75; g.freeze(0.09); g.cue('slam'); }],
     [6.64, (g) => { g.EF.dust(g.at(-2.1, 0.05), 14, 0.30); g.EF.ring(g.at(-2.1, 0.06), 1.4, '#ffffff', 0.35, true); g.fx.shake = Math.max(g.fx.shake, 0.6); g.cue('land'); }],
-    [7.62, (g) => g.cue('rise')], [8.10, (g) => { const p = g.at(-4.24, 0.05); g.EF.ring(p, 4.2, H.c, 0.6, true); g.EF.ring(g.add(p, [0, 1, 0]), 2.4, H.c, 0.4); g.EF.crack(p, 1.5, FIRE, 1, 9); g.EF.burst(g.add(p, [0, 0.7, 0]), 1.0, H.c); g.EF.rocks(p, 14, 5, 0.12); g.fx.shake = 2.2; g.fx.flash = 0.5; g.fx.warm = 0.5; g.cue('aura'); }], [8.58, (g) => g.cue('special')],
+    [7.62, (g) => g.cue('rise')], [8.10, (g) => { const p = g.at(-4.24, 0.05); g.EF.ring(p, 4.2, H.c, 0.6, true); g.EF.ring(g.add(p, [0, 1, 0]), 2.4, H.c, 0.4); g.EF.crack(p, 1.5, FIRE, 1, 9); g.EF.sparks(g.add(p, [0, 0.8, 0]), 26, 9, '#ffd98a', 0.5); g.EF.ember(g.add(p, [0, 0.6, 0]), 36, 0.8); g.EF.dust(p, 16, 0.42, 0, '#c98a7a', 1.2); g.EF.rocks(p, 14, 5, 0.12); g.fx.shake = 2.2; g.fx.flash = 0.25; g.fx.warm = 0.5; g.cue('aura'); }], [8.58, (g) => g.cue('special')],
     [9.30, (g) => { g.EF.burst(g.at(-4.3, 0.3), 0.7, H.c); g.EF.crack(g.at(-4.2, 0), 1.0, FIRE, 1, 6); g.ghost('a', 0.3); g.ghost('b', 0.3); g.fx.lines = 0.8; g.cue('dash'); }],
     [9.565, (g) => { const p = mid(g, g.J('a', 'hR'), g.J('b', 'hR')); H.p = p; g.hit(p, 3.4, '#fff2d0'); g.EF.ring(g.at(-0.7, 0.06), 4.6, '#ffffff', 0.6, true); g.EF.crack(g.at(-0.7, 0), 1.8, FIRE, 0.8, 9); g.EF.rocks(g.at(-0.7, 0), 16, 5); g.fx.lines = 0; g.slow(0.55); g.cue('clash'); H.clash = 1; }],
     [9.96, (g) => { H.clash = 0; g.slow(1); const p = H.p || g.at(-0.6, 1.2); g.hit(p, 3.4, H.c, 'b'); g.EF.burst(p, 1.9, H.c); g.EF.burst(g.add(p, [0, 0.2, 0.9]), 1.4, H.c); g.EF.dust(g.at(0, 0.1), 30, 0.55, 2, '#6a5a94', 1.6); g.fx.flash = 0.85; g.fx.shake = 3; g.fx.warm = 0.8; g.ghost('b', 0.4); g.cue('explode'); }],
@@ -98,7 +98,7 @@ window.FIGHTS = { fireVsFists: (() => {
   ];
   // things that happen the whole time: burning fists, the aura, dragging feet, light from the fire
   let acc = 0, ac2 = 0; const live = (g, dt) => {
-    H.c = g.F.a.glow; const p = g.F.a.s.p, q = g.F.b.s.p; if (p.fire > 0.05) { acc += dt * 95 * p.fire; while (acc > 1) { acc--; const h = g.J('a', g.rnd() < 0.5 ? 'hL' : 'hR'); g.EF.flame(h, 1, 0.095 + 0.07 * Math.min(2, p.fire), H.c, [0, 0.3, 0], 0.5); if (g.rnd() < 0.10) g.EF.ember(h, 1, 0.1); } } else acc = 0;
+    H.c = g.F.a.glow; const p = g.F.a.s.p, q = g.F.b.s.p; if (p.fire > 0.05) { acc += dt * 16 * p.fire; while (acc > 1) { acc--; const h = g.J('a', g.rnd() < 0.5 ? 'hL' : 'hR'); g.EF.flame(h, 1, 0.095 + 0.07 * Math.min(2, p.fire), H.c, [0, 0.3, 0], 0.5); if (g.rnd() < 0.5) g.EF.ember(h, 1, 0.1); } } else acc = 0;
     if (p.pow > 0.2) { ac2 += dt * 60 * p.pow; while (ac2 > 1) { ac2--; const a = g.rnd(-1.2, 1.2), r = g.rnd(0.30, 0.62), hp = g.J('a', 'hip'); g.EF.flame([hp[0] + Math.cos(a) * r, Math.max(0.08, hp[1] - 0.8 + g.rnd(0, 0.9)), hp[2] + Math.sin(a) * r], 1, 0.15 + 0.07 * p.pow, H.c, [0, 2.8 * p.pow, 0], 0.4); if (g.rnd() < 0.22) g.EF.ember(hp, 1, 0.8); } }
     if (g.t > 2.90 && g.t < 3.20 && g.rnd() < dt * 90) { for (const f of ['fL', 'fR']) { const w = g.J('b', f); g.EF.dust([w[0], 0.05, w[2]], 1, 0.22, -0.8); if (g.rnd() < 0.5) g.EF.sparks([w[0], 0.05, w[2]], 1, 3, '#ffd98a', 0.25); } } if (g.t > 3.98 && g.t < 4.30 && g.rnd() < dt * 80) { const w = g.J('b', 'hip'); g.EF.dust([w[0], 0.06, w[2]], 1, 0.24, 1.2, '#c9d2f6'); }
     if (H.clash && H.p) { g.fx.shake = Math.max(g.fx.shake, 1.3); if (g.rnd() < dt * 140) { g.EF.sparks(H.p, 3, 10, '#ffe9b0', 0.3); g.EF.flame(H.p, 2, 0.34, H.c, [0, 0.4, 1.6], 2.6); } if (g.rnd() < dt * 16) g.EF.ring(H.p, g.rnd(0.7, 1.5), '#ffffff', 0.22); }
