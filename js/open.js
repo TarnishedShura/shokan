@@ -6,7 +6,7 @@ async function openPacks(n) {
   if (opening || !(n >= 1)) return;
   const pk = curPack();
   if (!canAfford(n, pk)) { toast(`Not enough shards: ${fmt(n)} ${pk.name} pack${n > 1 ? 's' : ''} cost ${fmt(n * costOf(pk))} 欠片`, true); return; }
-  opening = true; sfx.unlock(); untilt();
+  opening = true; sfx.unlock(); untilt(); $('.tour [data-tskip]')?.click();
   if (!unl()) S.shards -= n * costOf(pk);
   const { cards, completed, gained, gods, pities } = roll(n, pk), god = n === 1 && gods > 0;
   const best = cards.reduce((a, x) => Math.max(a, x.c.t), 0);

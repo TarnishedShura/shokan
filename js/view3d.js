@@ -68,17 +68,24 @@ async function pack3(ov, stage, o, skip, fx) {
   const send = (c) => { if (!c || c.sent) return; c.sent = 1; const s = slots[c.i], el = $('.flip', s); sfx.whoosh(); navigator.vibrate?.(12); sc.send(c.i, () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }, 0.56, () => { s.style.visibility = ''; if (--left === 0) allIn?.(); }); };
   const down = (e) => {
     if (e.target.closest('button, a') || track || (phase !== 'tear' && phase !== 'pull')) return; const q = pt(e); sfx.unlock(); try { ov.setPointerCapture(e.pointerId); } catch { /* already released */ }
-    track = { id: e.pointerId, q0: q, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, on: onPack(q), k: '' };
+    track = { id: e.pointerId, q0: q, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, on: onPack(q), k: '', q };
     if (phase === 'pull') { const c = nextCard(); if (c && Math.abs(q[0]) < 0.75 && q[1] < 1.35 && q[1] > -1) { track.k = 'card'; track.c = c; c.st = 'drag'; } return; }
     if (phase !== 'tear') return; const inZone = Math.abs(q[0]) < 1.1 && q[1] > -0.62 && q[1] < 1.3;
-    if (S().tear) { if (inZone) { track.k = 'tear'; S().tear.on = true; } } else if (inZone && (Math.abs(q[0]) > 0.33 || q[1] > 0.45)) track.k = 'maybe'; else if (track.on) track.k = 'turn';
+    if (S().tear) { if (inZone) { track.k = 'tear'; S().tear.on = true; } } else if (track.on) track.k = Math.abs(q[0]) > 0.33 || q[1] > 0.45 ? 'maybe' : 'turn'; // pressed off the pack: enter() starts the cut when you reach it
     if (track.on && (track.k === 'turn' || track.k === 'maybe')) { const p = S().press; p[0] = q[0]; p[1] = q[1]; p[3] = 0.055; }
   };
+  const startCut = (d, y) => { const st = S(); track.k = 'tear'; st.press[3] = 0; sc.begin(d, y); st.yaw = Math.round(st.yaw / (Math.PI * 2)) * Math.PI * 2; st.vy = 0; };
+  const enter = (g, a, b) => { // a press that began elsewhere has moved from a to b
+    if (S().tear) { if (Math.abs(b[0]) < 1.1 && b[1] > -0.62 && b[1] < 1.3) { g.k = 'tear'; S().tear.on = true; } return; }
+    const d = Math.sign(b[0] - a[0]), x = -0.6 * d; if (d && (a[0] - x) * d <= 0 && (b[0] - x) * d > 0) { const y = a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); if (y > -0.62 && y < 0.96) return startCut(d, y); }
+    if (onPack(b) && Math.abs(b[0]) < 0.6) { g.k = 'maybe'; g.in = 1; g.x0 = g.x; g.y0 = g.y; } // came in over the top or bottom
+  };
   const move = (e) => {
-    const st = S(); if (!track) { if (e.pointerType === 'mouse') { const q = pt(e); st.hx = clamp(q[0] / 1.1, -1, 1); st.hy = clamp(-q[1] / 1.4, -1, 1); } return; } if (e.pointerId !== track.id) return;
-    const g = track, now = performance.now(), dt = Math.max(8, now - g.t), dx = e.clientX - g.x, dy = e.clientY - g.y, q = pt(e); g.moved += Math.abs(dx) + Math.abs(dy); g.x = e.clientX; g.y = e.clientY; g.t = now;
+    const st = S(); if (!track && phase === 'tear' && e.buttons & 1) { const q = pt(e); track = { id: e.pointerId, q0: q, q, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: 99, on: false, in: 1, k: S().tear ? '' : onPack(q) ? 'maybe' : '' }; } // held since before the pack appeared
+    if (!track) { if (e.pointerType === 'mouse') { const q = pt(e); st.hx = clamp(q[0] / 1.1, -1, 1); st.hy = clamp(-q[1] / 1.4, -1, 1); } return; } if (e.pointerId !== track.id) return;
+    const g = track, now = performance.now(), dt = Math.max(8, now - g.t), dx = e.clientX - g.x, dy = e.clientY - g.y, q = pt(e); g.moved += Math.abs(dx) + Math.abs(dy); g.x = e.clientX; g.y = e.clientY; g.t = now; const was = g.q; g.q = q; if (g.k === '' && phase === 'tear') enter(g, was, q);
     if (g.k === 'card') { const c = g.c; if (c.sent) return; c.y = Math.max(-0.03, (g.y0 - e.clientY) / unit()); c.x = clamp(((e.clientX - g.x0) / unit()) * 0.4, -0.16, 0.16) * Math.min(1, c.y * 3); c.r = c.x * -0.9; g.v = g.v * 0.5 + (-dy / dt) * 0.5 || 0; const nx = st.cards[c.i + 1]; if (nx) nx.want = Math.min(0.05, c.y * 0.12); if (c.y > 0.66) { if (nx) nx.want = 0; send(c); } return; }
-    if (g.k === 'maybe' && Math.abs(e.clientX - g.x0) + Math.abs(e.clientY - g.y0) > 9) { const d = Math.sign(e.clientX - g.x0) || 1, side = Math.abs(e.clientX - g.x0) > Math.abs(e.clientY - g.y0) * 0.6; if (side && (g.q0[1] > 0.45 || g.q0[0] * d < -0.33)) { g.k = 'tear'; st.press[3] = 0; sc.begin(d, g.q0[1]); st.yaw = Math.round(st.yaw / (Math.PI * 2)) * Math.PI * 2; st.vy = 0; } else g.k = 'turn'; }
+    if (g.k === 'maybe' && Math.abs(e.clientX - g.x0) + Math.abs(e.clientY - g.y0) > 9) { const d = Math.sign(e.clientX - g.x0) || 1, side = Math.abs(e.clientX - g.x0) > Math.abs(e.clientY - g.y0) * 0.6; if (g.in) { if (side) startCut(d, q[1]); else { g.x0 = e.clientX; g.y0 = e.clientY; } } else if (side && (g.q0[1] > 0.45 || g.q0[0] * d < -0.33)) startCut(d, g.q0[1]); else g.k = 'turn'; }
     if (g.k === 'tear') { sc.pull(q[0], q[1]); return; }
     if (g.k === 'turn') { st.turn = 1; const s = 3.6 / R.h * 1.3; st.press[3] *= 0.9; st.yaw += dx * s; st.pitch = clamp(st.pitch + dy * s, -1, 1); st.vy = st.vy * 0.5 + (dx * s / dt) * 0.5; st.vp = st.vp * 0.5 + (dy * s / dt) * 0.5; st.crush = Math.min(0.5, st.crush + g.moved * 0.00003); }
   };
