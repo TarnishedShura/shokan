@@ -67,7 +67,7 @@ async function pack3(ov, stage, o, skip, fx) {
   const nextCard = () => S().cards.find((c) => c.st === 'in');
   const send = (c) => { if (!c || c.sent) return; c.sent = 1; const s = slots[c.i], el = $('.flip', s); sfx.whoosh(); navigator.vibrate?.(12); sc.send(c.i, () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }, 0.56, () => { s.style.visibility = ''; if (--left === 0) allIn?.(); }); };
   const down = (e) => {
-    if (e.target.closest('button, a') || track) return; const q = pt(e); sfx.unlock(); try { ov.setPointerCapture(e.pointerId); } catch { /* already released */ }
+    if (e.target.closest('button, a') || track || (phase !== 'tear' && phase !== 'pull')) return; const q = pt(e); sfx.unlock(); try { ov.setPointerCapture(e.pointerId); } catch { /* already released */ }
     track = { id: e.pointerId, q0: q, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, on: onPack(q), k: '' };
     if (phase === 'pull') { const c = nextCard(); if (c && Math.abs(q[0]) < 0.75 && q[1] < 1.35 && q[1] > -1) { track.k = 'card'; track.c = c; c.st = 'drag'; } return; }
     if (phase !== 'tear') return; const inZone = Math.abs(q[0]) < 1.1 && q[1] > -0.62 && q[1] < 1.3;
@@ -105,7 +105,7 @@ async function pack3(ov, stage, o, skip, fx) {
     // the cards leave the pack for their slots, by hand or by themselves
     deal: (list, hand, bottom) => new Promise((r) => {
       if (dead) { list.forEach((s) => (s.style.visibility = '')); return r(); }
-      slots = list; left = list.length; allIn = () => { allIn = null; phase = 'done'; if (bottom) bottom.innerHTML = ''; r(); if (!dead) { sc.leave(); sfx.whoosh(); setTimeout(() => end(320), 560); } };
+      slots = list; left = list.length; allIn = () => { allIn = null; phase = 'done'; off(); /* the table's cards take over: a leftover listener here would steal their drags */ if (bottom) bottom.innerHTML = ''; r(); if (!dead) { sc.leave(); sfx.whoosh(); setTimeout(() => end(320), 560); } };
       const all = async () => { $('#pullAll', ov)?.remove(); for (const c of S().cards) { if (dead) return; if (!c.sent) { send(c); await wait(120); } } };
       if (hand) { phase = 'pull'; bottom.innerHTML = '<div class="hint"><b>Drag a card up</b> to pull it out, or tap the pack</div><button class="btn cyan" id="pullAll">Pull all</button>'; $('#pullAll', bottom).onclick = all; } else setTimeout(all, 260);
     }),

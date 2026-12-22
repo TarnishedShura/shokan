@@ -15,10 +15,10 @@ window.Pack3D = function (v) {
   uniform mat4 uVP; uniform mat3 uR,uSR; uniform vec3 uC,uSC,uS0; uniform int uPiece; uniform float uOpen,uCurl,uCrush,uCrum; uniform vec4 uPress; ${LINE}
   out vec2 vQ; out vec3 vW,vN,vT; flat out float vS; ${NOISE}
   vec3 pos(vec2 q,float s){
-    float ax=abs(q.x)/.6, iy=clamp((.827-abs(q.y))/.36,0.,1.), vy=1.-pow(1.-iy,2.3);
-    float z=.112*pow(max(1.-pow(ax,2.8),0.),.6)*vy; z*=1.+.09*sin(q.x*8.+q.y*2.6+s)+.05*sin(q.y*9.-q.x*5.);
+    float ax=abs(q.x)/.6, iy=clamp((.827-abs(q.y))/.20,0.,1.), vy=1.-pow(1.-iy,2.3);
+    float z=.066*pow(max(1.-pow(ax,6.),0.),.6)*vy; z*=1.+.05*sin(q.x*8.+q.y*2.6+s)+.03*sin(q.y*9.-q.x*5.);
     vec2 pd=q-uPress.xy; if(s>0.) z-=uPress.z*exp(-dot(pd,pd)*16.);
-    vec3 p=vec3(q.x*(1.-.04*vy),q.y,z*s);
+    vec3 p=vec3(q.x*(1.-.012*vy),q.y,z*s);
     p.z+=uCrush*(noise(q*5.+3.)-.5)*.10*vy; p.x+=uCrush*(noise(q.yx*4.+9.)-.5)*.05;
     if(uTorn>.5){ float l=ln(q.x), b=(uFront-q.x)*uDir;
       if(uPiece==0){ float o=smoothstep(0.,.45,b)*uOpen*(1.-ax*ax*ax*ax), e=exp(-max(l-q.y,0.)*6.5); p.z+=s*o*(.11+.05*noise(vec2(q.x*7.,s*3.)))*e; p.y-=o*.03*e; }
@@ -42,22 +42,22 @@ window.Pack3D = function (v) {
     vec2 uv=vec2(vS*vQ.x/1.2+.5,.5-vQ.y/1.824);
     vec4 wr=texture(tWr,vec2(vQ.x/1.2+.5+(vS<0.?.31:0.),vQ.y/1.824+.5))*2.-1.;
     vec2 pd=vQ-uPress.xy; float cr=clamp(uCrush+uCrum+nearT*.75+uPress.z*9.*exp(-dot(pd,pd)*9.),0.,1.);
-    vec2 g=wr.rg*1.35*(1.-.4*cr)+wr.ba*cr*1.25; float seal=smoothstep(.820,.832,abs(vQ.y)); g*=1.-.75*seal; g.x+=seal*cos(vQ.x*330.)*.42; g.y+=smoothstep(.018,.0,abs(abs(vQ.y)-.826))*.5*sign(vQ.y);
+    vec2 g=wr.rg*1.05*(1.-.4*cr)+wr.ba*cr*1.25; float seal=smoothstep(.820,.832,abs(vQ.y)); g*=1.-.75*seal; g.x+=seal*cos(vQ.x*330.)*.42; g.y+=smoothstep(.018,.0,abs(abs(vQ.y)-.826))*.5*sign(vQ.y);
     vec3 T=normalize(vT-N0*dot(vT,N0)), B=cross(N0,T); if(dot(cross(T,B),N0)<0.) B=-B; vec3 n=normalize(N0-T*g.x*(inside?-1.:1.)-B*g.y);
     vec3 R=reflect(-V,n); float nv=max(dot(n,V),.03);
-    vec3 al=toLin(texture(tFace,uv).rgb); vec3 mt=texture(tMat,uv).rgb; float metal=mt.r, rough=.16, lum=dot(al,vec3(.3,.59,.11)); vec3 tint=al; float rain=.16+.5*mt.g;
+    vec3 al=toLin(texture(tFace,uv).rgb); vec3 mt=texture(tMat,uv).rgb; float metal=mt.r, rough=.16, lum=dot(al,vec3(.3,.59,.11)); vec3 tint=al; float rain=.07+.22*mt.g;
     if(uSkin==1){ al=mix(vec3(lum),al,.40)*.42; tint=al*.6+.02; metal*=.45; rough=.5; rain=0.; }
     else if(uSkin==2){ float t=smoothstep(.07,.62,lum); al=mix(vec3(.012),vec3(.86,.84,.78),t); tint=al; metal*=.25; rough=.36; rain=0.; }
     else if(uSkin==3){ al=vec3(smoothstep(-.04,.75,lum)); tint=al*.85+vec3(.17,.18,.21); metal=max(metal,.72); rough=.07; rain=.10; }
     else if(uSkin==4){ float t=smoothstep(-.05,.70,lum); al=mix(vec3(.085,.034,.004),vec3(1.,.70,.22),t); tint=al*.85+vec3(.24,.14,.03); metal=max(metal,.62); rough=.12; rain=.05; }
-    else if(uSkin==5){ tint=mix(al,vec3(.6),.25); metal=max(metal,.55); rain=1.5; }
-    else if(uSkin==6){ tint=mix(al,vec3(1.,.8,.45),.35); metal=max(metal,.55); rain=1.25; }
+    else if(uSkin==5){ tint=mix(al,vec3(.6),.25); metal=max(metal,.55); rain=.75; }
+    else if(uSkin==6){ tint=mix(al,vec3(1.,.8,.45),.35); metal=max(metal,.55); rain=.70; }
     if(inside){ al=vec3(.52,.53,.58); tint=vec3(.66,.67,.74); metal=.82; rough=.22; rain=.25; }
-    vec3 dif=vec3(.30); for(int i=0;i<3;i++) dif+=uLc[i]*max(dot(n,normalize(uL[i]-vW)),0.)*(i==0?.62:.22);
+    vec3 dif=vec3(.38); for(int i=0;i<3;i++) dif+=uLc[i]*max(dot(n,normalize(uL[i]-vW)),0.)*(i==0?.62:.22);
     vec3 c=al*dif*(1.-metal*.62);
-    vec3 e=env(R,rough); c+=e*mix(vec3(.05),tint*1.55+.035,metal)+tint*metal*.10;
-    c+=env(R,.05)*fresnel(vec3(uSkin==1?.02:.045),nv)*(uSkin==1?.35:.9);
-    for(int i=0;i<3;i++){ vec3 h=normalize(normalize(uL[i]-vW)+V); c+=uLc[i]*min(ggx(max(dot(n,h),0.),rough*1.1),5.)*mix(vec3(.02),tint*.22+.02,metal)*max(dot(n,normalize(uL[i]-vW)),0.); }
+    vec3 e=env(R,rough+.10); c+=e*mix(vec3(.04),tint*1.05+.02,metal)+tint*metal*.10;
+    c+=env(R,.16)*fresnel(vec3(uSkin==1?.02:.035),nv)*(uSkin==1?.25:.45);
+    for(int i=0;i<3;i++){ vec3 h=normalize(normalize(uL[i]-vW)+V); c+=uLc[i]*min(ggx(max(dot(n,h),0.),rough*1.1+.05),3.)*mix(vec3(.015),tint*.14+.012,metal)*max(dot(n,normalize(uL[i]-vW)),0.); }
     if(rain>0.){ vec3 rb=vec3(0); for(int i=0;i<3;i++){ vec3 h=normalize(uL[i]-vW)+V; rb+=grating(vec2(dot(h,T),dot(h,B))+g*1.3,normalize(vec2(1.,.55)),1900.,4.)*uLc[i]; } c+=rb*rain*(.05+tint*.6)*(.35+.65*metal); }
     // torn foil shows its bright plastic core along the rip
     if(torn>.5){ float w=.010+.012*noise(vec2(vQ.x*60.,8.)); float ed=1.-smoothstep(w*.55,w,abs(d)); c=mix(c,vec3(.95,.95,1.)*(.55+.45*dif),ed*.92); }

@@ -131,7 +131,7 @@ async function revealRow(ov, stage, cards, fx, skip, pause, isSkipped, p3) {
       if (el.classList.contains('up')) return;
       if (moved < 10) flipOne(i, 1); else if (Math.abs(vx) > 700 || Math.abs(dx) > 90) flipOne(i, Math.sign(vx || dx));
     };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, up);
     el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipOne(i); } };
   });
   const flipAll = async () => { $('#flipAll', ov)?.remove(); for (let i = 0; i < slots.length; i++) { flipOne(i); await chain; await pause(170); } };
