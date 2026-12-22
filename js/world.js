@@ -321,7 +321,7 @@
     const d3 = await three(); if (!alive) return; const sc = d3 ? null : await paintStreet(); if (!alive) return; $('.w-load', root)?.remove();
     const lay = (id, d, bgURL, extra = '') => { const P = PER(d); return `<div class="w-L" id="${id}" style="background:url(${bgURL}) repeat-x 0 0 / ${P}px ${H}px;width:${P * (Math.ceil(MAXV / P) + 1)}px">${extra}</div>`; };
     stage.style.width = '1600px';
-    if (d3) { root.classList.add('d3'); $('.w-rain', root).style.display = 'none'; d3.zoom?.cancel(); d3.zoom = null; view.prepend(d3.cv); d3.snow(xmasOn()); stage.innerHTML = `<div class="w-L" id="wLst" style="width:${SW}px">${streetDom(true)}</div>`; }
+    if (d3) { root.classList.add('d3'); $('.w-rain', root).style.display = 'none'; d3.zoom?.cancel(); d3.zoom = null; view.prepend(d3.cv); d3.snow(xmasOn()); stage.innerHTML = `<div class="w-L" id="wLst" style="width:${SW * 2}px"><div>${streetDom(true)}</div><div style="position:absolute;left:${SW}px;top:0">${streetDom(true)}</div></div>`; }
     else stage.innerHTML = `<div class="w-L" style="background:url(${sc.sky}) 0 0 / ${MAXV}px ${H}px no-repeat;width:${MAXV}px"></div>${lay('wLfar', 0.14, sc.far)}
       <div class="w-L" id="wLtw"><img src="${sc.tower}" alt="" style="position:absolute;top:0;width:240px;height:820px" id="wTwr"><i class="w-beacon" id="wBeacon"></i><span class="w-tagf" id="wFloor"></span></div>
       ${lay('wLmid', 0.45, sc.mid)}<div class="w-L" id="wLst" style="background:url(${sc.st}) repeat-x 0 0 / ${SW}px ${H}px;width:${SW * 2}px"><div>${streetDom()}</div><div style="position:absolute;left:${SW}px;top:0">${streetDom()}</div></div>
@@ -331,7 +331,7 @@
     for (const p of PLACES) { const lk = locked(p); $$(`.w-bld[data-k="${p.k}"]`, stage).forEach((b) => { b.classList.toggle('locked', lk); const lt = $('.w-lt', b); if (lt) lt.textContent = lockText(p.lock); if (p.k === 'daily') b.classList.toggle('done', !lk && dailyDone()); }); }
     const floor = isUnl('battle') ? twBest(twTop()) : 0; $$('.w-gfloor', stage).forEach((e) => (e.textContent = `${floor} / ${TOWER_N}`));
     let s = 1, VW = 1200, TOP = 0, cam = 0, vel = 0, target = null, drag = null, focus = -1, last = 0;
-    const mod = d3 ? (a) => a : (a, n) => ((a % n) + n) % n, wrapD = d3 ? (dd) => dd : (dd) => mod(dd + SW / 2, SW) - SW / 2, centre = (i) => PLACES[i].x + PLACES[i].w / 2;
+    const mod = (a, n) => ((a % n) + n) % n, wrapD = (dd) => mod(dd + SW / 2, SW) - SW / 2, centre = (i) => PLACES[i].x + PLACES[i].w / 2;
     const camOf = (i) => cam + wrapD(centre(i) - mod(cam + VW / 2, SW)), GC = centre(4);
     const dots = $('.w-dots', root); dots.innerHTML = ORDER.map((i) => `<button data-i="${i}" aria-label="${PLACES[i].name}" title="${PLACES[i].name}">${PLACES[i].icon}</button>`).join('');
     $$('button', dots).forEach((b) => (b.onclick = () => jump(+b.dataset.i)));
@@ -346,7 +346,7 @@
     }
     function apply() {
       for (const L of lays) L.el.style.transform = `translate3d(${(-mod(cam * L.d, L.P)).toFixed(1)}px,0,0)`;
-      if (d3) { cam = Math.max(centre(ORDER[0]) - 260 - VW / 2, Math.min(centre(ORDER[ORDER.length - 1]) + 260 - VW / 2, cam)); $('#wLst', stage).style.transform = `translate3d(${(-cam).toFixed(1)}px,0,0)`; d3.look({ cam, s, top: TOP, w: root.clientWidth, h: root.clientHeight }); if (reduce()) d3.draw(0); }
+      if (d3) { $('#wLst', stage).style.transform = `translate3d(${(-mod(cam, SW)).toFixed(1)}px,0,0)`; d3.look({ cam, s, top: TOP, w: root.clientWidth, h: root.clientHeight }); if (reduce()) d3.draw(0); }
       else { const d0 = wrapD(mod(cam + VW / 2, SW) - GC), tw = $('#wLtw', stage); tw.style.transform = `translate3d(${(-d0 * 0.14).toFixed(1)}px,0,0)`; tw.style.opacity = isUnl('battle') ? Math.max(0, Math.min(1, (1700 - Math.abs(d0)) / 500)).toFixed(2) : 0; }
       const mid = mod(cam + VW / 2, SW); let best = 0, bd = 1e9; PLACES.forEach((p, i) => { const dd = Math.abs(wrapD(centre(i) - mid)); if (dd < bd) { bd = dd; best = i; } });
       if (best !== focus) { focus = best; WD.last = PLACES[best].k; $$('.w-bld', stage).forEach((b) => b.classList.toggle('on', b.dataset.k === PLACES[best].k)); showCard(); }
@@ -364,7 +364,7 @@
     const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
     const snap = () => { const t = camOf(focus); if (Math.abs(t - cam) < VW * 0.35) { target = t; go(); } };
     let hinted = false; const hideHint = () => { if (!hinted) { hinted = true; $('.w-hint', root).style.opacity = 0; } };
-    const jump = (i, dir) => { hideHint(); let t = camOf(i); if (!d3 && dir && Math.sign(t - cam) !== dir && Math.abs(t - cam) > 1) t += dir * SW; target = t; vel = 0; go(); };
+    const jump = (i, dir) => { hideHint(); let t = camOf(i); if (dir && Math.sign(t - cam) !== dir && Math.abs(t - cam) > 1) t += dir * SW; target = t; vel = 0; go(); };
     function enter(i) {
       const p = PLACES[i]; if (locked(p)) return; cam = camOf(i); target = null; vel = 0; apply(); WD.last = p.k;
       fadeTo(root, { stage, from: `translate(0,${TOP}px) scale(${s})`, s, px: VW / 2, py: 640, z: 2.2, line: p.name, col: p.c, href: p.href });
