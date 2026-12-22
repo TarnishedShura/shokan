@@ -426,3 +426,9 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 - **js/clip.js:** `filmClip(card, finish, pack)` replays a pull as a 720 x 1280 video with sound (pack rips, card enters, name and odds, site link) and offers it to share or download. The button is on big reveals and in Inspect. Nothing is uploaded.
 - It records H.264 MP4 where the browser can, WebM otherwise. `view.opt.res` fixes the 3D canvas width while filming and `opt.onFrame` copies each frame.
+
+## v27.0 The 3D city
+
+- **js/city3d.js** draws the background. `TOON` is the kit (boxes, blobs, beams, one ink-and-flat-colour shader) and `City3D(canvas)` is the scene. A scene is one buffer and one draw call; the wet road is the same scene drawn upside down under a see-through road.
+- `bg.js` asks for the 3D city first and keeps the painted one as the fallback (3D off, no WebGL2, or `?flat=1`). Both return the same `SCENE` handle.
+- 30 fps on phones and tablets, resolution drops when a device struggles, one still picture every 1.5 s with reduced motion, and it stops while a pack, clip or arena covers it.

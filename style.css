@@ -2119,3 +2119,8 @@ canvas.g3 { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .clip-rec { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 99px; background: rgba(0, 0, 0, 0.55); font: 700 13px var(--body); } .clip-rec i { width: 9px; height: 9px; border-radius: 50%; background: #888; } .clip.rolling .clip-rec i { background: #ff3b4e; animation: wLoad 0.6s ease-in-out infinite alternate; }
 .clip-bar { width: var(--cw); height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; } .clip-bar b { display: block; height: 100%; width: 100%; background: var(--pink); transform: scaleX(0); transform-origin: left; transition: transform 8s linear; } .clip.go .clip-bar b { transform: none; } .clip.ready .clip-bar { visibility: hidden; }
 .clip-acts { justify-content: center; } .sp-clip { pointer-events: auto; opacity: 0; } .special.in3d.hit .sp-clip { opacity: 1; transition: opacity 0.4s 0.9s; } .special.in3d:not(.hit) .sp-clip { visibility: hidden; }
+
+/* ---------- v27: the pack summary runs to the very bottom ---------- */
+.ov { overflow: hidden; overflow: clip; } .ov:has(.summary) .ov-bottom { display: none; }
+.summary { padding-bottom: 0; } .sum-actions { margin: 18px calc(-1 * max(3vw, 12px)) 0; padding: 34px 16px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(4, 4, 10, 0.94) 55%); pointer-events: none; } .sum-actions > * { pointer-events: auto; }
+.sum-actions .btn:not(.neon) { background-color: rgba(14, 12, 30, 0.93); }

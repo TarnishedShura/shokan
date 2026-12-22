@@ -1,7 +1,10 @@
 // Night-city backdrop: layered skyline with parallax, flickering windows and neon, a passing train,
 // cars on a wet street with reflections, fog and rain. One canvas; layers are pre-rendered on resize.
 (function () {
-  const cv = document.getElementById('scene'), g = cv.getContext('2d');
+  // the 3D city (js/city3d.js) takes over when it can; this painted one is the fallback
+  let cv = document.getElementById('scene'), flat = /[?&]flat=1/.test(location.search); try { flat ||= !!JSON.parse(localStorage.getItem('shokan-save-v1'))?.settings?.flat3d; } catch { /* no save yet */ }
+  if (!flat && window.City3D && 'WebGL2RenderingContext' in window) { let s = null; try { s = City3D(cv); } catch (e) { console.error(e); } if (s) { window.SCENE = s; return; } const n = cv.cloneNode(); cv.replaceWith(n); cv = n; }
+  const g = cv.getContext('2d');
   const SIGNS = ['ラーメン', 'カラオケ', '居酒屋', 'ホテル', '書店', '喫茶', '薬', '焼肉', 'ゲーム', '寿司', 'BAR', '24H'];
   const NEON = ['#ff2e88', '#22e4ff', '#ffe14d', '#b66bff', '#3ee08f', '#ff6b3d'];
   let W = 0, H = 0, DPR = 1, layers = [], street = null, dyn = [], signs = [], cars = [], drops = [], splashes = [], train = null;
