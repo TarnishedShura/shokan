@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<title>SHŌKAN · 3D card test</title><meta name="theme-color" content="#05040d">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<style>
+html, body { margin: 0; padding: 0 !important; height: 100%; overflow: hidden; background: #05040d; overscroll-behavior: none; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; } #cv:active { cursor: grabbing; }
+.lt { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top)); left: 14px; right: 14px; display: flex; align-items: center; gap: 8px; pointer-events: none; } .lt > * { pointer-events: auto; }
+.lt b { white-space: nowrap; font: 400 17px/1 var(--display); color: #fff; margin-right: auto; text-shadow: 0 0 14px rgba(255, 46, 136, 0.8); }
+.lb { min-height: 40px; padding: 0 13px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(14, 12, 30, 0.82); color: #f3f1fb; font: 700 14px var(--body); cursor: pointer; white-space: nowrap; } .lb[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); background: rgba(16, 44, 60, 0.9); }
+.ld { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; padding: 26px 12px calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 10px; justify-items: center; pointer-events: none; background: linear-gradient(transparent, rgba(5, 4, 13, 0.85) 45%); }
+.lr { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; pointer-events: auto; max-width: 760px; } .ld small { color: #b9b4d2; font: 600 13px var(--body); text-align: center; }
+#old { position: fixed; z-index: 2; left: 50%; translate: -50% -50%; display: none; pointer-events: none; } #old.on { display: block; }
+#msg { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; color: #cfc8f0; font: 700 16px var(--body); pointer-events: none; text-align: center; padding: 30px; }
+@media (max-width: 640px) { .lb { min-height: 38px; padding: 0 11px; font-size: 13px; } .lt b { white-space: nowrap; font-size: 15px; } }
+</style></head><body>
+<canvas id="cv"></canvas><div id="old"></div><div id="msg">Printing the card…</div>
+<div class="lt"><b>3D test</b><button class="lb" id="rnd">🎲 Card</button><button class="lb" id="flip">Flip</button><button class="lb" id="tilt" aria-pressed="false" hidden>Tilt</button><button class="lb" id="cmp">Hold for old</button></div>
+<div class="ld"><div class="lr" id="fins"></div><small><span id="who"></span> · <span id="fps"></span></small></div>
+<script src="../data.js"></script><script src="card3d.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), D = window.SHOKAN_DATA, q = new URLSearchParams(location.search), TN = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Divine'], TK = ['並', '良', '稀', '極', '伝説', '神話', '神'];
+  const card = (i) => { const [id, name, native, , img, s, t] = D.chars[i], se = s >= 0 ? D.series[s] : null; return { id, name, native, img: D.imgBase + img, t, rank: i + 1, series: se ? se[2] || se[1] : 'Original' }; };
+  const FINS = [['n', 'Normal'], ['h', 'Holo'], ['fa', 'Full Art'], ['noir', 'Alt: Noir'], ['neon', 'Alt: Neon'], ['fr', 'Frost'], ['sig', 'Signed'], ['fas', 'Full Art Signed']];
+  let v; try { v = Card3D($('#cv'), { back: '../art/back.svg', frost: '../art/frost.svg', pad: 0.74, bias: 0.05, still: q.has('still'), fixed: q.has('fixed') }); } catch (e) { $('#msg').textContent = 'The 3D card could not start here: ' + e.message.slice(0, 200); return; }
+  if (!v) { $('#msg').textContent = 'This browser can’t draw 3D cards, so the game would keep the current ones here.'; return; }
+  window.V = v; let ci = Math.max(0, D.chars.findIndex((c) => c[0] === +(q.get('c') || 422))), fin = q.get('f') || 'h';
+  const go = async () => { const c = card(ci); $('#fins').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === fin)); $('#who').textContent = `${c.name} · ${TN[c.t]}`; old(c); try { await v.show(c, fin); $('#msg').textContent = ''; window.READY = `${ci}-${fin}`; } catch (e) { $('#msg').textContent = 'That picture didn’t load. Try another card.'; console.error(e); } };
+  $('#fins').innerHTML = FINS.map(([k, n]) => `<button class="lb" data-f="${k}">${n}</button>`).join(''); $('#fins').onclick = (e) => { const b = e.target.closest('button'); if (b) { fin = b.dataset.f; go(); } };
+  $('#rnd').onclick = () => { ci = Math.floor(Math.random() * (Math.random() < 0.7 ? 260 : D.chars.length)); go(); }; $('#flip').onclick = () => v.flip();
+  // today's card, for comparison
+  function old(c) { const esc = (s) => String(s || '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]), F = { n: '', h: 'holo', fa: 'fullart', noir: 'alt alt-noir', neon: 'alt alt-neon', sig: 'signed', fas: 'fullart signed fas', fr: 'frost' }[fin], lab = { fa: 'FULL ART', noir: 'ALT COLOR', neon: 'ALT COLOR', sig: 'SIGNED', fas: 'FULL ART SIGNED', fr: 'FROST' }[fin], sg = fin === 'sig' || fin === 'fas';
+    $('#old').innerHTML = `<div class="card t-${c.t} ${F}"><span class="c-frame"><span class="c-art"><img src="${esc(c.img)}" alt=""><span class="c-tone"></span></span><span class="c-text"><span class="c-name">${esc(c.name)}</span><span class="c-rank">#${c.rank}</span><span class="c-series">${esc(c.series)}</span></span></span><span class="c-stamp${TK[c.t].length > 1 ? ' two' : ''}">${TK[c.t]}</span><span class="c-native">${esc(c.native)}</span>${sg ? `<span class="c-sig" style="--n:${[...(c.native || c.name)].length}">${esc(c.native || c.name)}</span><span class="c-seal">印</span>` : ''}${lab ? `<span class="c-fin">${lab}</span>` : ''}<span class="c-foil"></span><span class="c-glare"></span></div>`; }
+  const cmp = $('#cmp'), showOld = (on) => { const h = innerHeight, need = Math.max(0.7 / 0.74, 0.5 / (0.86 * innerWidth / h)), ph = (0.7 / need) * h; Object.assign($('#old').style, { width: `${ph / 1.4}px`, top: `${h / 2 - 0.05 * h / 2}px` }); $('#old').classList.toggle('on', on); $('#cv').style.opacity = on ? 0 : 1; };
+  cmp.addEventListener('pointerdown', (e) => { e.preventDefault(); cmp.setPointerCapture(e.pointerId); showOld(true); }); for (const k of ['pointerup', 'pointercancel']) cmp.addEventListener(k, () => showOld(false)); cmp.addEventListener('contextmenu', (e) => e.preventDefault());
+  const tb = $('#tilt'); if (window.DeviceOrientationEvent && matchMedia('(pointer: coarse)').matches) { tb.hidden = false; let on = false; tb.onclick = async () => { on = await v.tilt(!on); tb.setAttribute('aria-pressed', on); }; }
+  setInterval(() => { const i = v.info; $('#fps').textContent = `${Math.min(120, Math.round(i.fps))} fps${i.lvl ? ` · quality ${5 - i.lvl}/5` : ' · full quality'}`; }, 500);
+  go();
+})();
+</script></body></html>
