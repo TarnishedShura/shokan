@@ -435,6 +435,12 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
 
+## v32.1 · Sets and the Forge in 3D, smoother props
+
+- **Sets** and **The Forge** are 3D rooms now (`lant` and `forge` in `js/rooms3d.js`), so every room is. `lant` gets how full each lantern is (`f`, 0 to 1), and `forge` gets the card spots (`sl`) from `world.js`, so both stay lined up.
+- **Kit:** `tube` (one smooth, tapering shape through points: horns, leaves, limbs, flames), `plate` (a curved armor plate around an axis), `toy` (shelf figures). New samurai, plants, controller and shelf figures use them.
+- **Layout:** the dojo wins plaque hangs under the deck shelf, room plants stand in the gaps beside the shelves, bottom info cards are wide and low, subtitles have a dark pill, and pop-up messages in rooms and the Tower show at the top.
+
 ## v32.0 · The rooms and the Tower in 3D
 
 - **Rooms** (`js/rooms3d.js`, `ROOM3D(canvas)`): dojo, draft hall, arcade, kiosk, your room and the notice board, built with the city's kit on one shared canvas behind the page. Things are placed in the same 1600 x 900 stage pixels as the buttons in `world.js`, plus a depth in metres, so both always line up. `d3: [room, options, { selector: depth }]` in `room()` turns it on. `live` carries what moves: the drum, the bell, the cat's paw, a dummy that was hit. The painted rooms are still there as the fallback (`?flat=1`, the 3D setting off, or no WebGL2). Sets and Forge are still painted.

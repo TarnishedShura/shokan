@@ -1768,6 +1768,17 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 .w.d3 .w-lit { inset: 40% -4% 0; } .w.d3 .w-lock { inset: auto 6% 12%; padding: 14px 10px; border: 3px solid rgba(255, 255, 255, 0.2); border-radius: 18px; background: rgba(8, 6, 22, 0.86); } .w.d3 .w-shutter { top: 118px; }
 .w.d3 .w-title small { color: #d8d2ee; text-shadow: 0 1px 5px #000, 0 0 2px #000; }
 /* rooms in 3D: the picture is drawn behind; only what is live stays on top */
+.w.d3 .w-lanw { animation: none; } .w.d3 .w-lanw::before, .w.d3 .w-lanw .light, .w.d3 .w-lanw .ribs, .w.d3 .w-lanw .cap { display: none; } .w.d3 .w-lanw .body { background: none; box-shadow: none; } .w.d3 .w-lanw .ttl { font-size: 13px; text-shadow: 0 0 3px #2a0c06, 0 1px 3px #2a0c06, 0 0 8px #2a0c06; } .w.d3 .w-lanw .n { bottom: -30px; font-size: 13px; padding: 1px 8px; border-radius: 8px; background: rgba(14, 8, 24, 0.82); } .w-lanw .ttl span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.w-forge .w-card:has(.many) { grid-template-columns: 1fr; } .w-forge .w-card .w-btns.many { grid-column: 1; grid-row: auto; grid-template-columns: 1fr 1fr; margin-top: 4px; } .w-forge .w-card .w-btns.many button { font-size: 12px; padding: 0 9px; min-height: 34px; } .w.land.w-forge .w-card:has(.many) { width: min(440px, calc(100vw - 24px)); } .w.land.w-forge .w-card .w-btns.many { grid-template-columns: repeat(3, 1fr); } .w.land.w-forge .w-card .w-btns.many button { font-size: 11px; padding: 0 5px; white-space: nowrap; } .w.d3:not(.land) .w-hint2 { top: 652px; } .w.d3.w-hall:not(.land) .w-title b { display: none; } .w-forge .w-card:has(.many) h2 { font-size: 18px; } .w-forge .w-card:has(.many) p { font-size: 12px; }
+.w.d3 .w-slot { margin: -53px 0 0 -38px; background: rgba(60, 24, 18, 0.35); } .w.d3 .w-hint2 { left: 300px; width: 1000px; text-align: center; top: 712px; }
+/* rooms whose card sits at the bottom: wide and low, so it doesn't cover what stands behind it */
+.w.land:is(.w-arc, .w-room, .w-hall, .w-lant):not(.roomy) .w-card { width: min(720px, calc(100vw - 40px)); padding: 10px 14px; gap: 2px 16px; } .w.land:is(.w-arc, .w-room, .w-hall, .w-lant):not(.roomy) .w-card h2 { font-size: 19px; } .w.land:is(.w-arc, .w-room, .w-hall, .w-lant):not(.roomy) .w-btns.many { grid-auto-flow: column; } .w.land:is(.w-arc, .w-room, .w-hall, .w-lant):not(.roomy) .w-cardw { bottom: 6px; }
+.w.land.w-hall:not(.roomy) .w-card { width: min(610px, calc(100vw - 40px)); } .w.d3 .w-reveal small { left: -90px; right: -90px; bottom: -44px; justify-self: center; padding: 6px 10px; border-radius: 10px; background: rgba(14, 8, 20, 0.85); }
+/* the neon sign inside already says it */
+.w.land.d3:is(.w-arc, .w-hall) .w-title b { display: none; }
+.w:not(.w-street) .w-title small { display: inline-block; padding: 3px 10px; border-radius: 9px; background: rgba(10, 7, 18, 0.72); }
+/* pop-up messages go to the top where the bottom of the screen holds the buttons */
+body.tw-on .toasts, body.w-on .toasts { bottom: auto; top: 128px; }
 .w.d3 .w-dom > .w-lan, .w.d3 .w-dummy canvas, .w.d3 .w-gara canvas, .w.d3 .w-bell .bellc, .w.d3 .w-cat canvas, .w.d3.w-hall .w-dom > .w-neon, .w.d3.w-hall .w-bulbs, .w.d3.w-hall [data-o=daily] .w-neon, .w.d3.w-arc .w-dom > .w-neon, .w.d3.w-kiosk .w-dom > .w-neon { display: none; }
 .w.d3:not(.w-street) .w-vig { background: radial-gradient(120% 105% at 50% 46%, transparent 60%, rgba(8, 2, 20, 0.5)); } .w.d3 .w-o::after { transition: opacity 0.3s; } .w.d3 .w-cab .scr { filter: brightness(0.95); }
 .w-rain { position: absolute; inset: 0; pointer-events: none; }
@@ -1812,8 +1823,8 @@ body.w-on { overflow: hidden; } body.w-on footer, body.w-on #navSub { display: n
 .w-ema { position: absolute; width: 116px; height: 84px; padding: 10px 8px 6px; clip-path: polygon(50% 0, 100% 22%, 100% 100%, 0 100%, 0 22%); background: linear-gradient(#e8c58e, #c99a5e); color: #2a1606; font: 700 13px/1.2 var(--body, sans-serif); text-align: center; display: grid; align-content: end; transform-origin: 50% -12px; animation: wEma 5s ease-in-out infinite; }
 .w-ema b { font: 400 15px 'Yuji Syuku', serif; color: #8a1010; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .w-ema.hot { box-shadow: inset 0 0 0 3px #ff2e55; }
 @keyframes wEma { 50% { rotate: 2.5deg; } }
-.w-scroll { position: absolute; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 16px 0; background: linear-gradient(90deg, #e9dcc0, #f6ecd6 50%, #e2d3b4); border-top: 12px solid #3a2414; border-bottom: 12px solid #3a2414; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5); color: #1a0e06; }
-.w-scroll .big { writing-mode: vertical-rl; font: 400 40px 'Yuji Syuku', serif; letter-spacing: 0.1em; } .w-scroll small { font: 900 13px var(--body, sans-serif); color: #6a2a10; }
+.w-scroll { position: absolute; display: flex; align-items: center; justify-content: center; gap: 9px; background: linear-gradient(#e9b878, #c98a4c); border: 3px solid #5a3020; border-radius: 6px; box-shadow: 0 8px 14px rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.35); color: #2a120a; }
+.w-scroll .big { font: 400 29px/1 'Yuji Syuku', serif; white-space: nowrap; } .w-scroll small { font: 900 14px var(--body, sans-serif); color: #5a200e; white-space: nowrap; }
 /* hall */
 .w-gara canvas { position: absolute; pointer-events: none; }
 .w-gara .drum { transform-origin: 50% 50%; }
@@ -2141,7 +2152,7 @@ canvas.g3 { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 /* rooms on wide screens: the title sits beside the buttons, and the card goes where the floor is empty */
 .w.land:not(.w-street) .w-title { left: 238px; top: 12px; display: flex; align-items: baseline; gap: 14px; } .w.land:not(.w-street) .w-title b { font-size: 24px; } .w.land:not(.w-street) .w-title small { text-shadow: 0 1px 4px #000, 0 0 2px #000; color: #d8d2ee; }
 @media (max-width: 1100px) { .w.land:not(.w-street) .w-title small { display: none; } }
-.w.land.w-arc:not(.roomy) .w-cardw, .w.land.w-room:not(.roomy) .w-cardw, .w.land.w-hall:not(.roomy) .w-cardw { left: 50%; right: auto; top: auto; bottom: 16px; translate: -50% 0; }
+.w.land.w-arc:not(.roomy) .w-cardw, .w.land.w-room:not(.roomy) .w-cardw, .w.land.w-lant:not(.roomy) .w-cardw, .w.land.w-hall:not(.roomy) .w-cardw { left: 50%; right: auto; top: auto; bottom: 16px; translate: -50% 0; }
 .w.land.w-hall:not(.roomy) .w-cardw { bottom: 4px; } .w.land.w-arc .w-title small { display: none; }
 /* arcade games are played on a cabinet: lit marquee, screen in a thick frame, a deck with a stick and buttons */
 .cab-deck { display: none; }

@@ -84,7 +84,7 @@
     const tick = () => { raf = 0; if (target === null) return; cam += (target - cam) * 0.16; if (Math.abs(target - cam) < 0.5) { cam = target; target = null; } apply(); if (target !== null) raf = requestAnimationFrame(tick); };
     const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
     const R = {
-      root, stage, get s() { return s; }, get cam() { return cam; },
+      root, stage, d3: !!r3, get s() { return s; }, get cam() { return cam; },
       select(k, quiet) {
         sel = k; if (r3) r3.live.sel = k; $$('.w-o', stage).forEach((e) => e.classList.toggle('on', e.dataset.o === k));
         const i = info[k](); if (!quiet || !$('#wCard', root).innerHTML) card(root, i, () => act(k, i));
@@ -311,7 +311,7 @@
   function roomed(fn) { // open a room; the first time, fetch the 3D rooms before it
     if (!can3()) { const keep = R3; R3 = null; fn(); R3 = keep; return; } if (R3 !== undefined) return fn(); const at = location.hash;
     main().innerHTML = '<div class="w" id="w"><div class="w-load">Opening the door…</div></div>'; document.body.classList.add('w-on'); arcCleanup = () => document.body.classList.remove('w-on');
-    (async () => { try { if (!window.ROOM3D) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = `js/rooms3d.js?v=${APP_VERSION}`; e.onload = ok; e.onerror = no; document.head.append(e); }); await Promise.race([Promise.all(['Dela Gothic One', 'Yuji Syuku'].map((n) => document.fonts.load(`400 40px "${n}"`, 'DRAFT武道魂必勝挑戦状今日福酒千万両掲示板ラーメンゲーム'))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}); const c = document.createElement('canvas'); c.className = 'w-3d'; const v = ROOM3D(c); if (v) { v.cv = c; c.addEventListener('webglcontextlost', () => { R3 = undefined; }); } R3 = v || null; } catch (e) { console.error(e); R3 = null; } if (location.hash === at) fn(); })();
+    (async () => { try { if (!window.ROOM3D) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = `js/rooms3d.js?v=${APP_VERSION}`; e.onload = ok; e.onerror = no; document.head.append(e); }); await Promise.race([Promise.all(['Dela Gothic One', 'Yuji Syuku'].map((n) => document.fonts.load(`400 40px "${n}"`, 'DRAFT武道魂必勝挑戦状今日福酒千万両掲示板ラーメンゲーム奉納鍛冶火'))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}); const c = document.createElement('canvas'); c.className = 'w-3d'; const v = ROOM3D(c); if (v) { v.cv = c; c.addEventListener('webglcontextlost', () => { R3 = undefined; }); } R3 = v || null; } catch (e) { console.error(e); R3 = null; } if (location.hash === at) fn(); })();
   }
   let T3; async function three() {
     if (S.settings.flat3d || /[?&]flat=1/.test(location.search) || !window.City3D || !('WebGL2RenderingContext' in window)) return null; if (T3 !== undefined) return T3 || null;
@@ -526,11 +526,11 @@
       $('#wDname', R.stage).textContent = d ? `${d.name} · ${fmt(deckPower(d))}` : 'No deck yet';
     }
     R = room({
-      cls: 'w-dojo', bg: '#07050c', title: 'BATTLE DOJO', sub: '道場 · tap something to look at it, tap again to go', list: '#/battle?list=1', paint: paintDojo, d3: ['dojo', null, { '[data-o=deck]': 8.6, '[data-o=friends]': 8.6, '.w-dummy': 4.7 }], first: 'bot1', order: ['friends', 'bot0', 'deck', 'bot1', 'record', 'bot2'], info,
+      cls: 'w-dojo', bg: '#07050c', title: 'BATTLE DOJO', sub: '道場 · tap something to look at it, tap again to go', list: '#/battle?list=1', paint: paintDojo, d3: ['dojo', null, { '[data-o=deck]': 8.6, '[data-o=friends]': 8.6, '[data-o=record]': 8.5, '.w-dummy': 4.7 }], first: 'bot1', order: ['friends', 'bot0', 'deck', 'bot1', 'record', 'bot2'], info,
       build(dom) {
         let h = [[300, 130, '戦'], [640, 116, '道'], [960, 116, '場'], [1300, 130, '力']].map(([x, y, t], i) => `<i class="w-lan" style="left:${x - 25}px;top:${y}px;width:50px;height:66px;--cord:90px;animation-delay:${-i * 0.9}s"><span>${t}</span></i>`).join('');
         h += `<div class="w-o" data-o="deck" style="left:540px;top:216px;width:520px;height:170px;--oc:#ffb84a"><div class="w-deck" id="wDeck"></div><span class="w-dname" id="wDname"></span></div>`;
-        h += `<div class="w-o w-scroll" data-o="record" style="left:1132px;top:150px;width:76px;height:280px;--oc:#ffe14d"><span class="big">${b.w}勝</span><small>${b.w}–${b.l}</small></div>`;
+        h += `<div class="w-o w-scroll" data-o="record" style="left:522px;top:434px;width:122px;height:62px;--oc:#ffe14d"><span class="big">${b.w}勝</span><small>${b.w}–${b.l}</small></div>`;
         h += `<div class="w-o" data-o="friends" style="left:70px;top:200px;width:290px;height:300px;--oc:#ff2e88">${plaques().map((f, i) => `<div class="w-ema${f.hot ? ' hot' : ''}" style="left:${18 + (i % 2) * 140}px;top:${52 + Math.floor(i / 2) * 120}px;animation-delay:${-i * 1.3}s"><b>${esc(f.who)}</b>${esc(f.what)}</div>`).join('')}</div>`;
         BT_BOTS.forEach((x, i) => { const top = [292, 396, 246][i]; h += `<div class="w-o w-dummy" data-o="bot${i}" style="left:${[330, 800, 1270][i] - 130}px;top:${top}px;width:260px;height:${890 - top}px;--oc:${['#3ee08f', '#ffb84a', '#ff3d55'][i]}"><canvas data-i="${i}" style="left:-20px;top:${240 - top}px"></canvas><div class="w-plq"><b>${x.name}</b><small>+${x.pay} 欠片</small></div></div>`; });
         dom.innerHTML = h;
@@ -991,10 +991,10 @@
     const started = all.filter((x) => x.got).sort((a, b) => b.got / b.n - a.got / a.n || b.n - a.n), rest = all.filter((x) => !x.got).sort((a, b) => b.n - a.n);
     const wall = [...started, ...rest].slice(0, 24), ROWS = [120, 330, 540];
     room({
-      cls: 'w-lant', bg: '#07050a', title: 'SETS', sub: `提灯 · ${fmt(Object.keys(S.setsDone).length)} of ${fmt(SETS.length)} complete · each lantern fills as you collect`, list: '#/sets?list=1', back: ['#/collection', '← Collection'], paint: paintLanterns, first: 'l0', order: wall.map((_, i) => `l${i}`),
+      cls: 'w-lant', bg: '#07050a', title: 'SETS', sub: `提灯 · ${fmt(Object.keys(S.setsDone).length)} of ${fmt(SETS.length)} complete · each lantern fills as you collect`, list: '#/sets?list=1', back: ['#/collection', '← Collection'], paint: paintLanterns, d3: ['lant', { f: wall.map((x) => (x.got >= x.n ? 1 : Math.min(0.95, Math.round((x.got / x.n) * 20) / 20 || 0.05 * Math.sign(x.got)))) }, { '.w-lanw': 5.6 }], first: 'l0', order: wall.map((_, i) => `l${i}`),
       info: Object.fromEntries(wall.map((x, i) => [`l${i}`, () => ({ t: `🏮 ${esc(seriesName(x.s))}`, p: x.got >= x.n ? 'Set complete. The lantern burns at full light.' : x.got ? `${x.n - x.got} more to light it fully.` : 'Not started yet.', s: `${x.got} / ${x.n} collected`, c: '#ffb04a', btns: [{ t: 'Open', go: () => (location.hash = `#/set/${x.s.id}`) }, { t: 'All sets', go: () => (location.hash = '#/sets?list=1') }] })])),
       build(dom) {
-        dom.innerHTML = wall.map((x, i) => { const y = ROWS[Math.floor(i / 8)], c = i % 8, lx = 70 + c * 186 + (Math.floor(i / 8) % 2) * 40, p = x.got / x.n; return `<div class="w-o w-lanw${p >= 1 ? ' full' : ''}" data-o="l${i}" style="left:${lx}px;top:${y}px;--p:${Math.max(0.06, p).toFixed(2)};--d:${(-i * 0.7).toFixed(1)}s;--oc:#ffb04a"><i class="cap t"></i><div class="body"><div class="light"></div><div class="ribs"></div><div class="ttl">${esc(seriesName(x.s))}</div></div><i class="cap b"></i><span class="n">${x.got}/${x.n}</span>${p >= 1 ? '<i class="seal">完</i>' : ''}</div>`; }).join('');
+        dom.innerHTML = wall.map((x, i) => { const y = ROWS[Math.floor(i / 8)], c = i % 8, lx = 70 + c * 186 + (Math.floor(i / 8) % 2) * 40, p = x.got / x.n; return `<div class="w-o w-lanw${p >= 1 ? ' full' : ''}" data-o="l${i}" style="left:${lx}px;top:${y}px;--p:${Math.max(0.06, p).toFixed(2)};--d:${(-i * 0.7).toFixed(1)}s;--oc:#ffb04a"><i class="cap t"></i><div class="body"><div class="light"></div><div class="ribs"></div><div class="ttl"><span>${esc(seriesName(x.s))}</span></div></div><i class="cap b"></i><span class="n">${x.got}/${x.n}</span>${p >= 1 ? '<i class="seal">完</i>' : ''}</div>`; }).join('');
       },
       act() {},
       life: (() => { const e = Array.from({ length: COARSE ? 20 : 40 }, () => ({ x: Math.random() * W, y: 760 * Math.random(), v: 10 + Math.random() * 16 })); return (g, now, dt) => { g.clearRect(0, 0, W, H); for (const p of e) { p.y -= p.v * dt; p.x += Math.sin(now / 700 + p.v) * 0.3; if (p.y < 80) { p.y = 760; p.x = Math.random() * W; } g.fillStyle = `rgba(255,${170 + (p.v * 3 | 0)},90,${0.35 + 0.3 * Math.sin(now / 300 + p.x)})`; g.fillRect(p.x, p.y, 2, 2); } }; })(),
@@ -1032,7 +1032,7 @@
   }
   function forgeRoom() {
     // ten offering spots in an arc around the fire
-    const SL = Array.from({ length: FUSE_N }, (_, i) => { const a = Math.PI * (1.05 + (i / (FUSE_N - 1)) * 0.9); return [800 + Math.cos(a) * 440, 500 + Math.sin(a) * 250]; });
+    const half = [[-500, 556], [-478, 428], [-398, 308], [-262, 222], [-92, 182]], SL = [...half, ...half.map(([x, y]) => [-x, y]).reverse()].map(([x, y]) => [800 + x, y]);
     let burst = 0, R, busy = false;
     const rows = () => TIERS.slice(0, 6).map((t, i) => ({ i, n: spareSum(i) }));
     const pickOf = (t) => { const pick = [], sp = spares(t); for (const x of sp) for (let j = 0; j < x.k && pick.length < FUSE_N; j++) pick.push(x.c); return pick; };
@@ -1061,7 +1061,7 @@
       }, reduce() ? 50 : 1700);
     }
     R = room({
-      cls: 'w-forge', bg: '#0a0505', title: 'THE FORGE', sub: `鍛冶 · ${FUSE_N} spares of one rarity in, 1 of the next out`, list: '#/tradeup?list=1', back: ['#/collection', '← Collection'], paint: paintForge, first: 'tray', order: ['tray', 'fire'], info,
+      cls: 'w-forge', bg: '#0a0505', title: 'THE FORGE', sub: `鍛冶 · ${FUSE_N} spares of one rarity in, 1 of the next out`, list: '#/tradeup?list=1', back: ['#/collection', '← Collection'], paint: paintForge, d3: ['forge', { sl: SL }, { '.w-slot': 6.9, '[data-o=fire]': 6.5, '[data-o=tray]': 4.3, '.w-hint2': 4.3 }], first: 'tray', order: ['tray', 'fire'], info,
       build(dom) {
         let h = SL.map(([x, y], i) => `<div class="w-slot" data-i="${i}" style="left:${x}px;top:${y}px"></div>`).join('');
         h += `<div class="w-o" data-o="fire" style="left:620px;top:380px;width:360px;height:320px;--oc:#ff6a2a"></div>`;
@@ -1073,7 +1073,7 @@
       life(g, now, dt) {
         g.clearRect(0, 0, W, H); const big = Math.max(0, 1 - (now - burst) / 1400);
         g.save(); g.globalCompositeOperation = 'lighter';
-        for (let k = 0; k < 9; k++) { const x = 800 + Math.sin(now / 300 + k * 2) * 90 * (k / 9), hg = (70 + Math.sin(now / 120 + k) * 20) * (1 + big * 2.5), f = g.createRadialGradient(x, 540 - hg * 0.4, 4, x, 540 - hg * 0.3, hg * 0.8); f.addColorStop(0, 'rgba(255,230,160,.5)'); f.addColorStop(0.5, 'rgba(255,120,40,.25)'); f.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = f; g.beginPath(); g.ellipse(x, 540 - hg * 0.4, 40 + big * 30, hg * 0.6, 0, 0, 7); g.fill(); }
+        if (!R.d3 || big > 0) for (let k = 0; k < 9; k++) { const x = 800 + Math.sin(now / 300 + k * 2) * 90 * (k / 9), hg = (70 + Math.sin(now / 120 + k) * 20) * (1 + big * 2.5), f = g.createRadialGradient(x, 540 - hg * 0.4, 4, x, 540 - hg * 0.3, hg * 0.8); f.addColorStop(0, 'rgba(255,230,160,.5)'); f.addColorStop(0.5, 'rgba(255,120,40,.25)'); f.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = f; g.beginPath(); g.ellipse(x, 540 - hg * 0.4, 40 + big * 30, hg * 0.6, 0, 0, 7); g.fill(); }
         for (let i = 0; i < (COARSE ? 18 : 36); i++) { const ph = (now / 900 + i * 0.37) % 1, x = 800 + Math.sin(i * 12.9) * 120 * (1 + big), y = 540 - ph * (240 + big * 300); g.fillStyle = `rgba(255,${150 + (1 - ph) * 100 | 0},80,${1 - ph})`; g.fillRect(x + Math.sin(now / 200 + i) * 10, y, 2.5, 2.5); }
         g.restore(); void dt;
       },
@@ -1093,8 +1093,8 @@
     if (a === 'arcade' && !b && isUnl('arcade')) { roomed(arcadeRoom); return true; }
     if (a === 'profile') { roomed(profileRoom); return true; }
     if (a === 'feedback' && !params.get('card')) { roomed(boardRoom); return true; }
-    if (a === 'sets') { lanternRoom(); return true; }
-    if (a === 'tradeup') { forgeRoom(); return true; }
+    if (a === 'sets') { roomed(lanternRoom); return true; }
+    if (a === 'tradeup') { roomed(forgeRoom); return true; }
     return false;
   };
 })();
