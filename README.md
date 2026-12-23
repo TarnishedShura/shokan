@@ -435,6 +435,10 @@ The site lives at https://tarnishedshura.github.io/shokan/ and updates whenever 
 
 **v27.1:** every object redrawn. `js/cityart.js` paints eight shop fronts and twenty-four windows onto one sheet, and the shader puts them on the walls. Rounded shapes (`puff`, `lathe`, `slab`) live in their own mesh so they can get an outline (the same mesh drawn again, slightly bigger, inside out). `halo` makes soft lights and the pools under them. Detail drops with distance (`N1`, `N2`; closer on phones), and anything past 72 m skips the outline and the reflection.
 
+## v32.4 · Saved clips sway again
+
+- "Save clip" drives the card with `state.gx/gy` (the phone tilt values), since the mouse values no longer move the card.
+
 ## v32.3 · Cards only move when you drag them
 
 - The 3D card no longer leans toward the mouse (popup, Inspect, big reveals). The mouse still moves the light; phone tilt still tilts the card.
