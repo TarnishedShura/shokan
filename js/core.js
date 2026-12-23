@@ -256,7 +256,7 @@ document.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;
   const card = e.target.closest?.('.card');
   if (tiltEl && tiltEl !== card) untilt();
-  if (!card || card.closest('.v-face, .flip, .special') || reduce()) return;
+  if (!card || card.closest('.v-face, .ins-face, .flip, .special') || reduce()) return;
   const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
   tiltEl = card; card.classList.add('tilting');
   card.style.setProperty('--rx', `${(x - 0.5) * 18}deg`); card.style.setProperty('--ry', `${(0.5 - y) * 18}deg`);

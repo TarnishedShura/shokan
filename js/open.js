@@ -292,7 +292,7 @@ function wireViewer(box, c, fin) {
   };
   const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
   const turn = (x, y) => { vx = vy = 0; target = { rx: x, ry: y }; touched = performance.now(); go(); };
-  stage.addEventListener('pointerdown', (e) => { e.preventDefault(); if (drag) return; stage.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; target = null; vx = vy = 0; samples = []; touched = performance.now(); go(); });
+  stage.addEventListener('pointerdown', (e) => { if (in3()) return; /* the 3D card takes its own drags */ e.preventDefault(); if (drag) return; stage.setPointerCapture(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; target = null; vx = vy = 0; samples = []; touched = performance.now(); go(); });
   stage.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const upside = Math.cos(rx * R) < 0 ? -1 : 1;

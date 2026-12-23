@@ -302,7 +302,7 @@ window.Card3D = function (canvas, opt = {}) {
   function draw(now, dt) {
     if (lost || !(scene || cur)) return; if (opt.skin && opt.skin !== skin) setBack(opt.skin); size(); if (scene) { scene.draw(now, dt); return; } const T = now / 1000, k = 1 - Math.exp(-dt / 90);
     if (!st.drag) { st.yaw += st.vy * dt; st.pitch += st.vp * dt; const f = Math.exp(-dt / 420); st.vy *= f; st.vp *= f; if (Math.abs(st.vy) < 0.0022) { st.base = Math.round(st.yaw / Math.PI) * Math.PI; st.yaw += (st.base - st.yaw) * (1 - Math.exp(-dt / 170)); } st.pitch += (0 - st.pitch) * (1 - Math.exp(-dt / 260)); }
-    st.sx += ((st.drag ? 0 : st.hx) + st.gx - st.sx) * k; st.sy += ((st.drag ? 0 : st.hy) + st.gy - st.sy) * k; pop *= Math.exp(-dt / 260);
+    st.sx += (st.gx - st.sx) * k; st.sy += (st.gy - st.sy) * k; /* phone tilt only: the mouse moves the light, never the card, unless you drag */ pop *= Math.exp(-dt / 260);
     const E = entrance(now);
     const idle = opt.still ? 0 : 1, ya = E.yaw + st.yaw + st.sx * 0.62 + Math.sin(T * 0.7) * 0.10 * idle + pop * 1.1, pi = Math.max(-1.2, Math.min(1.2, E.pitch + st.pitch + st.sy * 0.5 + Math.sin(T * 0.53 + 1) * 0.06 * idle)), ro = Math.sin(T * 0.41) * 0.012 * idle;
     const cy = Math.cos(ya), sy = Math.sin(ya), cp = Math.cos(pi), sp = Math.sin(pi), cr = Math.cos(ro), sr = Math.sin(ro);

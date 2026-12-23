@@ -808,7 +808,7 @@ function inspect(c, fin) {
     <div class="muted">${esc(seriesName(seriesOf(c)))}</div>${titlesHTML(c)}
     <div class="ins-kv"><span>Popularity</span><b>#${fmt(c.rank)} · ${fmt(c.fav)} fans</b><span>This finish</span><b>${oneIn(c.p * FIN[f].p)} per card</b><span>First pulled</span><b>${o?.first ? dateStr(o.first / 1000) : '—'}</b></div>
     <div class="owned-row">${FINS.filter((x) => o?.[x.k]).map((x) => `<button class="btn sm${x.k === f ? ' cyan' : ''}" data-if="${x.k}">${x.name} ×${o[x.k]}</button>`).join('')}<button class="btn sm" data-iflip>Flip</button></div>
-    <div class="muted small ins-hint">Drag to spin · ${matchMedia('(pointer: coarse)').matches ? 'tilt your phone' : 'move your mouse'} to catch the light · Esc to close</div>${window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer: coarse)').matches ? '<button class="btn sm" id="gyroBtn">Use phone tilt</button>' : ''}</div>`;
+    <div class="muted small ins-hint">Drag to spin${matchMedia('(pointer: coarse)').matches ? ' · tilt your phone to catch the light' : ' · Esc to close'}</div>${window.DeviceOrientationEvent?.requestPermission && matchMedia('(pointer: coarse)').matches ? '<button class="btn sm" id="gyroBtn">Use phone tilt</button>' : ''}</div>`;
   ov.innerHTML = `<button class="close" aria-label="Close">✕</button><div class="ins-glow"></div><div class="ins-stage"><div class="ins-card"><div class="ins-face front"></div><div class="ins-face back">${backHTML()}</div></div></div>${info()}`;
   document.body.append(ov); document.body.style.overflow = 'hidden';
   let card; const paintCard = () => { $('.ins-face.front', ov).innerHTML = cardHTML(c, { fin: f, tag: 'div' }); card = $('.card', ov); };
@@ -836,8 +836,7 @@ function inspect(c, fin) {
   };
   raf = requestAnimationFrame(loop);
   const onMove = (e) => {
-    tx = Math.max(-1, Math.min(1, (e.clientX / innerWidth - 0.5) * 2)); ty = Math.max(-1, Math.min(1, (e.clientY / innerHeight - 0.5) * 2)); lastIn = performance.now();
-    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag || e.pointerId !== drag.id) return; tx = ty = 0; lastIn = performance.now();
     const up = Math.cos((rx + sx) * Math.PI / 180) < 0 ? -1 : 1;
     sy += (e.clientX - drag.x) * 0.5 * up; sx -= (e.clientY - drag.y) * 0.4; drag.moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
     drag.x = e.clientX; drag.y = e.clientY;
